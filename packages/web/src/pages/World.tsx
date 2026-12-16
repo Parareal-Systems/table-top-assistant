@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TERRAIN, type Ruleset, type World } from "@tta/engine";
 import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
 import { Prose, WritingFor } from "../components/Prose.tsx";
 import { Busy, ErrorBox, Field, Loading, Modal, Seg, Tabs } from "../components/ui.tsx";
-import { assetUrl, del, downloadJson, get, pickFile, post, put } from "../lib/api.ts";
+import { api, assetUrl, del, downloadJson, errorText, get, pickFile, post, put, saveBlob } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
+import { addressOf, handOver } from "../lib/handover.ts";
 import { session, useGear } from "../lib/session.ts";
 import { go, toast, useLoad, useSignal } from "../lib/store.ts";
 import type { Job, RoomListing } from "../lib/types.ts";
@@ -70,7 +71,59 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
   );
 }
 
+/** Where somebody's own Table Top Assistant is, as it was last time. */
+const ELSEWHERE = "tta.playAt";
+
+/** A workshop isn't where a game with friends is at home, so it asks first. */
 function PlayDialog({ world, onClose }: { world: World; onClose: () => void }) {
+  const workshop = backend().here || session.get().only === "create";
+  const [where, setWhere] = useState<"here" | "there" | null>(workshop ? null : "here"), back = workshop ? () => setWhere(null) : undefined;
+  if (where === "here") return <PlayHere world={world} onClose={onClose} onBack={back} />;
+  if (where === "there") return <PlayThere world={world} onClose={onClose} onBack={() => setWhere(null)} />;
+  return (
+    <Modal title="Where do you want to play?" onClose={onClose}>
+      <div className="col" style={{ paddingBottom: 10 }}>
+        <button className="play-where" autoFocus onClick={() => setWhere("there")}><span>🏠</span><span><b>On another Table Top Assistant</b><small>One that's running on your computer or network. Friends can join, and with Parley connected people speak. It opens in a new tab and takes this world along.</small></span></button>
+        <button className="play-where" onClick={() => setWhere("here")}><span>{backend().here ? "🌐" : "🔧"}</span><span><b>{backend().here ? "Here, in this browser" : "Here, in the workshop"}</b><small>{backend().here ? "Nothing to install. Just you: nobody can join, and people answer in writing." : "The table opens on the server you're building on."}</small></span></button>
+      </div>
+    </Modal>
+  );
+}
+
+function PlayThere({ world, onClose, onBack }: { world: World; onClose: () => void; onBack: () => void }) {
+  const [at, setAt] = useState(localStorage.getItem(ELSEWHERE) ?? (backend().here ? "http://127.0.0.1:8800" : `${location.protocol}//${location.hostname}:8800`));
+  const [state, setState] = useState<"" | "waiting" | "late" | "asked" | "taken">(""), stop = useRef<(() => void) | undefined>(undefined);
+  // packed before the click, because only a click may open a tab
+  const bundle = useLoad(async () => (await api<Response>(`/api/worlds/${world.id}/bundle`, { raw: true })).arrayBuffer(), [world.id]);
+  useEffect(() => () => stop.current?.(), []);
+  useEffect(() => { if (state !== "waiting") return; const t = setTimeout(() => setState("late"), 8000); return () => clearTimeout(t); }, [state]);
+  const to = addressOf(at), own = !!to && to.href === new URL("./", location.href).href;
+  const open = () => {
+    stop.current?.();
+    localStorage.setItem(ELSEWHERE, at.trim());
+    try { stop.current = handOver(to!, { title: world.name, bytes: bundle.data! }, { asked: () => setState("asked"), taken: () => setState("taken") }); setState("waiting"); } catch (e) { toast(errorText(e), "error", 8000); }
+  };
+  const keep = <button className="small" disabled={!bundle.data} onClick={() => saveBlob(`${slug(world.name) || "world"}.campaign`, new Blob([bundle.data!]))}>Download the bundle</button>;
+  return (
+    <Modal title="Play on another Table Top Assistant" onClose={onClose} footer={<>
+      <button onClick={onBack}>Back</button>
+      {state === "taken" ? <button className="primary" onClick={onClose}>Done</button> : <button className="primary" disabled={!bundle.data || !to || own} onClick={open}>{bundle.loading && !bundle.data ? <><span className="spinner" /> Packing…</> : state ? "Open it again" : "Open it there"}</button>}
+    </>}>
+      <div className="col">
+        <Field label="Its address" hint="The one you type in to open it. It has to be up to date."><input autoFocus value={at} onChange={(e) => { setAt(e.target.value); setState(""); }} onKeyDown={(e) => { if (e.key === "Enter" && bundle.data && to && !own) open(); }} placeholder="http://192.168.1.20:8800" spellCheck={false} /></Field>
+        {own && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>That's this workshop. Enter the address of the other one, or go back and play here.</p>}
+        {bundle.error && <p className="small" style={{ margin: 0, color: "var(--danger)" }}>{bundle.error}. “Try &amp; pack” shows what to fix.</p>}
+        {state === "" && <p className="muted small" style={{ margin: 0 }}>It opens in a new tab and asks you there before it adds anything. This world stays here as it is; changes you make later have to be sent again.</p>}
+        {state === "waiting" && <p className="small" style={{ margin: 0 }} role="status"><span className="spinner" /> Waiting for the other tab…</p>}
+        {state === "late" && <div className="col small" role="status" style={{ gap: 8 }}><span>Nothing has answered yet. Is it running at that address? An older version can't take a world in this way: update it, or download the bundle and add it on its start page.</span><div>{keep}</div></div>}
+        {state === "asked" && <p className="small" style={{ margin: 0 }} role="status">It's there. Go on in the other tab.</p>}
+        {state === "taken" && <p className="small" style={{ margin: 0, color: "var(--good)" }} role="status">✓ Added. Have a good game!</p>}
+      </div>
+    </Modal>
+  );
+}
+
+function PlayHere({ world, onClose, onBack }: { world: World; onClose: () => void; onBack?: () => void }) {
   const rooms = useLoad(() => get<RoomListing[]>("/api/rooms"), []);
   const [mode, setMode] = useState<"party" | "solo-dm" | "solo-player">(backend().here ? "solo-dm" : "party");
   const [pin, setPin] = useState("");
@@ -78,7 +131,7 @@ function PlayDialog({ world, onClose }: { world: World; onClose: () => void }) {
   const mine = rooms.data?.filter((r) => r.worldId === world.id) ?? [];
   return (
     <Modal title="Play" onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
+      <button onClick={onBack ?? onClose}>{onBack ? "Back" : "Cancel"}</button>
       <Busy className="primary" onClick={async () => {
         const r = await post<RoomListing>("/api/rooms", { worldId: world.id, name, mode, pin });
         openAsDm(r);

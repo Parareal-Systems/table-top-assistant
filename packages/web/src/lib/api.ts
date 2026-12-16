@@ -49,9 +49,12 @@ export function downloadJson(name: string, data: unknown): void {
 
 /** Downloads a campaign as the one file it is. */
 export async function saveBundle(key: string): Promise<void> {
-  const res = await api<Response>(`/api/campaigns/${key}/file`, { raw: true }), a = document.createElement("a");
-  a.href = URL.createObjectURL(await res.blob());
-  a.download = `${key}.campaign`;
+  saveBlob(`${key}.campaign`, await (await api<Response>(`/api/campaigns/${key}/file`, { raw: true })).blob());
+}
+export function saveBlob(name: string, data: Blob): void {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(data);
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

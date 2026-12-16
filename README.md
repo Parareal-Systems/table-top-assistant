@@ -19,8 +19,10 @@ kept by your browser and goes nowhere else, so download a bundle of what you wan
 to keep. It starts empty: download one of the [samples](content/bundles) and **Add a
 bundle** to see how it's done, or start from nothing.
 
-It has no voices, and nobody can join you there: for a game with friends, start
-`play` below and put the bundle in its folder.
+It has no voices, and nobody can join you there. For a game with friends, start
+`play` below. **Play** in the workshop then asks where: here in the browser, or on
+your own server. That opens in a new tab, takes the world along, and asks you
+before it adds anything.
 
 It can paint with a ComfyUI of your own (**Connect ComfyUI**, at the top), at
 `http://127.0.0.1:8188` or an address on your network. ComfyUI has to let the page

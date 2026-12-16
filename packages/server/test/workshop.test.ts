@@ -71,6 +71,16 @@ test("a world is changed in the workshop, tried out, packed and unpacked", { tim
   const packed = await server.api<{ key: string; file: string }>(`/api/worlds/${id}/pack`, { title: "My Bell", tagline: "Mine now" });
   assert.equal(packed.key, "my-bell");
   await assert.rejects(server.api(`/api/worlds/${id}/pack`, { title: "My Bell" }), /already/);
+  // sent to another one, it arrives as it was packed, and isn't added here
+  const before = (await server.api<unknown[]>("/api/campaigns")).length, sent = await fetch(`${server.url}/api/worlds/${id}/bundle`);
+  const other = await new TestServer().start({}, false);
+  try {
+    const there = await fetch(`${other.url}/api/campaigns`, { method: "POST", body: await sent.arrayBuffer() }), c = await there.json() as { key: string; title: string; tagline: string };
+    assert.equal(there.status, 200);
+    assert.deepEqual([c.key, c.title, c.tagline], [packed.key, "My Bell", "Mine now"]);
+    assert.ok((await other.api<{ room: string }>(`/api/campaigns/${c.key}/play`, { mode: "party" })).room);
+  } finally { await other.stop(); }
+  assert.equal((await server.api<unknown[]>("/api/campaigns")).length, before);
   await server.api(`/api/worlds/${id}/pack`, { title: "My Bell", replace: true });
   const raw = Buffer.from(await (await fetch(`${server.url}/api/campaigns/my-bell/file`)).arrayBuffer()), c = openPackage(raw);
   assert.ok(c.data.npcs.some((n) => n.key === "jo-tidewater" && n.recruit?.task === "Find the oar") && c.data.triggers!.length === 2 && c.picture("sprites/jo-tidewater") && c.picture("sprites/marta-quill"));

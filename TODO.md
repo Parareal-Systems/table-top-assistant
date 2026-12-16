@@ -76,6 +76,8 @@ Left for later:
 - [x] README, example config
 - [x] Rule set validator checks callings, creatures, powers and turns
 - [x] Deleting a world or a person removes them from Parley too, also if Parley was asleep at the time
+- [x] Nothing about new pictures at the table without a ComfyUI
+- [ ] A tab that was open during an update goes on with the old version until it's reloaded. It should notice and offer to reload
 - [x] Tests talk to a stand-in for Parley, so they never need the real one
 - [x] Only Breeze voices, the narrator's too, with effects for rats, giants, ghosts and radios; every line equally loud
 - [x] Everybody speaks in lines of their own, also when Parley makes up the answer
@@ -85,6 +87,8 @@ Left for later:
 ## 7. The workshop on GitHub Pages
 
 - [x] A link to the sample bundles beside "Worlds", since a first visit starts with nothing
+- [x] "Play" asks where: in the browser, or on a Table Top Assistant of your own, which gets the world handed over
+- [x] A link to the project on GitHub in the header
 - [ ] Add a sample with one click, instead of downloading it from GitHub and adding the file
 - [ ] Voices, Rewrite and drafted triggers there. Parley refuses web pages from other sites, so it waits for a setting there (noted in Parley's own TODO.md). Then: send the token, and lift the "not from this page" notice in Connections
 - [ ] Paint with a real ComfyUI through the new Connections dialog. So far it was only tried with a stand-in
