@@ -44,6 +44,7 @@ export function Home() {
               <Campaigns change={s.only === "create" ? (from) => setCreating({ from }) : undefined} onAdd={bundles.reload} />
               {s.only !== "play" && <><div className="page-head">
                 <h2>Worlds</h2>
+                {backend().here && <a className="small" href={SAMPLES} target="_blank" rel="noreferrer" title="Opens the folder on GitHub. Download a .campaign file there, then use “Add a bundle” here">Sample campaigns on GitHub ↗</a>}
                 <div className="actions">
                   <Busy onClick={async () => {
                     const f = await pickFile(".json,application/json");
@@ -110,6 +111,9 @@ export function Home() {
   );
 }
 
+/** The browser version starts with nothing in it: the campaigns that come along with the app are here. */
+const SAMPLES = "https://github.com/Xander-Rudolph/table-top-assistant/tree/main/content/bundles";
+
 interface Save { key: string; file: string; label: string; saved: string; scene: string; heroes: string[]; mode: string; sameVersion: boolean }
 export interface Campaign { key: string; sample: boolean; version: string; title: string; tagline: string; blurb: string; genre: string; length: string; rules: string; has: { scenes: number; maps: number; people: number; creatures: number; ground: number }; cover: string | null; problem?: string; saves: Save[] }
 
@@ -148,7 +152,7 @@ function Campaigns({ change, onAdd }: { change?: (x: Campaign) => void; onAdd: (
   return (
     <>
       <div className="page-head"><h2>{change ? "Bundles" : "Play a campaign"}</h2><span className="muted small grow">{change ? "What you pack shows up here. Any of them can be the start of something new." : "Nobody has to run it: the app can be the game master."}</span><Busy onClick={add} title={change ? "A .campaign file" : "A .campaign file, or a .save.json file to pick up"}>{change ? "Add a bundle" : "Add a campaign or a save"}</Busy></div>
-      {!list.data.length && <Empty>No campaigns here yet. Add a .campaign file somebody sent you, or make a world below and pack it.</Empty>}
+      {!list.data.length && <Empty>No campaigns here yet. {backend().here ? "Download one of the samples linked below and add it here, or make a world of your own and pack it." : "Add a .campaign file somebody sent you, or make a world below and pack it."}</Empty>}
       <div className="campaigns">
         {list.data.map((x) => x.problem ? (
           <article key={x.key} className="campaign"><div className="campaign-in"><h3>{x.title}</h3><p>This campaign can't be opened: {x.problem}</p>{backend().here && <div className="row"><Busy onClick={async () => { await del(`/api/campaigns/${x.key}`); await list.reload(); }}>Remove</Busy></div>}</div></article>
