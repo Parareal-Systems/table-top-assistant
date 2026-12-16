@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import type { LoreEntry, Npc, QuestLine, Ruleset, World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { MeshViewer } from "../../components/MeshViewer.tsx";
 import { Avatar, Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
 import { api, assetUrl, del, get, pickFile, post, put } from "../../lib/api.ts";
@@ -18,9 +19,9 @@ import { flagsOf } from "./stage.tsx";
 type Voice = { voice: string; hint: string; builtin: boolean };
 type Voices = { off?: boolean; voices: Voice[]; effects: { id: string; label: string }[]; narrator: string };
 
-export function NpcsTab({ world, selected }: { world: World; selected?: string }) {
+export function NpcsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(false), [bringing, setBringing] = useState(false);
   const [q, setQ] = useState("");
   if (!npcs.data) return <Loading what="NPCs" />;
   const current = npcs.data.find((n) => n.id === selected);
@@ -31,6 +32,7 @@ export function NpcsTab({ world, selected }: { world: World; selected?: string }
       <div className="row">
         <input placeholder="Search NPCs" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
         <span className="grow" />
+        <button title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
         <button className="primary" onClick={() => setCreating(true)}>New NPC</button>
       </div>
       {!npcs.data.length && <Empty>No NPCs yet. The storyteller can draft one from a few words, or roll one from the tables instantly.</Empty>}
@@ -53,6 +55,7 @@ export function NpcsTab({ world, selected }: { world: World; selected?: string }
           </a>
         ))}
       </div>
+      {bringing && <BringIn world={world} kind="people" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await npcs.reload(); }} />}
       {creating && <NewNpc world={world} onClose={() => setCreating(false)} onCreated={async (id) => { setCreating(false); await npcs.reload(); go(`/w/${world.id}/npcs/${id}`); }} />}
     </div>
   );

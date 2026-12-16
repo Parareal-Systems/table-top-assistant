@@ -13,12 +13,12 @@ export interface Stage { maps: MapDoc[]; npcs: Npc[]; lore: LoreEntry[]; quests:
 const uniq = (x: (string | undefined)[]) => [...new Set(x.filter((y): y is string => !!y))].sort((a, b) => a.localeCompare(b));
 const flagWords = (e: string | undefined) => (e ?? "").match(/[A-Za-z_][\w.-]*/g) ?? [];
 
-/** Everything in a world, for choosing from. */
-export function useStage(world: World, triggers: Trigger[]): Stage | null {
+/** Everything in a world, for choosing from. Read `again` when that changes. */
+export function useStage(world: World, triggers: Trigger[], again = 0): Stage | null {
   const data = useLoad(async () => {
     const [list, npcs, lore, quests, rs] = await Promise.all([get<MapSummary[]>(`/api/worlds/${world.id}/maps`), get<Npc[]>(`/api/worlds/${world.id}/npcs`), get<LoreEntry[]>(`/api/worlds/${world.id}/lore`), get<QuestLine[]>(`/api/worlds/${world.id}/quests`), get<Ruleset>(`/api/rulesets/${world.rulesetId}`)]);
     return { npcs, lore, quests, rs, maps: await Promise.all(list.map((m) => get<MapDoc>(`/api/maps/${m.id}`))) };
-  }, [world.id, world.rulesetId]);
+  }, [world.id, world.rulesetId, again]);
   return useMemo(() => {
     const d = data.data;
     if (!d) return null;

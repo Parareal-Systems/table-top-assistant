@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkExpr, checkQuest, type LoreEntry, type MapDoc, type Npc, type QuestEdge, type QuestLine, type QuestNode, type QuestNodeType, type Ruleset, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
@@ -18,9 +19,9 @@ export const NODE_COLORS: Record<QuestNodeType, string> = {
 };
 const NODE_W = 200, NODE_H = 74;
 
-export function QuestsTab({ world, selected }: { world: World; selected?: string }) {
+export function QuestsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [drafting, setDrafting] = useState(false);
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false);
   useEffect(() => { if (!selected && quests.data?.length) go(`/w/${world.id}/quests/${quests.data[0].id}`); }, [selected, quests.data]);
   if (!quests.data) return <Loading what="quests" />;
   const q = quests.data.find((x) => x.id === selected);
@@ -45,14 +46,16 @@ export function QuestsTab({ world, selected }: { world: World; selected?: string
           await quests.reload();
           go(`/w/${world.id}/quests/${nq.id}`);
         }}>Import</Busy>
+        <button className="small" disabled={unsaved} title={unsaved ? "Save the quest first" : "Scenes from another world or a bundle"} onClick={() => setBringing(true)}>Bring in scenes…</button>
       </div>
-      {q ? <QuestEditor key={q.id} world={world} quest={q} onSaved={() => void quests.reload()} /> : <Empty>No quest lines yet.</Empty>}
+      {q ? <QuestEditor key={q.id} world={world} quest={q} onDirty={setUnsaved} onSaved={() => void quests.reload()} /> : <Empty>No quest lines yet.</Empty>}
+      {bringing && <BringIn world={world} kind="scenes" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await quests.reload(); if (b.questId) go(`/w/${world.id}/quests/${b.questId}`); }} />}
       {drafting && <DraftQuest world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await quests.reload(); go(`/w/${world.id}/quests/${id}`); }} />}
     </div>
   );
 }
 
-function QuestEditor({ world, quest, onSaved }: { world: World; quest: QuestLine; onSaved: () => void }) {
+function QuestEditor({ world, quest, onSaved, onDirty }: { world: World; quest: QuestLine; onSaved: () => void; onDirty: (d: boolean) => void }) {
   const [q, setQ] = useState(quest);
   const [sel, setSel] = useState<{ kind: "node" | "edge"; id: string } | null>(null);
   const [linking, setLinking] = useState<string | null>(null);
@@ -62,6 +65,7 @@ function QuestEditor({ world, quest, onSaved }: { world: World; quest: QuestLine
   const rs = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   useEffect(() => setQ(quest), [quest]);
   const dirty = JSON.stringify(q) !== JSON.stringify(quest);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty]);
   const problems = useMemo(() => checkQuest(q), [q]);
   const node = sel?.kind === "node" ? q.nodes.find((n) => n.id === sel.id) : undefined;
   const edge = sel?.kind === "edge" ? q.edges.find((e) => e.id === sel.id) : undefined;

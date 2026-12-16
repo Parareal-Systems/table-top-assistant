@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { LoreEntry, Npc, World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
@@ -11,12 +12,12 @@ import { slug } from "../World.tsx";
 
 export const LORE_CATEGORIES: LoreEntry["category"][] = ["place", "faction", "person", "history", "item", "creature", "religion", "custom"];
 
-export function LoreTab({ world, selected }: { world: World; selected?: string }) {
+export function LoreTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const lore = useLoad(() => get<LoreEntry[]>(`/api/worlds/${world.id}/lore`), [world.id]);
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
-  const [drafting, setDrafting] = useState(false);
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false);
   const list = useMemo(() => (lore.data ?? []).filter((l) => (!cat || l.category === cat) && (!q || `${l.title} ${l.keys.join(" ")} ${l.body}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)), [lore.data, q, cat]);
   const current = lore.data?.find((l) => l.id === selected);
   const open = (id: string) => go(`/w/${world.id}/lore/${id}`);
@@ -48,10 +49,12 @@ export function LoreTab({ world, selected }: { world: World; selected?: string }
             toast(`Imported ${r.imported} entries`, "good");
             await lore.reload();
           }}>Import</Busy>
+          <button className="small" title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
         </div>
       </div>
       {current ? <LoreEditor key={current.id} entry={current} npcs={npcs.data ?? []} all={lore.data} onSaved={() => void lore.reload()} onDeleted={async () => { await lore.reload(); go(`/w/${world.id}/lore`); }} />
         : <Empty>Pick an entry, or start a new one. Lore marked public is visible to players; NPCs remember entries when their key words come up.</Empty>}
+      {bringing && <BringIn world={world} kind="lore" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await lore.reload(); if (b.made.lore) open(b.made.lore[0]!); }} />}
       {drafting && <DraftLore world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await lore.reload(); open(id); }} />}
     </div>
   );

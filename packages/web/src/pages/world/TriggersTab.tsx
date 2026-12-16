@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DO_STEPS, TERRAIN, WHEN_STEPS, blankStep, checkTriggers, sayTrigger, type StepSpec, type Trigger, type TriggerDo, type TriggerWhen, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Field, Loading, Seg } from "../../components/ui.tsx";
 import { put } from "../../lib/api.ts";
 import { toast } from "../../lib/store.ts";
@@ -31,9 +32,9 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
   const saved = useMemo(() => world.triggers ?? [], [world]);
   const [list, setList] = useState<Trigger[]>(saved);
   const [sel, setSel] = useState<string | null>(saved[0]?.id ?? null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(false), [bringing, setBringing] = useState(false), [again, setAgain] = useState(0);
   const [q, setQ] = useState("");
-  const st = useStage(world, list);
+  const st = useStage(world, list, again);
   useEffect(() => setList(saved), [saved]);
   // "new~map~location" comes from the map editor
   const at = useMemo(() => { const [k, map = "", area = ""] = (sub ?? "").split("~").map(decodeURIComponent); return k === "new" ? { map, area } : null; }, [sub]);
@@ -54,6 +55,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
     <div className="col" style={{ gap: 12 }}>
       <div className="row">
         <button className="primary" onClick={() => setAdding(true)}>New trigger</button>
+        <button disabled={dirty} title={dirty ? "Save the triggers first" : "From another world or a bundle"} onClick={() => setBringing(true)}>Bring in…</button>
         <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 220 }} />
         <span className="muted small grow">Triggers run by themselves at the table, with or without a DM. Each looks at how things stand, and goes off when its conditions turn true.</span>
         <Busy className="primary" disabled={!dirty} onClick={save}>Save</Busy>
@@ -83,6 +85,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
           onMove={(by) => { const i = list.indexOf(cur), n = [...list]; n.splice(i, 1); n.splice(Math.max(0, i + by), 0, cur); setList(n); }}
           onDelete={() => { setList(list.filter((x) => x.id !== cur.id)); setSel(list.find((x) => x.id !== cur.id)?.id ?? null); }} /> : <div className="card muted">Choose a trigger, or make a new one.</div>}
       </div>
+      {bringing && <BringIn world={world} kind="triggers" onClose={() => setBringing(false)} onDone={(b) => { onWorld(b.world); setAgain(again + 1); if (b.made.triggers) setSel(b.made.triggers[0]!); }} />}
       {adding && (
         <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setAdding(false); }}>
           <div className="modal wide" role="dialog" aria-modal="true" aria-label="A new trigger">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { checkDice, type ItemDef, type MonsterAttack, type MonsterDef, type Ruleset, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Field, ListInput, Modal } from "../../components/ui.tsx";
 import { assetUrl, pickFile, post } from "../../lib/api.ts";
 import { toast } from "../../lib/store.ts";
@@ -11,7 +12,8 @@ const keyFor = (name: string, taken: string[]) => { const base = name.toLowerCas
 const read = (s: string): unknown => { const t = s.trim(); if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t); return /,/.test(t) ? t.split(",").map((x) => x.trim()).filter(Boolean) : t; };
 const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "object" && v ? JSON.stringify(v) : String(v ?? ""));
 
-export function Creatures({ rs, set, world, dirty, onWorld }: { rs: Ruleset; set: (r: Ruleset) => void; world: World; dirty: boolean; onWorld: (w: World) => void }) {
+export function Creatures({ rs, set, world, dirty, onWorld, onRules }: { rs: Ruleset; set: (r: Ruleset) => void; world: World; dirty: boolean; onWorld: (w: World) => void; onRules: () => Promise<void> }) {
+  const [bringing, setBringing] = useState(false);
   const all = rs.bestiary ?? [], [sel, setSel] = useState(all[0]?.key ?? ""), m = all.find((x) => x.key === sel);
   const up = (p: Partial<MonsterDef>) => set({ ...rs, bestiary: all.map((x) => (x.key === sel ? { ...x, ...p } : x)) });
   const copy = () => {
@@ -27,8 +29,9 @@ export function Creatures({ rs, set, world, dirty, onWorld }: { rs: Ruleset; set
     <div className="split">
       <div className="panel">
         <div className="list" style={{ padding: 6 }}>{all.map((x) => <div key={x.key} className={`item${x.key === sel ? " active" : ""}`} onClick={() => setSel(x.key)}><span className="swatch" style={{ background: x.color }} /><div className="grow"><div className="ellipsis">{x.name}</div><div className="meta">{x.maxHp} HP · {x.xp} XP</div></div></div>)}</div>
-        <div style={{ padding: 8 }}><button className="small" onClick={copy}>{m ? "Copy into a new one" : "New creature"}</button></div>
+        <div className="row" style={{ padding: 8 }}><button className="small" onClick={copy}>{m ? "Copy into a new one" : "New creature"}</button><button className="small" disabled={dirty} title={dirty ? "Save the rules first" : "From another world or a bundle"} onClick={() => setBringing(true)}>Bring in…</button></div>
       </div>
+      {bringing && <BringIn world={world} kind="creatures" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); if (b.world.rulesetId === world.rulesetId) await onRules(); if (b.made.creatures) setSel(b.made.creatures[0]!); }} />}
       {!m ? <div className="card muted">No creatures in these rules yet.</div> : (
         <div className="grid" style={{ gridTemplateColumns: "1fr 260px", gap: 14, alignItems: "start" }}>
           <div className="col">

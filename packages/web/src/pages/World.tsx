@@ -52,11 +52,11 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
               <Tabs tabs={TABS.map((t) => ({ key: t.key, label: t.label }))} value={(TABS.some((t) => t.key === tab) ? tab : "overview") as TabKey} onChange={(k) => go(`/w/${id}/${k}`)} />
               {tab === "overview" && <Overview world={w} onSaved={(nw) => world.setData(nw)} />}
               {tab === "rules" && <RulesTab world={w} onWorld={(nw) => world.setData(nw)} />}
-              {tab === "lore" && <LoreTab world={w} selected={sub} />}
-              {tab === "npcs" && <NpcsTab world={w} selected={sub} />}
+              {tab === "lore" && <LoreTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
+              {tab === "npcs" && <NpcsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "heroes" && <HeroesTab world={w} />}
               {tab === "maps" && <MapsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
-              {tab === "quests" && <QuestsTab world={w} selected={sub} />}
+              {tab === "quests" && <QuestsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "triggers" && <TriggersTab world={w} sub={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "campaign" && <CampaignTab world={w} />}
               {tab === "forge" && <ForgeTab world={w} />}

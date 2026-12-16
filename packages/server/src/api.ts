@@ -18,6 +18,7 @@ import { worldBrief, type NpcService } from "./npcs.ts";
 import type { Resources } from "./resources.ts";
 import type { Hub } from "./rooms.ts";
 import { borrowArt, campaignRules, copyCampaign, installCampaign } from "./campaign/install.ts";
+import { bring, bundleGoods, plan, shelf, worldGoods, type Goods, type Want } from "./campaign/bring.ts";
 import { heroSubject } from "./campaign/folder.ts";
 import { exportWorld, freshCopy, type ExportOptions } from "./campaign/export.ts";
 import { PACKAGE_EXT, baseRules, openPackage, packCampaign, type Campaign, type Library } from "./campaign/library.ts";
@@ -247,6 +248,24 @@ export function buildApi(d: Deps): Router {
     const room = hub.createRoom({ worldId: copy.id, name: copy.name, mode: b?.as === "player" ? "solo-player" : "solo-dm", mapId: start?.mapId });
     if (b?.as !== "player") await hub.beginTest(room, b?.scene ? rename(b.scene) : undefined);
     return { worldId: copy.id, room: room.id, mode: room.mode, dmKey: room.dmKey };
+  }));
+
+  // ---- taking single things from another world or a bundle
+  const goods = (id: string): Goods => { const w = world(id); for (const m of store.list<MapDoc>("map", w.id)) hub.flushMap(m.id); return asked(() => worldGoods(store, d.assets, w)); };
+  const source = (to: string, from: { world?: string | null; campaign?: string | null } | undefined): Goods => {
+    if (from?.campaign) return asked(() => bundleGoods(store, campaign(from.campaign!)));
+    if (!from?.world || from.world === to) throw new HttpError(400, "choose where to take it from");
+    return goods(from.world);
+  };
+  r.get("/api/worlds/:id/bring", H((ctx) => shelf(source(ctx.params.id!, { world: ctx.query.get("world"), campaign: ctx.query.get("campaign") }), goods(ctx.params.id!))));
+  /** With `dry` it only says what would come along. */
+  r.post("/api/worlds/:id/bring", H(async (ctx) => {
+    const b = await body<Want & { from?: { world?: string; campaign?: string }; dry?: boolean }>(ctx), id = ctx.params.id!, from = source(id, b?.from), to = goods(id), want: Want = { pick: b.pick ?? {}, without: b.without, questId: b.questId };
+    if (b.dry) return asked(() => plan(from, to, want));
+    const rules = to.world.rulesetId, shared = BUILTIN_RULESETS.some((x) => x.id === rules) || store.list<World>("world").some((w) => w.id !== id && w.testOf !== id && w.rulesetId === rules);
+    const out = asked(() => bring(store, d.assets, from, to, want, shared));
+    hub.worldChanged(id, ["world", "ruleset", "lore", "npcs", "quests"]);
+    return out;
   }));
 
   r.post("/api/worlds/import", H(async (ctx) => {

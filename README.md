@@ -170,6 +170,9 @@ changes later, the start page offers to start again from it. Work through the ta
 - **Triggers**: "when all of this is true, do that", as in the old map editors.
   Ambushes, reinforcements, countdowns, secret doors, rewards.
 - **Rules**: items, creatures, loot, dice and house rules.
+- **Bring in…**, on most tabs: take single people, maps, creatures, scenes,
+  triggers or lore from another world or a bundle. You see first what has to come
+  along, such as a map's creatures or the items in somebody's shop.
 - **Try & pack**: finds mistakes, plays a throwaway copy, and packs it all into
   one file.
 

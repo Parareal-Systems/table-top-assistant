@@ -46,8 +46,7 @@ What's asked for, what's done and what's next. Order within a section is the ord
 - [x] Triggers, locations and placed units in the template and in bundles
 - [x] Three working triggers in each shipped campaign, to open and learn from
 - [x] Undo and redo in the map editor, also after saving or regenerating
-- [ ] Copy a trigger or a scene from one world to another
-- [ ] Take single people, maps or creatures from a bundle
+- [x] "Bring in": people, maps, creatures, scenes, triggers and lore from another world or a bundle, with what they need
 - [ ] Let the storyteller draft a trigger from a sentence ("when they open the box, the dead wake up")
 
 ## 4. Art

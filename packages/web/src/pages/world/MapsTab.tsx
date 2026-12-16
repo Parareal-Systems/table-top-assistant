@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MAP_KINDS, findArea, placeUnits, rollLoot, type MapDoc, type MapObject, type MapObjectType, type Npc, type Room, type Ruleset, type Token, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { MapCanvas, type Tool } from "../../map/MapCanvas.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../../components/ui.tsx";
 import { assetUrl, del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
@@ -15,7 +16,7 @@ import { GridPick, Pick, Suggest, creatureOpts } from "./stage.tsx";
 
 export function MapsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const maps = useLoad(() => get<MapSummary[]>(`/api/worlds/${world.id}/maps`), [world.id]);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(false), [bringing, setBringing] = useState(false);
   useEffect(() => { if (!selected && maps.data?.length) go(`/w/${world.id}/maps/${maps.data[0].id}`); }, [selected, maps.data]);
   if (!maps.data) return <Loading what="maps" />;
   return (
@@ -36,9 +37,11 @@ export function MapsTab({ world, selected, onWorld }: { world: World; selected?:
           await maps.reload();
           go(`/w/${world.id}/maps/${m.id}`);
         }}>Import a map</Busy>
+        <button className="small" title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
       </div>
       {selected ? <MapEditor key={selected} world={world} onWorld={onWorld} id={selected} onListChanged={() => void maps.reload()} /> : <Empty>No maps yet.</Empty>}
       {creating && <NewMap world={world} onClose={() => setCreating(false)} onCreated={async (id) => { setCreating(false); await maps.reload(); go(`/w/${world.id}/maps/${id}`); }} />}
+      {bringing && <BringIn world={world} kind="maps" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await maps.reload(); if (b.made.maps) go(`/w/${world.id}/maps/${b.made.maps[0]}`); }} />}
     </div>
   );
 }
