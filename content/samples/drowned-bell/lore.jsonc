@@ -1,0 +1,48 @@
+[
+  {
+    "key": "bellhaven",
+    "title": "Bellhaven",
+    "category": "place",
+    "keys": ["bellhaven", "town", "salt"],
+    "body": "A cliff town that lives on salt. Sea water is let into the old caves, left to dry, and scraped off the walls. Everyone has cracked hands and an opinion about the weather. The temple tower has had no bell in it for a hundred years.",
+  },
+  {
+    "key": "bell",
+    "title": "The Drowned Bell",
+    "category": "history",
+    "keys": ["bell", "ringing", "drowned bell"],
+    "body": "A hundred years ago, on the night of the great storm, the temple's bell tore loose and went down through the floor into the flooded crypt. The sexton who rang it went with it. Children say it still rings for anyone who's about to lose somebody.",
+  },
+  {
+    "key": "undercroft",
+    "title": "The Undercroft",
+    "category": "place",
+    "keys": ["undercroft", "crypt", "below"],
+    "body": "The old crypts under the temple, half drowned since the storm. The temple keeps the only key, or says it does.",
+  },
+  {
+    "key": "whistle",
+    "title": "Salt whistles",
+    "category": "custom",
+    "keys": ["whistle", "whistling", "bosun"],
+    "body": "Salt boats work in fog, so every crew carries a silver whistle. Each has its own note. When a sailor dies the whistle goes to the family; without it, people here say, the dead don't know which way is home.",
+  },
+  {
+    "key": "three-rings",
+    "title": "Three rings, one question",
+    "category": "history",
+    "keys": ["three times", "question", "answer"],
+    "body": "Whoever rings the Drowned Bell three times may ask the drowned one question, and will get a true answer. The drowned then ask for something in return. Brother Fenn has known this for forty years and told nobody. A month ago he told Tobias.",
+    "secret": true,
+    "knownBy": ["fenn", "tobias"],
+  },
+  {
+    "key": "edric",
+    "title": "Edric Marsh, sexton",
+    "category": "person",
+    "keys": ["edric", "sexton", "ringer"],
+    "body": "Edric Marsh rang the bell all night in the great storm to guide the boats home. The temple ordered him to stop. He wouldn't, and the floor gave way. The temple wrote that he was drunk. He has been ringing ever since, and nobody has called him by his name in a century.",
+    "secret": true,
+    "knownBy": ["fenn"],
+  },
+]

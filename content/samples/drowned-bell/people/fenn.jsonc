@@ -1,0 +1,42 @@
+{
+  "name": "Brother Aldous Fenn",
+  "role": "temple priest",
+  "ancestry": "human",
+  "location": "The Temple of the Dawn",
+  "disposition": "neutral",
+  "casting": { "sex": "man", "age": 65 },
+  "voice": "breeze: Irish_Deep",
+  "appearance": "Thin and nervous, in his sixties, deep-set eyes, a plain cream robe with a sunburst clasp. He keeps one hand on a heavy iron key.",
+  "personality": "Gentle, frightened, very tired of lying. Answers a different question from the one he was asked. The Dawn is as plain a part of his day as the sweeping: he speaks of the lamps, the morning prayer and what he has asked for as another man speaks of his work. Never jokes.",
+  "voiceStyle": "soft, educated and hesitant, says 'ah', starts sentences again halfway through; long courteous sentences that wander away from the point",
+  "motivation": "Wants Tobias back alive without anyone finding out he sent him.",
+  "secrets": "He told Tobias about the bell's three rings. He has known the sexton's real name, Edric Marsh, for forty years, and that the temple lied about him.",
+  "knows": ["three-rings", "edric", "undercroft"],
+  "greeting": "Oh. Visitors. Do come in, the Dawn's house is, ah, it's open to everybody. Was it a blessing you wanted, or was it, was it something else?",
+  "topics": [
+    {
+      "key": "tobias",
+      "ask": "Where is Tobias?",
+      "reply": "Tobias is on a pilgrimage. To the, to the shrines in the north, only a short one. He asked my leave, and I thought the walking might do him good, after his sister. I name him to the Dawn every morning when I light the lamps. Why do you ask? Has somebody, have you seen him?",
+    },
+    {
+      "key": "undercroft",
+      "ask": "We'd like to see the Undercroft.",
+      "reply": "Ah. No, I'm afraid that isn't, no. It's been locked since the storm, and there's nothing below but water and old graves. I keep the key by me so that nobody comes to harm. I could show you the east window, if you care to wait for sunrise? The Dawn comes in all along the floor. People have walked here from three villages to see it.",
+    },
+    {
+      "key": "boots",
+      "ask": "He left without his boots.",
+      "reply": "Without his boots. Oh, that poor boy. There isn't any pilgrimage. He's gone below, and it's my doing. I told him an old story about the bell, three rings and a question, and he wanted to ask his sister if she was cold. I ought to have, I should have gone after him. Take the key, it's for the iron door. There are guards buried there, and I don't believe they, ah, I don't believe they rest. Please bring him home.",
+      "setFlags": ["has_key"],
+      "when": "fenn_lying",
+    },
+    {
+      "key": "sexton",
+      "ask": "Who was the last bell-ringer?",
+      "reply": "That would be the sexton, the night of the storm. The temple book says he was drunk. The book was, ah, it was written by men who had something to be ashamed of. His name was in the Hall of Names, if the water's left any of it. I've asked the Dawn for the courage to go and read it out, and I've been asking for forty years. If you should find it, would you say it aloud for him?",
+      "when": "has_key",
+    },
+  ],
+  "prompt": "Brother Aldous Fenn, a thin nervous temple priest in his sixties with a tonsure and deep-set eyes, in a plain cream robe with a sunburst clasp, clutching a heavy iron key against his chest",
+}

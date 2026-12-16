@@ -1,0 +1,61 @@
+{
+  "items": [
+    {
+      "key": "lantern-glass",
+      "name": "Shard of lantern glass",
+      "icon": "🔶",
+      "rarity": "fine",
+      "value": "6 coins",
+      "description": "From one of the lanterns that went out. Hold it up and the dark leans back a little.",
+      "tags": ["quest"],
+    },
+    {
+      "key": "last-verse",
+      "name": "The last verse",
+      "icon": "🎼",
+      "rarity": "storied",
+      "value": "a promise",
+      "description": "One folded page in a child's round handwriting. The tune goes up at the end, like a question.",
+      "tags": ["quest"],
+    },
+  ],
+  "creatures": [
+    {
+      "key": "hush",
+      "name": "The Hush",
+      "color": "#4a4f7a",
+      "xp": 4,
+      "maxHp": 10,
+      "summary": "The quiet that has been eating the lanterns. It only ever wanted somebody to finish the song.",
+      "tags": ["wood"],
+      "stats": { "pace": 5, "soak": 0 },
+      "attacks": [
+        {
+          "name": "Swallowed sound",
+          "kind": "ranged",
+          "range": 6,
+          "bonus": 1,
+          "harm": 2,
+          "onHit": {
+            "text": "every sound goes thin and far away: -1 on their next roll.",
+            "status": {
+              "key": "shaken-hush",
+              "name": "Shaken",
+              "summary": "-1 to your next roll.",
+              "ends": "next-attack",
+              "bad": true,
+              "mods": { "rollBonus": -1 },
+            },
+          },
+        },
+        { "name": "Cold shadow", "kind": "melee", "range": 1, "bonus": 1, "harm": 2 },
+      ],
+      "traits": [{ "key": "listening", "name": "Listening", "summary": "It can be fought, but it would rather be sung to." }],
+      "looks": "The Hush, a big round hunched owl-shaped creature of dusk-blue feathers that fray into fog at the edges, no beak at all, two small sad half-closed eyes, long shaggy wing-arms wrapped around itself, a dozen small unlit brass lanterns tied among its feathers with string, a few musical notes glowing faintly through its chest",
+    },
+    {
+      "key": "bramble-wolf",
+      "looks": "A bramble wolf, a wolf made entirely of tangled thorny briars and dry autumn leaves with two ember-orange eyes",
+    },
+  ],
+}

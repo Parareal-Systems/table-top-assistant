@@ -1,0 +1,38 @@
+{
+  "name": "Relay-Keeper Oren Vail",
+  "role": "signal keeper",
+  "ancestry": "half-augmented",
+  "location": "Signal Crew Quarters",
+  "disposition": "neutral",
+  "casting": { "sex": "man", "age": 48 },
+  "voice": "breeze: Scottish_Lilting",
+  "fx": "radio",
+  "faction": "The Relay",
+  "appearance": "Gaunt, one glowing amber lens for an eye, cables running from his temple to a brass backpack radio, a hooded oil-stained robe.",
+  "personality": "Reverent about signals, vague about people. Has kept the log alone for six months and talks to the walls. They answer. To him the Relay is a holy house, and the log is the one duty left in it. Glad of company, and badly out of practice.",
+  "voiceStyle": "hushed and rhythmic, like someone reading a service to an empty chapel. Never uses contractions. Strings plain statements together with and, gives exact counts of seconds and days, speaks of sets and armour as if they had duties. Breaks off to listen to things nobody else hears, then goes on. Courteous, never jokes",
+  "motivation": "Wants the last message delivered before he dies.",
+  "secrets": "He sent the Quiet Order for Marshal Corvane, and believed in it.",
+  "knows": ["sender", "order"],
+  "greeting": "Quietly, please. It is sending. You are not on the schedule, and no one has been on the schedule for a long time. Are you the reply?",
+  "topics": [
+    {
+      "key": "who",
+      "ask": "Who's at the key?",
+      "reply": "Marshal Corvane. He was the enemy's Marshal. He sat down beside me with ten years of medals on him, and he said, Oren, tell them all to go home, and I sent it, to his side and to ours. His own officers sealed the door on us both, and he died with his hand on the key. But a watch is kept until it is relieved, and no one has relieved the armour, and so it is still on watch.",
+      "setFlags": ["knows_sender"],
+    },
+    {
+      "key": "message",
+      "ask": "What's it transmitting?",
+      "reply": "Withdraw. It is finished. Those four words, and eleven seconds to listen for an answer, and then the four words again. It cannot stop until it is acknowledged. An officer must say, received, understood, aloud, on the open channel, where everyone will hear it. No officer has dared, and I have logged a hundred and eighty-four days. Wait. No. No, that was only the pipes.",
+      "setFlags": ["knows_ack"],
+    },
+    {
+      "key": "help",
+      "ask": "Come with us, we'll get you out.",
+      "reply": "No. You are kind, but someone must keep the log. Take the side passage and count the doors, and the third is the hall. Please do not salute it. It will return the salute, because that is correct, and the sword will be in its hand. Would you sign the log before you go in? There has been no one to sign it but me.",
+    },
+  ],
+  "prompt": "Relay-Keeper Oren Vail, a gaunt half-augmented signal technician with one glowing amber lens for an eye and cables running from his temple into a brass backpack radio, in a hooded oil-stained robe",
+}

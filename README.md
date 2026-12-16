@@ -1,0 +1,227 @@
+# Table Top Assistant
+
+A tabletop for a group of friends, run from one of your own machines. It makes
+maps, keeps the rules, rolls the dice, plays the monsters, gives every NPC a
+face and a voice, and lets a DM build whole campaigns. Play it alone, with
+friends around one screen, or each on their own device.
+
+It's for private play, not for sale. The rule sets that ship with it are a
+5E-compatible one (from the SRD 5.2.1, CC-BY-4.0), a grim far-future one and a
+2d6 story game. The last two are original, and use no publisher's setting.
+
+## Make a campaign without installing anything
+
+**[Open the workshop in your browser](https://xander-rudolph.github.io/table-top-assistant/)**
+
+That page is the whole workshop: maps, people, quests, triggers, rules, trying it
+out, and packing it into a bundle. There's no server behind it. What you make is
+kept by your browser and goes nowhere else, so download a bundle of what you want
+to keep. Add a bundle somebody sent you to see how it's done, or start from nothing.
+
+It has no voices, and nobody can join you there: for a game with friends, start
+`play` below and put the bundle in its folder.
+
+It can paint with a ComfyUI of your own (**Connect ComfyUI**, at the top), at
+`http://127.0.0.1:8188` or an address on your network. ComfyUI has to let the page
+in: add `--enable-cors-header` and the page's address to its command. The dialog
+shows the exact line. Use Chrome or Edge for that: they ask once whether the page
+may reach your network, other browsers may just refuse.
+
+## Start it
+
+```sh
+npm install
+npm run build
+npm start          # http://localhost:8800, and the addresses for your network
+```
+
+Node 24 or newer. Everything works without a graphics card or any other
+service: NPCs then answer from their written lines, and new pictures are simple
+stand-ins.
+
+For voices, conversation and painted art it uses two other projects:
+
+- **Parley** plays the NPCs: each one becomes a Parley character with its own
+  voice, manner and knowledge. Only its Breeze voices are used, so switch them
+  on there (`PARLEY_BREEZE=on`); without them people write and don't speak.
+  Effects make a rat sound tiny and a giant huge. A voice that's somebody's own
+  recording is only used when a DM picks it.
+- **The game asset engine** (ComfyUI in Docker) paints textures, people and
+  creatures, and can build 3D meshes.
+
+Both want the whole graphics card, so they take turns. **Table mode** has the
+voices, **the forge** has the painter. The app switches between them by itself
+(it unloads the language model, rests the voices, starts the container, and puts
+it all back), and shows the world's lore and tales while you wait.
+
+Copy `tta.config.example.json` to `tta.config.local.json` and change what's
+different on your machine. `voiceStop` and `voiceStart` are only needed when
+Parley's voice service refuses to lend out the GPU, as it does in Kubernetes.
+
+### In Docker
+
+There are two small images, 45 MB each to download, at
+`ghcr.io/xander-rudolph/table-top-assistant`:
+
+| Image | What it's for | What it mounts | What it talks to |
+| --- | --- | --- | --- |
+| `play` | The games | A folder of bundles, `content/bundles` at first | Parley, for the voices |
+| `create` | Making campaigns, in the browser or as files | `./content` | ComfyUI, for the pictures |
+
+```sh
+docker compose up -d play        # http://localhost:8800
+docker compose up -d create      # http://localhost:8801
+docker compose logs play         # shows the host key it asks for
+docker compose pull              # fetches newer images; --build makes them from these files
+```
+
+Without these files, with your bundles in a folder called `bundles`:
+
+```sh
+docker run -d --name tta -p 8800:8800 -v ./bundles:/bundles -v tta:/data \
+  -e TTA_PARLEY_URL=http://192.168.1.20:8781 ghcr.io/xander-rudolph/table-top-assistant:play
+```
+
+Set these on the command line or in a file called `.env`:
+
+| Setting | For | What it is |
+| --- | --- | --- |
+| `TTA_PARLEY_URL` | `play` | Where Parley is. With `PARLEY_LAN=on` that's port 8781 of its machine's network address, such as `http://192.168.1.20:8781`. Its voices and language model are found from that; `TTA_PARLEY_VOICE_URL` and `TTA_PARLEY_LLM_URL` say otherwise |
+| `TTA_COMFY_URL` | `create` | Where ComfyUI is, such as `http://192.168.1.20:8188`. It needs the Krea 2 Turbo models, or name a workflow of your own with `TTA_COMFY_WORKFLOW` |
+| `TTA_BUNDLES` | `play` | Another folder of bundles. Saves are written there too |
+| `TTA_HOST_KEY` | both | A host key of your own, instead of a made-up one |
+| `TTA_PLAY_PORT`, `TTA_CREATE_PORT` | both | Other ports |
+
+Both work without the service they talk to: people then write instead of speak,
+and you bring your own pictures. Nothing is painted in `play`.
+
+**On Linux, with Parley or ComfyUI on the same machine**, add the second file. It
+puts the app on the machine's own network. Without it, the container can't reach
+what listens on 127.0.0.1, and Parley's network policy turns it away from the
+`PARLEY_LAN=on` address too:
+
+```sh
+docker compose -f compose.yaml -f compose.host.yaml up -d play
+```
+
+`COMPOSE_FILE=compose.yaml:compose.host.yaml` in `.env` does that for every command.
+The machine's firewall then applies to the app as well: open port 8800 in it for
+friends on your network.
+
+**One graphics card for both?** In Docker the app can't move Parley out of the way,
+so ComfyUI may run out of memory while Parley's models are loaded. Build campaigns
+outside Docker then (`npm run campaign:build`), where the two take turns.
+
+## Play
+
+The start page lists the bundles in `content/bundles`. Four come along:
+
+| Campaign | Rules | Party |
+| --- | --- | --- |
+| The Drowned Bell | 5E-compatible | Four heroes, and somebody at the inn who needs a favour |
+| The Silent Relay | Grim future | Troopers in a listening post that has stopped answering |
+| The Lantern Road | 2d6 story game | Travellers on a road where the lanterns are going out |
+| The Candle Ferry | 5E-compatible | One short evening in the marsh. It's also the template for your own |
+
+They're nothing special to the app. Put other bundles in that folder, or take
+these out, and that's what there is to play and to build on.
+
+**Play alone** starts right away. **With friends** gives you a code: they open the
+address on their own device and type it in.
+
+Before the story starts, everybody picks a hero or makes one, changes what they
+like, and can have the picture repainted to match. People who come late get the
+same, and walk in when they're ready.
+
+On your turn the table shows your card, what you can do, and what you have
+left. What you can't do is greyed out, and says why. Hover over anything to
+find out what it is. Levelling up explains every choice and recommends one.
+
+Maps have hexagons, and one step is one hexagon in any of the six directions. A
+world's rules decide what new maps get (Rules, Grid), and every map can be
+switched to squares and back in the Maps tab.
+
+**The party file** (Party tab) holds every player with their level, skills and
+inventory as one JSON. Load it into another game, or use it as player cards in
+a campaign of your own. The app also keeps one per world in `data/parties/`.
+
+**Save** writes the whole game next to its campaign:
+`content/bundles/<campaign>.<date>-<name>.save.json`. Resume it from the start page.
+
+## Build a campaign
+
+Two ways, and you can go from one to the other at any time.
+
+### In the app
+
+Make a world on the start page, from nothing or on top of a bundle (**Build on
+this**). Your own bundles, the ones in `content/bundles` that didn't come with the
+app, are listed under Worlds by themselves: click one to work on it. When its file
+changes later, the start page offers to start again from it. Work through the tabs:
+
+- **Maps**: generate one from a seed or start blank, on hexagons or squares, then paint. Draw
+  *locations* where something should happen, and place creatures and people.
+  Creatures can keep watch, belong to a group, or fight for the party.
+- **NPCs**: write one, roll one, or have the storyteller draft one. Give them
+  things to talk about, a shop, or a need that makes them join the party once
+  it's met. **Send to Parley** makes them a character with a voice.
+- **Heroes**: ready-made player cards, or load a party file.
+- **Quests**: scenes and the choices between them, with fights and rolls.
+- **Triggers**: "when all of this is true, do that", as in the old map editors.
+  Ambushes, reinforcements, countdowns, secret doors, rewards.
+- **Rules**: items, creatures, loot, dice and house rules.
+- **Try & pack**: finds mistakes, plays a throwaway copy, and packs it all into
+  one file.
+
+### As files
+
+```sh
+npm run campaign:new -- my-campaign      # copies content/template to content/campaigns/my-campaign
+npm run campaign:check -- my-campaign    # finds mistakes
+npm run campaign:build -- my-campaign    # gathers and paints the pictures, then packs
+npm run campaign:unpack -- some-bundle   # turns a bundle back into files
+```
+
+[content/template/README.md](content/template/README.md) explains the files. The
+build uses your own pictures first, then those of other bundles, and paints
+whatever is left. In Docker, put `docker compose run --rm create` in front and
+leave out npm: `docker compose run --rm create campaign build my-campaign`.
+
+Either way you get `content/bundles/my-campaign.campaign`. It shows up on the start
+page, and friends can add it to theirs.
+
+## At the table as the DM
+
+The DM tab has narration, the scene, the map and fog, and every trigger: what it
+waits for, whether it has gone off, and a button to set it off now. The log says
+which trigger did what. Nobody else sees any of that.
+
+## For working on it
+
+```sh
+npm run dev          # server with restarts, web app with hot reload on :5173
+npm test
+npm run typecheck
+npm run pages:build  # the workshop as a web page, into packages/browser/dist
+```
+
+| Where | What |
+| --- | --- |
+| `packages/engine` | Rules, dice, maps, characters, fights, quests, triggers. Plain TypeScript, also runs in the browser |
+| `packages/server` | Tables over WebSocket, the workshop API, campaigns, Parley, the asset engine |
+| `packages/web` | The app: React, with the map on a canvas |
+| `packages/browser` | The workshop as a web page: the same server code, with stand-ins for files, database and sockets |
+| `content/template` | The Candle Ferry, with comments in every file: a small campaign to copy |
+| `content/samples` | The other three campaigns, as files |
+| `content/campaigns` | Yours, as files |
+| `content/bundles` | What there is to play: packed campaigns, and saves (only the four samples are in git) |
+| `data` | Worlds, pictures and parties on this machine. Made at the first start, not in git; `TTA_DATA_DIR` puts it elsewhere |
+
+The server decides everything: browsers only ask. The workshop trusts the
+machine it runs on. From any other it wants the host key printed at startup.
+
+Every push to `main` runs the tests, then puts out the web page and both images
+(`.github/workflows/publish.yml`).
+
+After changing a sample, pack it again: `npm run campaign:build -- drowned-bell`.
+A test makes sure that the bundles are what their folders say.

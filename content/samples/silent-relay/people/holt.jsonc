@@ -1,0 +1,38 @@
+{
+  "name": "Captain Irsa Holt",
+  "role": "company commander",
+  "ancestry": "baseline human",
+  "known": true,
+  "location": "Command Dugout",
+  "disposition": "neutral",
+  "casting": { "sex": "woman", "age": 54 },
+  "voice": "breeze: Warm_Low",
+  "faction": "Seventh Meridian Foot",
+  "appearance": "In her fifties, iron-grey hair cut short, a brass mechanical left arm, a long ash-stained charcoal greatcoat.",
+  "personality": "Thirty years an officer, fair, and tired in a way she would never mention. Never asks for anything she wouldn't do herself. Scrupulously correct about Command, and doesn't trust it. Keeps a list of names in her breast pocket, and goes back to the orders in hand if anyone brings it up.",
+  "voiceStyle": "low, level and formal, like someone dictating a despatch: finished sentences, exact distances and numbers, everybody by rank and surname. Answers the question, then says what she wants done. A little old-fashioned, no slang, hardly ever a joke. When it gets personal she retreats into procedure",
+  "motivation": "Wants the relay back so she can ask it one question: who told us to go home?",
+  "secrets": "When the Quiet Order came, she almost obeyed it.",
+  "knows": ["order"],
+  "greeting": "Captain Holt, Seventh Meridian Foot. You'll be the replacements. I asked for forty. Well, come in out of the ash, and I'll tell you what is wanted.",
+  "topics": [
+    {
+      "key": "mission",
+      "ask": "What are our orders, Captain?",
+      "reply": "Relay Station Kappa. It lies twelve hundred metres out, across Sector Seven, behind a blast door. It has been silent for six months, and last night it began to transmit. You are to get inside, find out who is at the key, and relieve them of it. Standing order nine still applies, so nobody answers the channel without good cause. Quartermaster Pike will issue whatever you're short of. Have you any questions?",
+    },
+    {
+      "key": "order",
+      "ask": "What was the Quiet Order?",
+      "reply": "Four words. 'Withdraw. It is finished.' It came over every set on the front, theirs as well as ours, and no one has ever owned to sending it. I had eighty of this company standing with their packs on when Command ruled it a trick, and some of them had already gone. There is a penalty laid down for that. It needs an officer's signature, and I signed. If you find out who sent it, I want to be told before Command is.",
+      "setFlags": ["asked.order"],
+    },
+    {
+      "key": "dresk",
+      "ask": "Who's the big man by the stores?",
+      "reply": "That's Gunner Morrow, of the Ninth. Strictly speaking he is the Ninth, since the other eight are still out in Sector Seven. He's the best heavy gunner I have, and he hasn't fired a round in six months. If I ordered him out with you he would go, and for that reason I won't do it. You may ask him. Be civil about it, and don't hurry him.",
+      "setFlags": ["asked.dresk"],
+    },
+  ],
+  "prompt": "Captain Irsa Holt, a stern officer in her fifties with iron-grey hair cut short and a brass mechanical left arm, in a long ash-stained charcoal greatcoat with plain bronze buttons and a high collar",
+}

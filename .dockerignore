@@ -1,0 +1,13 @@
+# Only what the app is made of: no campaigns, no settings of this machine.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+!scripts/campaign.ts
+!content/template
+content/template/.build
+packages/*/test
+packages/web/dist
+packages/browser/dist
+**/node_modules

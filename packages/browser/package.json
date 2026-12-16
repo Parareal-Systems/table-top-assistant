@@ -1,0 +1,19 @@
+{
+  "name": "@tta/browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The workshop without a server: the same app, run inside the page, for GitHub Pages.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tta/engine": "0.1.0",
+    "@tta/server": "0.1.0",
+    "@tta/web": "0.1.0",
+    "buffer": "^6.0.3",
+    "fflate": "^0.8.2"
+  }
+}

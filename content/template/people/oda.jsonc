@@ -1,0 +1,30 @@
+// One file for each person. The file's name is their key, unless you give one.
+// When Parley is running they're sent to it and get a voice of their own.
+// Without it they still talk, using "greeting" and "topics".
+{
+  "name": "Oda Marsh",
+  "role": "ferrywoman", "ancestry": "human", "known": true,
+  "location": "The Ferry House", "disposition": "friendly",
+  // A Breeze voice from Parley. Leave it out and "casting" picks one. Add an effect
+  // with "fx": "tiny" (a rat), "bigger" (a dwarf), "bigger+deeper" (a giant), "elder",
+  // "radio", "robot", "chorus" (a ghost), "hall" or "cave".
+  "casting": { "sex": "woman", "age": 61 }, "voice": "breeze: Warm_Low",
+  // The picture is painted from this. To use your own, put it at art/oda.png.
+  "appearance": "In her sixties, broad and weatherbeaten, white hair in a rope of a plait, an oilskin coat, a stub of candle stuck to the brim of her hat.",
+  "personality": "Steady, practical and quietly affectionate. Oda looks after people by feeding them, mending what they break and telling them exactly what she will and will not do. She has lived beside the marsh too long to be impressed by ghost stories, but she respects the water and never mistakes courage for good sense.",
+  "voiceStyle": "Warm, slow and matter-of-fact, with a soft marsh lilt and long vowels. Speaks in plain observations, often using 'that' where others would say 'it'. Rarely raises her voice. Her kindness is practical, never sentimental.",
+  "motivation": "She wants the chapel lamp burning again before one of the false lights leads a boat into deep water. She also wants to know that the keeper's long watch will finally be allowed to end.",
+  "secrets": "Oda has known for years that the keeper is dead. When the others stopped going to the chapel, she continued taking him oil in secret. Nine nights ago her knees finally failed her. Pell offered to make the next crossing, and she has not told him that the keeper was never alive to begin with.",
+  "knows": ["keeper"],
+  "greeting": "Come in out of that damp. There's eel stew on the stove and bread under the cloth. Sit where it's warm. The ferry's done for the night, mind, but there's room at my table.",
+  "topics": [
+    { "key": "lamp", "ask": "What happened to the lamp?", "reply": "Went out nine nights ago. Two hundred years that lamp showed the safe channel, through fog and flood and every foolish shortcut a boat could take. Then, the next night, I saw three lights moving out on the marsh. No houses there. No boats, neither. One stopped when I looked straight at it. That's the trouble with a false light: it wants you to think it's waiting for you.", "setFlags": ["asked.lamp"] },
+    { "key": "cross", "ask": "Will you take us to the chapel?", "reply": "Aye. I'll take you to the landing. I won't charge you, and I won't wait there; the tide's no friend to a boat left sitting. When you're ready to come back, put a candle on the chapel steps where I can see it. And if another light comes drifting toward you, let it drift. Don't wave, don't call, don't follow. Mind your light." },
+    { "key": "pell", "ask": "Who's that by the stove?", "reply": "Pell Harrow. Best lamplighter this village ever had. Ten years he went from door to door, and you could set your clock by him. Since the chapel went dark, he hasn't lit so much as a wick. There's a thing weighing on him. I won't pull it out of him, but you might get him talking if you ask about that pole. He likes explaining the pole." },
+  ],
+  "shop": [
+    { "item": "potion-healing", "price": 40, "currency": "gp" },
+    { "item": "torch", "price": 1, "currency": "cp" },
+    { "item": "rope", "price": 1, "currency": "gp" },
+  ],
+}

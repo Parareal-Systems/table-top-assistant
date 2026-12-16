@@ -1,0 +1,10 @@
+{
+  "name": "Corpsman Teodor Lys",
+  "class": "medic",
+  "color": "#d8d2c4",
+  "ancestry": "Baseline human",
+  "background": "Surgeon, struck off",
+  "appearance": "In his thirties, round dark glasses, a white armband, light flak armour.",
+  "story": "You treated an enemy officer because he was bleeding. They took your licence and gave you a rifle. You still carry the wrong one first.",
+  "prompt": "Corpsman Teodor Lys, a calm field medic in his thirties with round dark glasses and a white armband, in light flak armour with medical pouches, holding a brass injector",
+}

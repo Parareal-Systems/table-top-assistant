@@ -1,0 +1,17 @@
+// A player card: a hero somebody can pick up and play. One file for each.
+//
+// You can also drop in a party file saved from the app (Party, then "Save party
+// file"). Everyone in it comes along with their level, gear and coins.
+{
+  "name": "Bryn Sedge",
+  "class": "fighter",                 // fighter, rogue, cleric or wizard
+  "ancestry": "human", "background": "Eel fisher",
+  // The picture is painted from this, or comes from art/bryn-sedge.png.
+  "appearance": "A tall, freckled fisher in their thirties with a shaved head, a patched green cloak over chain mail, and a heron feather behind one ear.",
+  "story": "You owe Oda three crossings and a winter's worth of soup. She never asked for payment. Tonight, with the marsh turning strange, seems a good time to settle the account.",
+  // Everything from here on is optional. Left out, the app picks what suits a beginner.
+  "skills": ["athletics", "survival"],
+  "items": ["rope", { "item": "torch", "qty": 3 }],
+  "coins": { "gp": 5 },
+  "color": "#6fa35a",
+}

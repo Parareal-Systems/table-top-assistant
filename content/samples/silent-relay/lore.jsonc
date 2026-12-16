@@ -1,0 +1,39 @@
+[
+  {
+    "key": "front",
+    "title": "The Ashfall Front",
+    "category": "place",
+    "keys": ["ashfall", "the front", "ash"],
+    "body": "An industrial plain where two armies have traded the same three kilometres of ruins for ten years. The factories burned for the first four. The ash never settled.",
+  },
+  {
+    "key": "relay",
+    "title": "Relay Station Kappa",
+    "category": "place",
+    "keys": ["relay", "kappa", "station"],
+    "body": "A half-buried signal relay in the middle of the front, built like a chapel because the people who built it thought it was one. Whoever holds it hears the enemy's orders first. Nobody has held it for six months.",
+  },
+  {
+    "key": "order",
+    "title": "The Quiet Order",
+    "category": "history",
+    "keys": ["quiet order", "withdraw", "empty channel"],
+    "body": "Six months ago both armies received the same order, word for word: withdraw, it is finished. Both commands denied sending it. Both sides shot the people who obeyed.",
+  },
+  {
+    "key": "roll",
+    "title": "The Roll",
+    "category": "custom",
+    "keys": ["roll", "tags", "pension", "names"],
+    "body": "Every soldier's tag is read into the Roll when they die. Once a name is read, the family gets the pension and the name gets a line on the wall. A name that isn't read was never there, as far as anyone with a stamp is concerned.",
+  },
+  {
+    "key": "sender",
+    "title": "Who sent it",
+    "category": "history",
+    "keys": ["sender", "marshal", "voice"],
+    "body": "The Quiet Order was sent by Marshal Corvane, the enemy commander, who had fought over the same ground for ten years and found he could no longer say what for. His own officers sealed him in the Transmitter Hall. He died at the key. His armour hasn't been told.",
+    "secret": true,
+    "knownBy": ["vail"],
+  },
+]

@@ -1,0 +1,66 @@
+// Changes to the rules, for this campaign only. Everything in here is optional:
+// delete the file to play by the base rules as they are.
+//
+// An entry with the key of something that exists changes it. Any other entry is
+// new. "like" copies an existing one first, so you only write what's different.
+{
+  "items": [
+    {
+      "key": "reed-charm", "name": "Reed-knot Charm", "icon": "🪢", "slot": "worn", "rarity": "uncommon", "value": "60 gp",
+      "mods": { "save": 1 },                       // +1 to saving throws while worn
+      // Every item needs a description: it's what players see when they hover over it.
+      "description": "Three marsh reeds tied in a knot that cannot be undone. The charm is warm when you are turned toward home. While worn, it grants +1 to saving throws.",
+    },
+    {
+      "key": "wick-oil", "name": "Chapel Lamp Oil", "icon": "🏺", "value": "5 sp", "tags": ["quest"],
+      "description": "Thick, sweet-smelling oil with a clear golden sheen. It is the only fuel that will keep the drowned chapel's beacon burning.",
+    },
+    {
+      "key": "keepers-log", "name": "The Keeper's Log", "icon": "📖", "tags": ["quest"],
+      "description": "Forty years of weather, tides and passing boats, written in the keeper's small, careful hand. The final entry concerns Pell—and the false light that drew him from the channel.",
+    },
+  ],
+
+  "creatures": [
+    {
+      // A new creature. No native picture has this key, so the build paints one
+      // from "looks". (Your own picture at art/bog-candle.png would win.)
+      "key": "bog-candle", "name": "Bog Candle",
+      "summary": "A wandering marsh-flame that borrows the shape of a lantern and the sound of a familiar voice. It lures the lost toward deep water, then seems genuinely puzzled when they refuse to follow.",
+      "looks": "A bog candle: a floating wisp of pale blue-green flame shaped like a melting candle with two hollow dark eyes and long dripping wax arms, trailing marsh mist",
+      "color": "#7fd6c2", "xp": 50, "maxHp": 10, "tags": ["spirit"],
+      "stats": { "ac": 13, "speed": 30, "resistances": ["cold"], "vulnerabilities": ["radiant"] },
+      "saves": { "str": -3, "dex": 3, "con": 0, "int": 0, "wis": 1, "cha": 1 },
+      "attacks": [
+        { "name": "Cold lick", "kind": "melee", "range": 5, "bonus": 4, "damage": "1d6+1[cold]" },
+        { "name": "Flicker", "kind": "ranged", "range": 30, "bonus": 4, "damage": "1d4+1[cold]" },
+      ],
+    },
+    {
+      // A copy with changes. It has no "looks", so it borrows the skeleton's picture.
+      "key": "chapel-warden", "like": "skeleton", "name": "Chapel Warden",
+      "summary": "The chapel's last keeper, dead for decades and still bound to his duty. He does not hate the living; he simply cannot remember that his watch has ended.",
+      "maxHp": 16, "xp": 75,
+    },
+  ],
+
+  "lootTables": [
+    {
+      "key": "ferry-chest", "name": "The ferry box", "rolls": "1",
+      "entries": [
+        { "weight": 3, "item": "potion-healing" },
+        { "weight": 1, "item": "reed-charm" },
+        { "weight": 2, "coins": { "sp": "3d6" } },
+      ],
+    },
+  ],
+
+  // The mood of people the storyteller makes up while you play or build.
+  "npcFlavor": {
+    "tone": "Quiet folk fantasy: warm, plainspoken villagers; eerie marsh folklore; gentle humour; danger without cruelty; emotion expressed through small practical acts.",
+  },
+
+  "rules": [
+    { "title": "Mind your light", "category": "House rules", "body": "No one in Reedmouth blows out another person's candle. Not for a joke, not to save a wick, and not even when the flame looks wrong. Anyone who does will be met with a silence colder than the marsh." },
+  ],
+}

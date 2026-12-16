@@ -1,0 +1,35 @@
+// The front page. What everything in these files means is written in the comments
+// of content/template, and in its README.md.
+{
+  "title": "The Silent Relay",
+  "tagline": "Six months ago somebody ordered everyone home. Nobody knows who.",
+  "blurb": "A squad, a dead signal station, and ten years of ash. Cross the front, hold your ground, and find out who has been talking on the empty channel.",
+  "genre": "Grim far future",
+  "length": "2 hours, ranks 1 to 3",
+  "rules": "grimdark-d6",
+  "tone": "Grim far-future trench war. Exhausted professionals, gallows humour, machinery treated like scripture. Nobody is winning. Small loyalties matter more than banners.",
+  "seed": "ashfall",
+  "art": "Gritty grim far-future illustration, gothic industrial design, heavy painterly brushwork, ash grey, rust and dull bronze with sickly amber lamplight",
+  "cover": "A vast ash-covered industrial battlefield in a grim far future at dusk, a half-buried cathedral-like signal relay tower with a single amber light, ruined factories, drifting ash, tiny soldiers in trench coats in the foreground seen from behind",
+  "textures": {
+    "wasteland": "grey ash wasteland dust with cracked dry earth and tiny cinders",
+    "rubble": "broken concrete and stone rubble with twisted rusty rebar",
+    "crater": "scorched cratered earth with ash and blast marks, small glassy shards",
+    "forest": "petrified leafless grey tree tops and splintered dead branches covered in ash, seen from above",
+    "hills": "compacted slag heap ground, grey-brown clinker and gravel",
+    "wall": "reinforced dark concrete bunker wall with rivets and rust stains",
+    "floor": "riveted dull steel deck plates with scratches and oil stains",
+    "corridor": "diamond tread steel walkway grating, worn and rusty",
+    "water": "oily dark green chemical runoff water with a faint rainbow film",
+  },
+  "tales": [
+    "Stencilled on a mess tin: IF FOUND, RETURN TO LINE. IF EMPTY, RETURN TO JUNO.",
+    "The ash doesn't fall. It's just never landed.",
+    "Standing order 9: do not answer the empty channel. Standing order 10: do not discuss standing order 9.",
+    "A soldier's prayer, whole text: not the knees.",
+    "Scratched in the bunker wall: 3,650 days. Under it, in newer paint: STOP COUNTING.",
+    "The Relay has never once lost a message. It has occasionally declined to mention one.",
+    "Juno Pike sells three kinds of ration. One of them is a ration.",
+    "They say the Marshal's armour walked back from the last push. They say it's still giving orders.",
+  ],
+}

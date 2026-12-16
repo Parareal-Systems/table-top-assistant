@@ -1,0 +1,38 @@
+[
+  {
+    "key": "dresk-joins",
+    "name": "Holt sees Dresk off",
+    "when": [{ "k": "npc", "npc": "dresk", "is": "recruited" }],
+    "do": [
+      {
+        "k": "say",
+        "npc": "holt",
+        "text": "I have Gunner Morrow down as going out with you. He hasn't put in for anything since we lost the Ninth. I should like him brought back, please. I should like all of you back, if it comes to that. Keep your tags on.",
+      },
+    ],
+  },
+  {
+    "key": "headphones",
+    "name": "The set in the listening post",
+    "when": [{ "k": "area", "map": "front", "area": "In the listening post", "who": "any" }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The operator's chair is empty, the headphones still on their hook. Put your ear to them and there it is, under the hiss: four words, every eleven seconds, very patient. There's a stim taped under the desk, for the bad nights.",
+      },
+      { "k": "give", "items": [{ "item": "stim" }], "xp": 1 },
+    ],
+  },
+  {
+    "key": "vail-calls",
+    "name": "Vail on the speakers",
+    "when": [{ "k": "scene", "scene": "hall", "is": "here" }, { "k": "round", "n": 2 }],
+    "do": [
+      {
+        "k": "say",
+        "npc": "vail",
+        "text": "This is Keeper Vail, on the speakers. It is not angry with you. It is on watch, and in all this time no one has told it that it may stop.",
+      },
+    ],
+  },
+]

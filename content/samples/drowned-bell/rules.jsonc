@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "key": "corins-whistle",
+      "name": "Corin's silver whistle",
+      "icon": "🥈",
+      "rarity": "relic",
+      "value": "everything",
+      "description": "A bosun's whistle, black with tarnish, \"C. Vale\" scratched inside the mouthpiece. Somebody in Bellhaven is waiting for it.",
+      "tags": ["quest"],
+    },
+  ],
+  "creatures": [
+    {
+      "key": "sexton",
+      "name": "The Drowned Sexton",
+      "color": "#3f6f78",
+      "size": 1,
+      "xp": 450,
+      "maxHp": 52,
+      "summary": "He rang the bell the night the temple flooded, and he hasn't stopped.",
+      "tags": ["undead"],
+      "stats": { "ac": 14, "speed": 30, "resistances": ["necrotic"], "immunities": ["poison"] },
+      "saves": { "str": 2, "dex": 2, "con": 3, "int": 0, "wis": 3, "cha": 2 },
+      "multiattack": 2,
+      "attacks": [
+        { "name": "Bell-iron staff", "kind": "melee", "range": 5, "bonus": 4, "damage": "1d8+2[bludgeoning]" },
+        {
+          "name": "Tolling grief",
+          "kind": "ranged",
+          "range": 60,
+          "bonus": 4,
+          "damage": "1d8+2[necrotic]",
+          "onHit": {
+            "text": "the toll rings in their bones: disadvantage on their next attack.",
+            "save": { "ability": "wis", "dc": 12 },
+            "status": {
+              "key": "tolled",
+              "name": "Tolled",
+              "summary": "Disadvantage on your next attack.",
+              "ends": "next-attack",
+              "bad": true,
+              "mods": { "attack": "disadvantage" },
+            },
+          },
+        },
+      ],
+      "traits": [
+        {
+          "key": "tide-bound",
+          "name": "Tide-bound",
+          "summary": "Bound to the bell below the temple. He can be put to rest, if someone knows his name.",
+        },
+      ],
+      "looks": "The Drowned Sexton, a towering undead bell-ringer in a sodden black cassock, barnacled face hidden by a hood, holding a huge green bronze bell clapper like a mace, black water pouring from the sleeves",
+    },
+    {
+      "key": "giant-rat",
+      "looks": "A giant rat the size of a dog, wet matted grey fur, pink scarred tail, bared yellow teeth, crouched",
+    },
+    {
+      "key": "skeleton",
+      "looks": "An animated skeleton of a temple guard wearing rusted scraps of mail and barnacles, holding a notched shortsword, faint green light in its eye sockets",
+    },
+    {
+      "key": "drowned",
+      "looks": "A drowned walking corpse of a sailor, waterlogged pale blue skin, dripping seaweed over ragged clothes, reaching forward, eerie but not gory",
+    },
+  ],
+}

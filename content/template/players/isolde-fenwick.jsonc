@@ -1,0 +1,7 @@
+{
+  "name": "Isolde Fenwick", "class": "wizard", "ancestry": "elf", "background": "Travelling archivist",
+  // Borrow a picture from another bundle: "native:<campaign>/<name>".
+  "picture": "native:drowned-bell/ilvane",
+  "appearance": "Long silver hair, midnight-blue robes, ink on every finger.",
+  "story": "The drowned chapel holds two centuries of keeper's logs, written before the water claimed its lower rooms. You came to preserve them. Now you have a reason to read the last entry before the tide does.",
+}

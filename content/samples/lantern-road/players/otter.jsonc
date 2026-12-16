@@ -1,0 +1,10 @@
+{
+  "name": "Moss Tidewater",
+  "class": "wayfinder",
+  "color": "#4c8fa8",
+  "ancestry": "Otter",
+  "background": "Mapmaker",
+  "appearance": "A broad-brimmed hat, an oilskin cloak, a compass and a rolled map.",
+  "story": "Your maps are excellent. They just tend to be of where you've been. This time you're going to fill in the bit marked 'don't'.",
+  "prompt": "Moss Tidewater, a grown-up anthropomorphic otter wayfinder in a broad-brimmed hat and oilskin cloak, holding a compass and a rolled map",
+}

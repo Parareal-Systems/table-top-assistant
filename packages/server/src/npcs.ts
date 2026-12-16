@@ -1,0 +1,190 @@
+// NPCs: drafting them (LLM or tables), casting a Parley voice, and keeping
+// each NPC's Parley character and scenario in step with its card here.
+
+import { generateNpc, type LoreEntry, type Npc, type Ruleset, type World } from "@tta/engine";
+import type { Llm, WorldBrief } from "./adapters/llm.ts";
+import { npcPrompt } from "./adapters/llm.ts";
+import type { Parley } from "./adapters/parley.ts";
+import type { Store } from "./db.ts";
+import { castVoice, choices, effectFor, isBreeze, type Part, type VoiceChoice } from "./voices.ts";
+
+export function worldBrief(store: Store, world: World): WorldBrief {
+  const rs = store.get<Ruleset>("ruleset", world.rulesetId);
+  const lore = store.list<LoreEntry>("lore", world.id).filter((l) => l.visibility === "public");
+  return { name: world.name, tagline: world.tagline, tone: world.tone, rulesetName: rs?.name ?? "", lore: lore.map((l) => ({ title: l.title, body: l.body })) };
+}
+
+/** What still has to be deleted from Parley. */
+const LEFT = "parley.leftovers";
+/** The Parley character that reads the story. */
+const NARRATOR = "parley.narrator";
+
+export class NpcService {
+  private store: Store;
+  private parley: Parley;
+  private llm: Llm;
+  constructor(store: Store, parley: Parley, llm: Llm) { this.store = store; this.parley = parley; this.llm = llm; }
+
+  /** The voices an NPC can have, with a hint of who they suit. */
+  async voices(): Promise<VoiceChoice[]> {
+    return choices(await this.parley.voices().catch(() => []));
+  }
+
+  /** A new NPC draft. Uses the LLM when it is free, otherwise the tables. */
+  async draft(world: World, hints: string, useLlm: boolean): Promise<{ npc: Partial<Npc>; source: "llm" | "tables"; note?: string }> {
+    const rs = this.store.get<Ruleset>("ruleset", world.rulesetId);
+    const flavor = rs?.style === "wargame" || /grim|gothic|far future|hive/i.test(world.tone) ? "grimdark" : "fantasy";
+    const seed = generateNpc({ seed: `${world.seed}/${Date.now()}/${Math.random()}`, flavor });
+    const names: string[] = await this.parley.voices().catch(() => []), narrator = this.parley.cfg.narratorVoice;
+    const voices = choices(names).filter((v) => v.builtin && v.voice !== narrator);
+    const cast = (n: Partial<Npc>) => castVoice({ ...seed, ...n }, names, this.others(world.id), narrator);
+    const { tags: _seedTags, ...sketch } = seed;
+    if (useLlm) {
+      try {
+        const j = await this.llm.json<Partial<Npc> & { voice?: string }>(npcPrompt(worldBrief(this.store, world), sketch, hints, voices), { maxTokens: 600 });
+        const card = clean(j), part = cast(card);
+        const npc = { ...seed, ...card, ...part, ...(voices.some((v) => v.voice === j.voice) ? { voice: j.voice } : {}) };
+        if (voices.some((v) => v.voice === npc.voiceStyle)) npc.voiceStyle = seed.voiceStyle;
+        npc.tags = [flavor, ...(npc.role ?? "").toLowerCase().split(/\s+/).slice(-1)].filter(Boolean);
+        return { npc, source: "llm" };
+      } catch (e) {
+        return { npc: { ...seed, ...cast({}) }, source: "tables", note: `The storyteller is unavailable (${(e as Error).message}); drafted from tables.` };
+      }
+    }
+    return { npc: { ...seed, ...cast({}) }, source: "tables" };
+  }
+
+  private syncing = new Map<string, Promise<Npc>>();
+  /** Creates or updates the NPC's Parley character and scenario. One at a time
+   *  for each NPC: two at once would make two characters, and lose one of them. */
+  sync(npc: Npc): Promise<Npc> {
+    const run = (this.syncing.get(npc.id) ?? Promise.resolve()).then(() => this.push(npc), () => this.push(npc));
+    this.syncing.set(npc.id, run);
+    const done = () => { if (this.syncing.get(npc.id) === run) this.syncing.delete(npc.id); };
+    run.then(done, done);
+    return run;
+  }
+  private async push(given: Npc): Promise<Npc> {
+    const world = this.store.get<World>("world", given.worldId), stored = this.store.get<Npc>("npc", given.id);
+    if (!world || !stored) throw new Error(`${given.name} is gone`);
+    const npc = { ...given, parleyId: stored.parleyId, parleyScenarioId: stored.parleyScenarioId };
+    void this.sweep();
+    const had = npc.voice, hadFx = npc.fx, part = await this.part(npc);
+    const fields = cardFields({ ...npc, ...part }, world);
+    npc.parleyId = await this.parley.upsertCharacter(npc.parleyId, fields);
+    const lore = this.store.list<LoreEntry>("lore", world.id)
+      .filter((l) => l.visibility === "public" || (l.knownBy ?? []).includes(npc.id) || npc.knows.includes(l.id))
+      .slice(0, 100)
+      .map((l) => ({
+        keys: (l.keys.length ? l.keys : [l.title]).map((k) => k.slice(0, 100)).filter(Boolean).slice(0, 20),
+        text: `${l.title}: ${l.body}`.slice(0, 2000),
+      }))
+      .filter((l) => l.keys.length);
+    const scenario = {
+      name: `TTA · ${world.name} · ${npc.name}`.slice(0, 100),
+      setting: `${world.name}${world.tagline ? `: ${world.tagline}` : ""}. ${world.tone ? `Tone: ${world.tone}.` : ""}${npc.location ? ` {{char}} is at ${npc.location}.` : ""} A group of adventurers ({{user}}) has come to talk; each of their lines starts with the speaker's name.`.slice(0, 8000),
+      lore,
+    };
+    npc.parleyScenarioId = await this.parley.upsertScenario(npc.parleyScenarioId, scenario);
+    // this took a while: keep whatever else changed on the NPC in the meantime
+    const now = this.store.get<Npc>("npc", npc.id);
+    if (!now) { this.unlink(npc); throw new Error(`${npc.name} is gone`); }
+    const changed = now.voice !== had || now.fx !== hadFx;
+    return this.store.put("npc", { ...now, ...(changed ? {} : part), parleyId: npc.parleyId, parleyScenarioId: npc.parleyScenarioId });
+  }
+
+  private others(worldId: string, except?: string): Part[] {
+    return this.store.list<Npc>("npc", worldId).filter((n) => n.id !== except).map((n) => ({ voice: n.voice, fx: n.fx }));
+  }
+
+  /** The voice and effect an NPC speaks with: what was picked, if this Parley
+   *  has it, or else one that suits them. */
+  private async part(npc: Npc): Promise<Part> {
+    const names: string[] = await this.parley.voices().catch(() => []);
+    if (isBreeze(npc.voice) && (!names.length || names.includes(npc.voice))) return { voice: npc.voice, fx: npc.fx || effectFor(npc) };
+    // a voice from another engine becomes the Breeze voice made of the same recording, if there is one
+    const twin = `breeze: ${(npc.voice ?? "").replace(/^(clone|trained):\s*/, "").replace(/\.wav$/, "")}`;
+    if (names.includes(twin)) return { voice: twin, fx: npc.fx || effectFor(npc) };
+    return { voice: undefined, fx: npc.fx, ...castVoice(npc, names, this.others(npc.worldId, npc.id), this.parley.cfg.narratorVoice) };
+  }
+
+  private teller?: Promise<number>;
+  /** Reads a line of the story out loud. Parley ties a voice to a character, so
+   *  the narrator is one too. */
+  async tell(text: string): Promise<{ audio: string; duration: number; text: string }> {
+    try { return await this.parley.speak(text, await (this.teller ??= this.makeTeller())); }
+    catch (e) { this.teller = undefined; throw e; }
+  }
+  private async makeTeller(): Promise<number> {
+    const names = await this.parley.voices(), want = this.parley.cfg.narratorVoice;
+    const voice = isBreeze(want) && names.includes(want) ? want : castVoice({ name: "Narrator", role: "narrator", ancestry: "", casting: { sex: "man", age: 50 } }, names, []).voice;
+    if (!voice) throw new Error("Parley's Breeze voices are switched off");
+    const id = await this.parley.upsertCharacter(this.store.meta<number>(NARRATOR) ?? undefined, {
+      name: "Table Narrator", description: "{{char}} reads the story out loud for Table Top Assistant.", first_mes: "Once more, then.",
+      creator_notes: "Made by Table Top Assistant. The voice is its setting parley.narratorVoice.", tags: ["table-top"], voice: { voice, fx: null },
+    });
+    this.store.meta(NARRATOR, id);
+    return id;
+  }
+
+  /** Somebody is gone from here, so they go from Parley too. Call it before
+   *  (or after) deleting them; it doesn't wait for Parley. */
+  unlink(...npcs: Npc[]): void {
+    const gone = npcs.flatMap((n) => [...(n.parleyId ? [`characters/${n.parleyId}`] : []), ...(n.parleyScenarioId ? [`scenarios/${n.parleyScenarioId}`] : [])]);
+    if (!gone.length) return;
+    this.store.meta(LEFT, [...new Set([...(this.store.meta<string[]>(LEFT) ?? []), ...gone])]);
+    void this.sweep();
+  }
+
+  /** Parley may be asleep when somebody is deleted, so the list waits for it. */
+  async sweep(): Promise<void> {
+    for (const what of this.store.meta<string[]>(LEFT) ?? []) {
+      const [kind, id] = what.split("/") as ["characters" | "scenarios", string];
+      if (!(await this.parley.forget(kind, Number(id)))) return;
+      this.store.meta(LEFT, (this.store.meta<string[]>(LEFT) ?? []).filter((x) => x !== what));
+    }
+  }
+}
+
+export function cardFields(npc: Npc, world: World): Record<string, unknown> {
+  const desc = [
+    `${npc.name} is ${article(npc.role)} ${npc.role}${npc.ancestry ? `, ${npc.ancestry}` : ""}, in the world of ${world.name}.`,
+    npc.appearance,
+    npc.faction ? `Belongs to ${npc.faction}.` : "",
+    npc.location ? `Usually found at ${npc.location}.` : "",
+    npc.secrets ? `Secret (only revealed to people {{char}} trusts, or under real pressure): ${npc.secrets}` : "",
+  ].filter(Boolean).join(" ");
+  return {
+    name: npc.name.slice(0, 100),
+    description: desc.slice(0, 32000),
+    personality: `${npc.personality} ${npc.motivation} Way of speaking: ${npc.voiceStyle}. Attitude to strangers: ${npc.disposition}.`.slice(0, 32000),
+    scenario: `This is a tabletop game. {{char}} speaks out loud to the players, so answers are short: one to three sentences, in {{char}}'s own words, never narrating for the players.`,
+    first_mes: npc.greeting || "Yes?",
+    mes_example: example(npc),
+    // Left alone, the model gives everybody the same solemn fantasy voice, full of
+    // sayings, and sends the players on errands that don't exist.
+    post_history_instructions: `Answer as {{char}} speaking out loud, in the first person: only {{char}}'s spoken words, one to three sentences. No narration, no describing what anyone does, no speaking for {{user}}. Sound like {{char}}'s earlier lines (${npc.voiceStyle || "plain and natural"}). Talk like an ordinary person: answer what was asked first, in everyday words. No proverbs, no metaphors, no poetic images: never call silence heavy or trust a coin. Small everyday remarks are fine, but don't invent places, people, jobs, trouble or history: if {{char}} hasn't been told about something, {{char}} says so.`.slice(0, 2000),
+    creator_notes: "Made by Table Top Assistant. Edit this character there: changes made here are overwritten.",
+    tags: ["table-top", world.name.slice(0, 40)],
+    voice: { voice: npc.voice ?? null, fx: npc.fx && npc.fx !== "none" ? npc.fx : null },
+  };
+}
+
+function article(word: string): string { return /^[aeiou]/i.test(word) ? "an" : "a"; }
+
+function clean(j: Partial<Npc>): Partial<Npc> {
+  const out: Partial<Npc> = {};
+  const keys: (keyof Npc)[] = ["name", "role", "ancestry", "appearance", "personality", "voiceStyle", "motivation", "secrets", "greeting", "faction", "location"];
+  for (const k of keys) if (typeof j[k] === "string" && (j[k] as string).trim()) (out as Record<string, unknown>)[k] = (j[k] as string).trim().slice(0, 1200);
+  if (j.disposition === "friendly" || j.disposition === "neutral" || j.disposition === "hostile") out.disposition = j.disposition;
+  return out;
+}
+
+/** Example lines steer small models towards speech, not prose, and they copy how
+ *  those lines sound. So they're the person's own: the greeting, and the answers
+ *  anybody gets. Never one that has to be earned, or that tells what they need. */
+function example(npc: Npc): string {
+  const hello = npc.greeting || (npc.disposition === "hostile" ? "What do you want?" : "Good day to you.");
+  const answers = (npc.topics ?? []).filter((t) => !t.reveals && !t.needs && !t.when && t.reply).sort((a, b) => b.reply.length - a.reply.length).slice(0, 3);
+  return ["<START>", "{{user}}: Mara: Good evening.", `{{char}}: ${hello}`, ...answers.flatMap((t) => [`{{user}}: Mara: ${t.ask}`, `{{char}}: ${t.reply}`])].join("\n");
+}

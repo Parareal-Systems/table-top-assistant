@@ -1,0 +1,16 @@
+node_modules/
+data/
+packages/web/dist/
+packages/browser/dist/
+*.log
+.env
+tta.config.local.json
+.playwright-mcp/
+content/*/.build/
+content/*/*/.build/
+# your own bundles and saves stay here; the samples come along
+content/bundles/*
+!content/bundles/candle-ferry.campaign
+!content/bundles/drowned-bell.campaign
+!content/bundles/lantern-road.campaign
+!content/bundles/silent-relay.campaign

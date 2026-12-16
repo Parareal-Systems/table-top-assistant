@@ -1,0 +1,42 @@
+// The front page of your campaign. Comments like this one are fine in every
+// file here, and so are commas after the last entry.
+{
+  // Names the finished file, content/bundles/<key>.campaign. Left out, it's the
+  // folder's name. "npm run campaign:new" fills in yours.
+  "key": "candle-ferry",
+
+  "title": "The Candle Ferry",
+  "tagline": "The chapel lamp has gone dark. Across the marsh, other lights have begun to answer.",
+  "blurb": "In Reedmouth, every window keeps a candle and every boat knows the old channel. Now the drowned chapel is dark, strange lights drift over the water, and the only ferrywoman willing to cross after sunset has a secret. A quiet, eerie folk-fantasy adventure for one evening.",
+  "genre": "Fantasy",
+  "length": "About an hour, level 1",
+
+  // Whose rules: "srd5-lite" (fantasy, d20), "grimdark-d6" (far future, d6)
+  // or "story-2d6" (storybook, 2d6). Change or add to them in rules.jsonc.
+  "rules": "srd5-lite",
+
+  // Goes into everything the AI storyteller and the NPCs say.
+  "tone": "Quiet folk fantasy. Fog, reeds and tea. People are kind, tired and a little odd. Danger is real but never cruel.",
+
+  // Which bundle to borrow ground, creatures and painting style from. Any bundle
+  // you have will do. Left out, it's the one with the most art for the same rules.
+  "look": "drowned-bell",
+
+  // Goes into every picture the forge paints. Leave it out to match "look", so
+  // that borrowed pictures and painted ones belong together.
+  // "art": "Painterly fantasy illustration, muted greens, lantern light",
+
+  // Ground you'd rather have painted, by terrain name. What you list here comes
+  // along even if none of your maps uses it.
+  // "textures": { "water": "black marsh water with green duckweed" },
+
+  // What the cover shows. Or put your own picture at art/cover.jpg.
+  "cover": "A flat-bottomed ferry with a single candle on its prow crossing a foggy reed marsh at dusk, a half-sunken stone chapel with a dark lantern tower ahead",
+
+  // Shown on loading screens.
+  "tales": [
+    "Ferry rule: sing if you like, sleep if you must, but never blow out the candle. Not even to save the wick.",
+    "In Reedmouth, 'mind your light' means more than goodbye. It means come home by the right one.",
+    "Old marsh saying: follow the lamp, never the pretty light beside it. The pretty one is watching to see if you do.",
+  ],
+}

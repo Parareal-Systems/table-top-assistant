@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "key": "squad-tags",
+      "name": "Identity tags, 9th squad",
+      "icon": "🏷",
+      "rarity": "relic",
+      "value": "nine names",
+      "description": "Nine tags on a loop of wire, and a roll-slate with the last entry half written. Somebody has been looking for these.",
+      "tags": ["quest"],
+    },
+  ],
+  "creatures": [
+    {
+      "key": "marshal",
+      "name": "The Hollow Marshal",
+      "color": "#6f4fa0",
+      "xp": 4,
+      "maxHp": 11,
+      "summary": "He gave the order to withdraw, and died at the key waiting for an answer. There's nothing left in the armour but the order.",
+      "tags": ["character"],
+      "multiattack": 1,
+      "stats": { "M": 6, "T": 5, "Sv": 3, "invuln": 5 },
+      "attacks": [
+        {
+          "name": "Relay-lance",
+          "kind": "ranged",
+          "range": 18,
+          "profile": { "attacks": 2, "skill": 3, "strength": 6, "ap": -2, "damage": 1 },
+        },
+        {
+          "name": "Parade sabre",
+          "kind": "melee",
+          "range": 1,
+          "profile": { "attacks": 4, "skill": 3, "strength": 5, "ap": -1, "damage": 1 },
+        },
+      ],
+      "traits": [
+        {
+          "key": "last-order",
+          "name": "The last order",
+          "summary": "He can't stop until someone with the right to do it relieves him.",
+        },
+      ],
+      "looks": "The Hollow Marshal, a tall armoured officer whose blackened ornate plate armour is completely empty inside, cold amber light leaking from the joints and the open helmet, a long tattered command cloak, a crackling sabre in one gauntlet",
+    },
+    {
+      "key": "reaver",
+      "looks": "An ash reaver, a masked scavenger raider of a grim far future in layers of rags and scrap-metal armour, a crude autogun in hand, a rusted faceless welding mask, hunched and menacing",
+    },
+    {
+      "key": "rust-hound",
+      "looks": "A rust hound, a four-legged scrap-metal war machine the shape of a lean dog, exposed pistons, a furnace glow between its ribs, steel jaws",
+    },
+  ],
+}

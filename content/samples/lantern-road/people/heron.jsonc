@@ -1,0 +1,38 @@
+{
+  "name": "The Heron Miller",
+  "role": "buyer of songs",
+  "ancestry": "heron",
+  "location": "The Old Mill",
+  "disposition": "neutral",
+  "casting": { "sex": "man", "age": 60 },
+  "voice": "breeze: Irish_Deep",
+  "fx": "chorus",
+  "appearance": "A very tall, very thin grey heron in an immaculate black tailcoat and a flour-dusted top hat, holding a little brass music box.",
+  "personality": "Exquisitely polite. Never lies, never volunteers: answers exactly what was asked, and then waits. Keeps careful accounts of everything. Terribly lonely and would rather be thought wicked. When a question comes too near, he offers tea.",
+  "voiceStyle": "smooth, slow and formal, with long silences he seems to enjoy; whole sentences, no contractions; exact about numbers, dates and prices; no louder or quicker when it hurts",
+  "motivation": "Wants to keep the Hush fed, so it won't notice he has nothing left of his own.",
+  "secrets": "He lost his own song as a chick. He keeps one bought verse in the music box because he can't bear to feed it to the Hush.",
+  "knows": ["hush", "bargain"],
+  "greeting": "Good evening. Do wipe your feet. Have you come to sell, or merely to disapprove?",
+  "topics": [
+    {
+      "key": "songs",
+      "ask": "What do you do with the songs?",
+      "reply": "They are eaten. I have a lodger in the cellar, called the Hush, and I take its supper down on a tray at six o'clock. For as long as it is fed it is quiet, and for as long as it is quiet it does not ask me for mine.",
+    },
+    {
+      "key": "yours",
+      "ask": "Did you ever have a song of your own?",
+      "reply": "I beg your pardon? Yes. I had one. I was very small when I lost it, and I do not recall how it went, except that there was a river in it. I have bought four hundred songs, and I have listened to every one, and that river is not in any of them. Would you care for some tea? I ought to have asked you before.",
+      "setFlags": ["heron_softened"],
+    },
+    {
+      "key": "verse",
+      "when": "learned.fennick",
+      "ask": "Fennick Reed sold you something. May we have it back?",
+      "reply": "Ah. Item two hundred and twelve. One verse, from a fox, at midsummer. It ought to have gone down to the Hush in July, and I find that I have not sent it. It goes up at the end, you see. I paid for it, so I cannot simply hand it to you. You may win it from me at riddles, or you may bring me something I would rather have.",
+      "setFlags": ["asked.verse"],
+    },
+  ],
+  "prompt": "The Heron Miller, a very tall thin anthropomorphic grey heron in an immaculate black tailcoat and a flour-dusted top hat, holding a little brass music box, polite and sinister",
+}

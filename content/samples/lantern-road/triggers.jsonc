@@ -1,0 +1,36 @@
+[
+  {
+    "key": "ford",
+    "name": "The stream has stopped babbling",
+    "when": [{ "k": "area", "map": "road", "area": "Beside the ford", "who": "any" }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The stream runs quickly over its stones and doesn't make a sound. Somebody has sold its song too. If you hum to it, only a little, it gives one small surprised splash.",
+      },
+      { "k": "give", "xp": 1 },
+    ],
+  },
+  {
+    "key": "lunch-tin",
+    "name": "Whose lunch was it?",
+    "when": [{ "k": "opened", "map": "road", "object": "Somebody's lost lunch tin" }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "Scratched inside the lid, in very careful letters: IF LOST, YOU ARE PROBABLY HUNGRY. HELP YOURSELF.",
+      },
+    ],
+  },
+  {
+    "key": "lights-follow",
+    "name": "The lanterns catch",
+    "when": [{ "k": "flag", "expr": "lantern_lit" }, { "k": "scene", "scene": "crossroads", "is": "here" }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "Behind you, all the way back to Candlewick, the lanterns have come on one by one. It looks like somebody waving.",
+      },
+    ],
+  },
+]

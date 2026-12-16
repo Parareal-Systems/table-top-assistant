@@ -1,0 +1,17 @@
+// What people know. "keys" are the words that bring an entry to an NPC's mind.
+// category: place, faction, person, history, item, creature, religion, custom.
+[
+  {
+    "key": "reedmouth", "title": "Reedmouth", "category": "place", "keys": ["reedmouth", "village", "marsh"],
+    "body": "Forty houses stand on stilts where the river loosens into marsh. Reedcutters dry their harvest beneath the eaves, eel-smokers keep the chimneys busy, and every window holds a candle after dusk. The people of Reedmouth are practical about most things. They are not practical about lights on the water.",
+  },
+  {
+    "key": "lamp", "title": "The chapel lamp", "category": "history", "keys": ["lamp", "light", "chapel"],
+    "body": "For two hundred years, the chapel lamp marked the one safe channel through the marsh. Its steady gold flame could be seen from the river bend, even in the thickest fog. Nine nights ago it went out. Since then, pale lights have wandered where no boats should go, and more than one person has heard a familiar voice calling from the reeds.",
+  },
+  {
+    // "secret" entries are for the DM and the people in "knownBy", until a scene reveals them.
+    "key": "keeper", "title": "Who kept the lamp", "category": "person", "keys": ["keeper", "warden"], "secret": true, "knownBy": ["oda"],
+    "body": "The chapel always had a keeper. The last one died at his post decades ago, but death did not end his watch. Oda knew what he had become and carried him fresh oil all the same. The lamp kept burning, and the boats kept coming home. It went dark only when the oil ran out.",
+  },
+]

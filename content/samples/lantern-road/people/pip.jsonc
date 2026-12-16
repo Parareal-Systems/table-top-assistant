@@ -1,0 +1,41 @@
+{
+  "name": "Pip",
+  "role": "lamplighter",
+  "ancestry": "moth",
+  "known": true,
+  "location": "Pip's Lantern Shop",
+  "disposition": "friendly",
+  "casting": { "sex": "woman", "age": 20 },
+  "voice": "breeze: Wren",
+  "fx": "tiny",
+  "appearance": "A small fluffy moth with huge dark eyes and cream wings, in a tiny knitted scarf, hugging a paper lantern.",
+  "personality": "Anxious, earnest, and braver than anyone has noticed, herself included. Apologises to furniture. Thinks of every lantern as a person, and worries about them by name. Tells you she isn't frightened before you've asked.",
+  "voiceStyle": "tiny and breathless; everything comes out in one go, with other thoughts falling into the middle of it; says sorry a lot; asks if she's done something wrong; always means exactly what she says",
+  "motivation": "Wants to light the last lantern before the moon's gone.",
+  "secrets": "She's afraid of the dark. She took the job on purpose.",
+  "knows": ["road"],
+  "greeting": "Oh! Hello! Do come in, sorry, only mind that one by your foot, her glue's still wet. Are you here about the dark?",
+  "topics": [
+    {
+      "key": "dark",
+      "ask": "What's happening on the road?",
+      "reply": "They won't stay lit! I sing to one and she comes on, and then I get to the next and the one behind has gone out, so I go back, and it's been like that all week! And there's wolves in the hedge now, only not proper wolves, they're made of brambles, they're prickles all over. I'm not frightened. I'm only saying so that you'll wear gloves.",
+    },
+    {
+      "key": "lantern",
+      "ask": "Could you lend us a lantern?",
+      "reply": "Yes! Have Gladys, she's my best one. If you hum to her she stays lit, and it doesn't matter what you hum, she isn't fussy, only please don't put her down anywhere wet. And will you bring her back? I mean, will you come back? All of you. And Gladys. Sorry.",
+      "setFlags": ["has_gladys"],
+    },
+    {
+      "key": "miller",
+      "ask": "Have you sold the Miller anything?",
+      "reply": "No! He did ask. He had to fold himself nearly in half to get in at the door, and he said it was only a small song and I was only a small moth, and I said well then, it fits me, doesn't it, and I got under the counter until he'd gone. He said good night to the counter. Do you think I was rude?",
+    },
+  ],
+  "shop": [
+    { "item": "firefly-jar", "price": 3, "currency": "coin" },
+    { "item": "lantern-glass", "price": 4, "currency": "coin" },
+  ],
+  "prompt": "Pip, a small fluffy anthropomorphic moth lamplighter with huge dark eyes and cream wings, in a tiny knitted scarf, hugging a glowing paper lantern",
+}

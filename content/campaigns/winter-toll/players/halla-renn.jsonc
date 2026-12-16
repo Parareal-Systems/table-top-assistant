@@ -1,0 +1,8 @@
+{
+  "name": "Halla Renn", "class": "fighter", "ancestry": "human", "background": "Post rider",
+  "appearance": "A weathered human woman in her late thirties with cropped black hair and a broken nose, a long oilcloth post-rider's coat over chain mail, a fat leather letter satchel across her chest, a longsword at her hip.",
+  "story": "You've carried the mountain post for twelve winters and never lost a letter. There are two in your bag for Kettlefoot with nothing on the front. You're sure there used to be.",
+  "skills": ["athletics", "survival"],
+  "items": ["rope", { "item": "torch", "qty": 2 }],
+  "coins": { "gp": 8 }, "color": "#b5763a",
+}

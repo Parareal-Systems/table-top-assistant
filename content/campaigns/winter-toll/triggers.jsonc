@@ -1,0 +1,54 @@
+[
+  {
+    "key": "berrit-remembers", "name": "Berrit remembers",
+    "when": [{ "k": "npc", "npc": "mitten", "is": "met" }],
+    "do": [
+      { "k": "narrate", "text": "Behind the bar a cup breaks. Berrit looks at the blue coat on its hook, and at the girl, and at the coat." },
+      { "k": "say", "npc": "berrit", "text": "Sunniva. You've sat there four days. I charged you for the soup. I charged you for the soup, love, and you paid me." },
+      { "k": "flags", "set": ["berrit_knows"] },
+    ],
+  },
+  {
+    "key": "cold-camp", "name": "Somebody's camp",
+    "when": [{ "k": "area", "map": "road", "area": "Cold camp", "who": "any" }],
+    "do": [
+      { "k": "narrate", "text": "Two bedrolls, one fire, and a supper for two gone hard in the pan. Only one set of prints leads away. Pinned to the second blanket is a note: BACK BY DARK. SAVE ME SOME. It's signed with a smudge where the ink has simply let go of the paper." },
+      { "k": "give", "items": [{ "item": "potion-healing" }], "xp": 15 },
+    ],
+  },
+  {
+    // nobody has found Mitten's tally yet: this is the magpie that took it
+    "key": "thief", "name": "The magpie drops the tally",
+    "when": [{ "k": "beaten", "what": "the flock" }, { "k": "flag", "expr": "!has_tally" }],
+    "do": [
+      { "k": "narrate", "text": "The magpie bursts into powder, and the tally drops out of the middle of it. The wool is bright red and the knot is fresh. SUNNIVA OSK, it says, with a small star scratched beside it in a different hand." },
+      { "k": "give", "items": [{ "item": "hazel-tally" }], "xp": 50 },
+      { "k": "flags", "set": ["has_tally"] },
+    ],
+  },
+  {
+    "key": "flock", "name": "The flock goes quiet",
+    "when": [{ "k": "beaten", "what": "the flock" }, { "k": "flag", "expr": "has_tally" }, { "k": "fired", "trigger": "thief", "not": true }],
+    "do": [{ "k": "narrate", "text": "The magpie bursts into powder, and a tally drops out of the middle of it. It's been pecked blank. You hang it back on its wool, because it seems worse not to." }],
+  },
+  {
+    "key": "crowd", "name": "The names hear you coming",
+    "when": [{ "k": "scene", "scene": "under", "is": "here" }, { "k": "flag", "expr": "!hoar_down" }],
+    "do": [{ "k": "timer", "timer": "cold", "seconds": 240, "label": "The cold is getting in" }],
+  },
+  {
+    "key": "cold-in", "name": "The cold gets in",
+    "when": [{ "k": "timer", "timer": "cold" }, { "k": "flag", "expr": "!hoar_down" }],
+    "do": [{ "k": "narrate", "text": "One of you starts a sentence and can't find the end of it. It isn't serious yet. It's only that the word for the thing you hold a light with has gone, and in the dark below, something is trying it out." }],
+  },
+  {
+    "key": "cold-over", "name": "The cold lets go",
+    "when": [{ "k": "flag", "expr": "hoar_down" }],
+    "do": [{ "k": "timer", "timer": "cold", "seconds": 0 }],
+  },
+  {
+    "key": "your-name", "name": "The Hoar tries your name on",
+    "when": [{ "k": "scene", "scene": "hoar", "is": "here" }, { "k": "round", "n": 2 }],
+    "do": [{ "k": "narrate", "text": "The Hoar says a name. It's one of yours. It says it slowly and with real pleasure, and for a moment it sounds better in that beak than it ever did at home." }],
+  },
+]

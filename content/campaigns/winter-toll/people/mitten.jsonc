@@ -1,0 +1,30 @@
+// Berrit's daughter. Neither of them knows it until somebody brings the tally back.
+{
+  "name": "Mitten", "role": "guest at the inn", "ancestry": "dwarf", "known": true,
+  "location": "The Last Kettle", "disposition": "neutral",
+  "casting": { "sex": "woman", "age": 22 }, "voice": "breeze: Wren",
+  "appearance": "A young dwarf woman of twenty-two with freckles and a loose brown braid, a borrowed grey jumper too big for her, one red mitten with a white star and one plain green mitten, sitting very straight as if she might be asked to leave.",
+  "personality": "Observant, dry and stubbornly cheerful, like someone making the best of another person's house. She notices what needs doing and does it. She makes jokes about having no past because the alternative is crying in front of strangers. She hates being a bother.",
+  "voiceStyle": "Light, quick and a little too casual. Makes small jokes and then checks whether they landed. Says 'apparently' about facts concerning herself. Slows right down when she's telling the truth.",
+  "motivation": "She wants to find out who she is, and she's afraid the answer is nobody in particular. Most of all she wants to know why this place feels like hers.",
+  "secrets": "Four days ago she crossed the bridge and paid the toll with the only thing the keeper asked for. She can find anything in this inn in the dark, and has told no one, because she thinks it would sound like casing the place.",
+  "greeting": "Hello. You can have this stool if you like, I'm not attached to it. I'm not attached to much at the moment. They call me Mitten, on the grounds that I've got one and a half pairs.",
+  "topics": [
+    { "key": "mittens", "ask": "What happened to the other mitten?", "reply": "No idea. This one's good, look, somebody's done a star on it. They've gone wrong just there and gone back and fixed it. You don't do that for a shop. So somebody likes me, apparently. Or somebody liked whoever I pinched it off.", "trust": 1 },
+    { "key": "soup", "ask": "How's the soup?", "reply": "It wants salt. It always wants salt, she puts it in at the start and then forgets. I mean, I'd imagine. I've only been here four days.", "trust": 1 },
+    { "key": "home", "ask": "You know this place rather well, don't you?", "needs": 2, "reveals": true,
+      "reply": "All right. Keep your voice down. I know which drawer the good spoons are in. I know the third stair creaks, and I step over it, and I've never been told. I paid the giant with my name, because it was all she wanted and she was so nice about it. And I came down here, because my feet did. I'm lying in that little room at night and I know what the ceiling looks like with the light off. I don't want to go home. I think I might be home. I just can't prove it to anybody." },
+  ],
+  "recruit": {
+    "classKey": "rogue",
+    "character": { "story": "She came down off the bridge with one red mitten and no idea who she was, and went straight to the only lit window as if she'd done it all her life.", "color": "#c8553d" },
+    "need": "She gave her name to the toll-keeper and can't get it back. She knows this inn as if she grew up in it, and can't say so to a woman who looks at her like a stranger. She needs the tally with her name on it.",
+    "task": "Find the hazel tally with Mitten's name on it, at the bridge or under it, and bring it to her. The wool on the newest ones is still bright red.",
+    "hints": ["She hangs the cups by size. Sorry. It's just that she does.", "Do you ever walk into a room and know exactly where the matches are? No? No, nor me."],
+    "revealWords": ["good spoons", "third stair", "my name"],
+    "item": "hazel-tally",
+    "give": "Give Mitten the tally",
+    "thanks": "Sunniva. Well, that's all right, that's quite nice. Sunniva Osk. Osk like. Oh. Oh, that's what it says over the door. She made me the mittens. She did the star twice because I said it looked like a spider. I was only going over to fetch the flour.",
+    "joinLine": "I'm coming back up with you. There's a lot of other people's names on that wool, and I know how it is on this side of it. Mum, I'll be back for supper. Write me on the wall. You lot can go on calling me Mitten if you want to. I've got used to it.",
+  },
+}

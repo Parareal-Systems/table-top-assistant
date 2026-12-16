@@ -1,0 +1,32 @@
+{
+  "name": "table-top-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted tabletop companion: procedural maps, editable rule sets and lore, voiced NPCs (Parley), generated textures and meshes (game asset engine), dice and loot, multiplayer or solo.",
+  "workspaces": [
+    "packages/engine",
+    "packages/server",
+    "packages/web",
+    "packages/browser"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "npm run build -w @tta/web",
+    "pages:build": "npm run build -w @tta/browser",
+    "start": "node packages/server/src/main.ts",
+    "campaign:new": "node scripts/campaign.ts new",
+    "campaign:check": "node scripts/campaign.ts check",
+    "campaign:build": "node scripts/campaign.ts build",
+    "campaign:unpack": "node scripts/campaign.ts unpack",
+    "test": "node --test \"packages/engine/test/*.test.ts\" \"packages/server/test/*.test.ts\" \"packages/browser/test/*.test.ts\"",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p packages/server --noEmit && tsc -p packages/web --noEmit && tsc -p packages/browser --noEmit"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

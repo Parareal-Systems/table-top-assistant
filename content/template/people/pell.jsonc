@@ -1,0 +1,35 @@
+// Somebody who can join the party. They need something, and don't say so:
+// players find out by talking until a topic with "reveals" opens up.
+{
+  "name": "Pell Harrow",
+  "role": "lamplighter", "ancestry": "human", "known": true,
+  "location": "The Ferry House", "disposition": "neutral",
+  "casting": { "sex": "man", "age": 29 }, "voice": "breeze: Scottish_Lilting",
+  "appearance": "A thin man of twenty-nine with soot on his cuffs, sandy hair, a long-handled lamplighter's pole across his knees, looking anywhere but at the window.",
+  "personality": "Gentle, observant and painfully considerate. Pell fills silences with little explanations about lamps, then catches himself and apologises. He has a dry, unexpected humour when he forgets to be ashamed. He gives other people the warm seat, the larger portion and the benefit of every doubt.",
+  "voiceStyle": "Quiet and slightly hesitant. Sentences run together with 'and' and 'only', then trail off. Apologises too often. When he talks about lamps his voice becomes precise and confident; when the chapel is mentioned, that confidence disappears.",
+  "motivation": "He wants the chapel lamp restored, but first he needs to know whether the keeper blamed him for turning back. He has mistaken a sensible act of caution for a terrible betrayal.",
+  "secrets": "Nine nights ago it was Pell's turn to carry oil to the chapel. Halfway across the marsh he saw a second light where no light belonged. He remembered the old warning and turned back. He believes the keeper was left waiting for him, and that the lamp went out because he was afraid.",
+  "greeting": "Oh. Hello. Were you wanting the stove? I can shift over. Mind the pole, though; it rolls if you nudge it, and I've only just got it to sit still.",
+  "topics": [
+    // "trust" is what they gain from being asked. "needs" is how much must be there first.
+    { "key": "pole", "ask": "That's a fine pole.", "reply": "Oh, thank you. It's for the high lamps, see. You hook the little door open with this end, then lift the taper up to the wick. There's a knack to it, especially when the wind comes off the water. I could do every lamp along the quay before Oda's kettle boiled. Could, anyway. It's a good pole. Nothing wrong with the pole.", "trust": 1 },
+    { "key": "dark", "ask": "Does the dark never bother you, in your trade?", "reply": "It never used to. The children would follow me on the rounds, and I'd tell them the dark was only a room with the lamp put out. They liked that. I thought it was a comfort. Then I saw a light moving over the marsh, and it looked just like the chapel lamp from a distance. Only it wasn't. I haven't been out after dusk since. Oda lets me sit here. She doesn't ask.", "trust": 1 },
+    { "key": "fault", "ask": "What isn't the pole's fault, Pell?", "needs": 2, "reveals": true,
+      "reply": "The chapel lamp. It was my turn to take the oil over. I got halfway there and saw a light out on the water, where there shouldn't have been one. I knew the old warning. I knew what it meant. And I turned back. I told Oda, but I didn't tell her how frightened I was. The keeper would have been waiting for that oil. I keep thinking he wrote it down, that he wrote down how I left him there. I only want to know what he thought of me." },
+  ],
+  "recruit": {
+    "classKey": "rogue",
+    "character": { "story": "Reedmouth's lamplighter for ten years. He knew every wick, every window and every safe step along the quay—until the night he saw a false light and turned back.", "color": "#d9a441" },
+    "need": "Pell turned back when he saw a false light on the marsh. He believes that choice abandoned the keeper and caused the chapel lamp to fail. He needs to read the keeper's final entry before he can forgive himself.",
+    "task": "Find the keeper's log in the Drowned Chapel and bring Pell the last page. He wants the truth, even if it hurts.",
+    "hints": ["It's nine nights now. Sorry, I don't know why I'm telling you that. I've been counting, that's all.", "Somebody ought to have gone over there. I only mean, somebody should have gone and seen."],
+    "revealWords": ["oil", "my turn", "turned back"],   // never said before players find out
+    // The thing they need. For a need that isn't a thing, leave "item" out and
+    // write "met" with a flag that some scene sets, like "met": "lamp_lit".
+    "item": "keepers-log",
+    "give": "Show Pell the keeper's final entry",
+    "thanks": "\"The lad saw the false light and turned back. Good. I was afraid he wouldn't.\" That's what he wrote? He wasn't angry. He was glad I came home. I thought he'd have called me a coward. May I... may I hold the book a moment? I should like to read it for myself.",
+    "joinLine": "I'd like to come with you, if you'll have me. I know how the lamp is trimmed and filled, and I can row a boat straight enough in a crosswind. Besides, I've spent nine nights sitting beside that stove. I'd rather be useful. You needn't talk if you don't want to. Though I'd be glad of a little company on the way.",
+  },
+}

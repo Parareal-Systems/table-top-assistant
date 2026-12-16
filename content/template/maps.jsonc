@@ -1,0 +1,25 @@
+// Maps are generated from a seed: the same seed always gives the same map.
+// kind: dungeon, cave, town, wilds (a road through the woods), overland,
+// battlefield or blank. They have hexagons; "grid": "square" gives one squares.
+// Run "npm run campaign:check -- <folder>" to see the names of the places on
+// each map. Scenes put the party at a place with "arriveAt".
+[
+  {
+    "key": "village", "name": "Reedmouth", "kind": "town", "seed": "reedmouth", "width": 40, "height": 28,
+    // Give the generated places names of your own.
+    "rename": { "Bathhouse": "The Ferry House", "Chandler": "Wick and Daughter", "Temple of the Dawn": "The Reed Shrine" },
+    // Locations: named parts of the map for triggers.jsonc and scenes. Players
+    // don't see them. Either "around" a place, or with "x", "y", "w" and "h".
+    "areas": [{ "name": "The well", "around": "Old Well", "radius": 1 }],
+  },
+  {
+    "key": "chapel", "name": "The Drowned Chapel", "kind": "dungeon", "seed": "wick", "width": 40, "height": 30,
+    "rename": { "Threshold": "The Landing", "Forgotten Storeroom": "The Oil Store", "Throne Room": "The Lamp Room" },
+    // Chests of your own, next to a named place. "locked" is the lock's difficulty.
+    "chests": [{ "at": "The Landing", "name": "Ferry box", "loot": "ferry-chest" }],
+    // Creatures standing here before anybody arrives. "watch": they attack when
+    // somebody comes within that many spaces and in sight; without it they
+    // wait for a trigger. "side": "friend" makes them fight for the party.
+    "units": [{ "creature": "bog-candle", "at": "Dart trap", "group": "stray light", "watch": 4 }],
+  },
+]

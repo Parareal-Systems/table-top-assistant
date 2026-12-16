@@ -1,0 +1,7 @@
+{
+  "name": "Osric Penhallow", "class": "wizard", "ancestry": "gnome", "background": "Census clerk",
+  "appearance": "A small elderly gnome man with enormous white eyebrows and round spectacles, a fur-lined grey robe with ink-stained cuffs, a ledger nearly as big as himself strapped to his back, a short wand tucked behind one ear.",
+  "story": "The Crown counts everyone in the valley each winter, and you are the one who counts them. This year your column comes out at eleven fewer people, and the same number of chairs.",
+  "skills": ["investigation", "insight"],
+  "coins": { "gp": 12 }, "color": "#5b7fa6",
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "key": "village",
+    "name": "Candlewick",
+    "kind": "town",
+    "seed": "lantern",
+    "width": 36,
+    "height": 28,
+    "rename": { "The Gilded Tankard (tavern)": "The Copper Kettle", "Chandler": "Pip's Lantern Shop" },
+  },
+  {
+    "key": "road",
+    "name": "The Lantern Road",
+    "kind": "wilds",
+    "seed": "lantern-road",
+    "width": 36,
+    "height": 26,
+    "rename": {
+      "Start of the trail": "The First Lantern",
+      "Crossroads": "The Crossroads",
+      "End of the trail": "The Last Lantern",
+      "Satchel in the roots": "Somebody's lost lunch tin",
+    },
+    "areas": [{ "name": "Beside the ford", "around": "Ford", "radius": 2 }],
+  },
+  {
+    "key": "mill",
+    "name": "Under the Old Mill",
+    "kind": "cave",
+    "seed": "mill",
+    "width": 32,
+    "height": 24,
+    "rename": {
+      "Cave mouth": "The Mill Door",
+      "The deepest point": "The Quiet Room",
+      "Half-buried strongbox": "The Miller's music chest",
+    },
+  },
+]

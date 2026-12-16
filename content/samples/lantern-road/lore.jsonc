@@ -1,0 +1,41 @@
+[
+  {
+    "key": "candlewick",
+    "title": "Candlewick",
+    "category": "place",
+    "keys": ["candlewick", "village"],
+    "body": "Nineteen doors, one kettle that's always on, and a rule that nobody walks home alone. Everyone in Candlewick has a song of their own, given to them the day they're born.",
+  },
+  {
+    "key": "road",
+    "title": "The Lantern Road",
+    "category": "place",
+    "keys": ["lantern road", "lanterns", "road"],
+    "body": "The lane from Candlewick to the old mill, with a paper lantern every hundred paces. The lanterns are lit by singing to them. Lately they've been going out.",
+  },
+  {
+    "key": "miller",
+    "title": "The Heron Miller",
+    "category": "person",
+    "keys": ["miller", "heron", "mill"],
+    "body": "He came in spring and bought the old mill. He's very polite. He grinds no flour. He buys songs, and pays well, and afterwards you can't quite remember what it was you sold.",
+  },
+  {
+    "key": "hush",
+    "title": "The Hush",
+    "category": "creature",
+    "keys": ["hush", "silence", "quiet"],
+    "body": "The quiet that comes after the last song. It isn't cruel. It was once the space between two notes, and somebody left it there all alone, and it got hungry. It can be fought. It can also be sung to.",
+    "secret": true,
+    "knownBy": ["heron", "bracken"],
+  },
+  {
+    "key": "bargain",
+    "title": "The Miller's own song",
+    "category": "history",
+    "keys": ["music box", "bargain"],
+    "body": "The Heron Miller lost his own song when he was a chick and has never stopped looking. He feeds the Hush other people's so that it'll leave him alone. He keeps one verse back in his music box, because he can't make himself give it away.",
+    "secret": true,
+    "knownBy": ["heron"],
+  },
+]

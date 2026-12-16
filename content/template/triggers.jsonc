@@ -1,0 +1,65 @@
+// Triggers: "when all of this is true, do that". They run by themselves while
+// you play, with or without a DM. Delete this file if you don't need any.
+//
+// "when" is a list of conditions. All of them must be true, or any one of them
+// with "any": true. Put "not": true on a condition to turn it round. A trigger
+// goes off the first time its conditions become true, or every time with
+// "repeat": true. With an empty "when" it goes off as the story begins.
+//
+// Conditions ("k" says which kind):
+//   area    heroes are in a location       { "k": "area", "map": "village", "area": "The well", "who": "any" }   any, all, left
+//   opened  a chest or door was opened     { "k": "opened", "map": "chapel", "object": "Ferry box" }
+//   beaten  a group or kind of creature    { "k": "beaten", "what": "stray light" }        "count": 3 for a number of them
+//   round   a fight reaches a round        { "k": "round", "n": 3 }
+//   npc     somebody was met               { "k": "npc", "npc": "pell", "is": "talked" }    talked, discovered, met, recruited
+//   has     the party has an item          { "k": "has", "item": "keepers-log", "qty": 1 }
+//   scene   where the story is             { "k": "scene", "scene": "oil", "is": "here" }   here, been
+//   flag    story flags                    { "k": "flag", "expr": "has_log & !lamp_lit" }
+//   timer   a countdown has run out        { "k": "timer", "timer": "tide" }
+//   fired   another trigger went off       { "k": "fired", "trigger": "old-well" }
+//
+// Actions run in order. What comes after a "fight" waits until it's won:
+//   narrate, say, lore, spawn, fight, remove, harm, give, flags, scene, move,
+//   door, object, reveal, terrain, timer, wait, switch
+// "npm run campaign:check" tells you when one is missing something.
+[
+  {
+    "key": "old-well", "name": "Somebody's wish",
+    "when": [{ "k": "area", "map": "village", "area": "The well", "who": "any" }],
+    "do": [
+      { "k": "narrate", "text": "Candle stubs ring the well, each one melted down to a little pool of wax. Coins lie between them, offerings no one has thought to collect. One coin is warm, though the night air is cold. For a moment, you hear a small boat knocking gently against a pier that isn't there." },
+      { "k": "give", "coins": { "sp": 5 }, "xp": 10 },
+    ],
+  },
+  {
+    "key": "where-the-log-is", "name": "Oda knows where the log is",
+    "when": [{ "k": "npc", "npc": "pell", "is": "discovered" }, { "k": "flag", "expr": "!has_log" }],
+    // "say" is read out in that person's own voice, so what they do goes into a "narrate"
+    "do": [
+      { "k": "say", "npc": "oda", "text": "The keeper's log? In the Oil Store, just off the landing. He wrote in it every night for forty years and never let anyone read a page." },
+      { "k": "narrate", "text": "Oda pauses, watching the dark window." },
+      { "k": "say", "npc": "oda", "text": "I'll take you over. Some things ought not be left to the water." },
+    ],
+  },
+  {
+    "key": "tide", "name": "The tide comes in",
+    "when": [{ "k": "scene", "scene": "oil", "is": "here" }],
+    "do": [{ "k": "timer", "timer": "tide", "seconds": 180, "label": "The tide turns" }],
+  },
+  {
+    "key": "tide-in", "name": "Water on the steps",
+    "when": [{ "k": "timer", "timer": "tide" }, { "k": "flag", "expr": "!lamp_lit" }],
+    "do": [{ "k": "narrate", "text": "The tide begins to climb the chapel steps. One step, then another. The water makes no splash. It rises with the patient certainty of someone who knows you have nowhere else to go." }],
+  },
+  {
+    // 0 seconds stops a countdown
+    "key": "tide-stops", "name": "The lamp is lit, so the tide can do as it likes",
+    "when": [{ "k": "flag", "expr": "lamp_lit" }],
+    "do": [{ "k": "timer", "timer": "tide", "seconds": 0 }],
+  },
+  {
+    "key": "stray", "name": "The stray light goes out",
+    "when": [{ "k": "beaten", "what": "stray light" }],
+    "do": [{ "k": "narrate", "text": "The false light gutters out. In the place where it hovered rests a child's shoe, old-fashioned and perfectly dry. It has been set neatly against the wall, toe pointing toward the chapel. No footprints lead to it." }, { "k": "flags", "set": ["found_shoe"] }],
+  },
+]

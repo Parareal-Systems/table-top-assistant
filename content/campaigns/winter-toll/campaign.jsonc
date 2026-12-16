@@ -1,0 +1,34 @@
+// The front page. What everything in these files means is written in the comments
+// of content/template, and in its README.md.
+{
+  "title": "The Winter Toll",
+  "tagline": "The bridge used to take a copper.",
+  "blurb": "Snow has closed every road over the mountain but one, and that one has a toll-keeper. She used to take a copper, or a song if you were short. This winter people come home from her bridge without their names, and nobody at the inn can tell you who they were.",
+  "genre": "Fantasy",
+  "length": "About two hours, levels 1 to 2",
+  "rules": "srd5-lite",
+  "tone": "Snowbound folk fantasy. A warm inn and a cold road. People are practical, funny and sadder than they let on. Forgetting is the monster here, and nobody is simply wicked.",
+  "look": "drowned-bell",
+  "art": "Painterly fantasy illustration, visible oil brushwork, cold blue-white and slate palette with warm copper lamplight accents, heavy wool and fur mountain clothing",
+  "groundArt": "Painterly fantasy illustration, visible oil brushwork, cold winter daylight",
+  "cover": "A long stone bridge over a snowy mountain gorge at dusk, hundreds of small wooden name tags hanging on red wool threads beneath its arch, an enormous old woman giant sitting at the far end beside a lantern, tiny travellers approaching through the snow",
+  "textures": {
+    "grass": "deep fresh snow seen from directly above, soft wind ripples, a few dry grass stalks poking through",
+    "forest": "dense snow-laden pine forest canopy seen from directly above, dark green needles under white snow",
+    "hills": "snow over rough ground seen from directly above, dark stones and frozen heather showing through",
+    "road": "trodden packed snow track seen from directly above, boot prints, cart ruts and a little mud",
+    "water": "thin cracked river ice seen from directly above, pale blue with dark water showing between the plates",
+    "deep-water": "dark blue-black ice over deep water seen from directly above, white cracks",
+    "rock": "dark slate rock seen from above with frost in the cracks and blue ice",
+    "cave-floor": "uneven cave floor of pale blue ice and grey gravel seen from directly above",
+    "building": "wooden shingle roof under a thick layer of snow seen from directly above",
+    "plaza": "grey cobblestones seen from directly above, swept snow lying in the gaps",
+  },
+  "tales": [
+    "Over the pass they tie red wool to a thing they mean to come back for.",
+    "Old toll rule: a copper for a cart, a song for a walker, nothing for a child asleep.",
+    "A magpie in the valley steals your spoons. A magpie on the mountain is after something smaller.",
+    "At the Last Kettle they say your name when they hand you the cup. It started as manners.",
+    "Giants don't get old the way hills do. They get old the way people do, only for longer.",
+  ],
+}

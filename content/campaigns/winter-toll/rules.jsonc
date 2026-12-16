@@ -1,0 +1,50 @@
+{
+  "items": [
+    { "key": "hazel-tally", "name": "Hazel tally", "icon": "🪵", "tags": ["quest"],
+      "description": "A hazel stick on a loop of red wool, cold enough to stick to your fingers. SUNNIVA OSK, it says, in careful giant's letters, and somebody has scratched a little star beside it." },
+    { "key": "grums-button", "name": "Grum's Coat Button", "icon": "🔘", "slot": "worn", "rarity": "uncommon", "value": "90 gp", "mods": { "ac": 1 },
+      "description": "A copper button as big as a saucer, off the coat of somebody very large. Worn over the heart, it gives +1 AC. GRUM is scratched on the back, in case she asks for it." },
+  ],
+  "creatures": [
+    {
+      "key": "pass-wolf", "name": "Pass Wolf", "color": "#8d97a3", "xp": 50, "maxHp": 11, "tags": ["beast"],
+      "summary": "A mountain wolf at the hungry end of winter. It would rather have a rabbit.",
+      "looks": "A thin grey mountain wolf with a thick frosted winter coat, ribs showing, head low, pale eyes, a frayed loop of red wool around its neck",
+      "stats": { "ac": 13, "speed": 40 }, "saves": { "str": 1, "dex": 2, "con": 1, "int": -4, "wis": 1, "cha": -2 },
+      "attacks": [{ "name": "Bite", "kind": "melee", "range": 5, "bonus": 4, "damage": "1d6+2[piercing]" }],
+      "traits": [{ "key": "pack-tactics", "name": "Pack Tactics", "summary": "Advantage when another of the pack is next to the target." }],
+    },
+    {
+      "key": "rimepie", "name": "Rimepie", "color": "#a9d3e6", "xp": 50, "maxHp": 9, "tags": ["spirit"],
+      "summary": "A magpie made of frost. It takes the word you were about to say.",
+      "looks": "A large magpie made of frost and black slate, feathers of white hoarfrost and blue ice, a small wooden name tag on red wool in its beak, glittering black eyes, wings half spread",
+      "stats": { "ac": 13, "speed": 40, "resistances": ["cold"], "vulnerabilities": ["fire"] }, "saves": { "str": -3, "dex": 3, "con": 0, "int": 0, "wis": 1, "cha": 0 },
+      "attacks": [
+        { "name": "Peck", "kind": "melee", "range": 5, "bonus": 4, "damage": "1d4+2[piercing]",
+          "onHit": { "text": "the word they wanted is gone: disadvantage on their next attack.", "save": { "ability": "wis", "dc": 10 },
+            "status": { "key": "lost-word", "name": "Lost for words", "summary": "Disadvantage on your next attack.", "ends": "next-attack", "bad": true, "mods": { "attack": "disadvantage" } } } },
+      ],
+    },
+    {
+      "key": "hoar", "name": "The Hoar", "color": "#dfeaf2", "xp": 300, "maxHp": 34, "tags": ["spirit"],
+      "summary": "It collects what people are called. It has never been given a name of its own, and it has noticed.",
+      "looks": "The Hoar, a tall gaunt winter spirit with a magpie's head of black slate and white frost, standing like a gentleman, wearing a long coat sewn from dozens of colourful knitted scarves, small wooden name tags dangling from the hem, long icy fingers",
+      "stats": { "ac": 13, "speed": 30, "resistances": ["cold"], "vulnerabilities": ["fire"] }, "saves": { "str": 1, "dex": 2, "con": 2, "int": 3, "wis": 2, "cha": 3 },
+      "attacks": [
+        { "name": "Icy fingers", "kind": "melee", "range": 5, "bonus": 4, "damage": "1d8+2[cold]" },
+        { "name": "What was it again?", "kind": "ranged", "range": 60, "bonus": 4, "damage": "1d6+2[psychic]",
+          "onHit": { "text": "for a moment they can't think who they are: disadvantage on their next attack.", "save": { "ability": "wis", "dc": 11 },
+            "status": { "key": "nameless", "name": "Nameless", "summary": "Disadvantage on your next attack.", "ends": "next-attack", "bad": true, "mods": { "attack": "disadvantage" } } } },
+      ],
+      "traits": [{ "key": "thaw", "name": "Made of winter", "summary": "Fire does double damage to it." }],
+    },
+  ],
+  "lootTables": [
+    { "key": "lost-property", "name": "Lost property", "rolls": "2",
+      "entries": [{ "weight": 3, "item": "potion-healing" }, { "weight": 2, "coins": { "sp": "3d6" } }, { "weight": 1, "item": "trinket-locket" }, { "weight": 1, "item": "holy-water" }] },
+  ],
+  "npcFlavor": { "tone": "Snowbound folk fantasy: practical mountain people, dry humour, red wool, warm kitchens, old grief handled gently." },
+  "rules": [
+    { "title": "Say it with the cup", "category": "House rules", "body": "At the Last Kettle you say a person's name when you hand them their cup. If you can't, you say \"love\" and you don't make a thing of it." },
+  ],
+}

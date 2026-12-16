@@ -1,0 +1,17 @@
+[
+  {
+    "key": "village", "name": "Kettlefoot", "kind": "town", "seed": "kettlefoot", "width": 38, "height": 28,
+    "rename": { "The Gilded Tankard (tavern)": "The Last Kettle", "Scribe's Office": "The Parish House", "Moneylender": "The Mill Office" },
+  },
+  {
+    "key": "road", "name": "The Pass Road", "kind": "wilds", "seed": "winter-toll", "width": 46, "height": 32,
+    "rename": { "Start of the trail": "Foot of the pass", "Ford": "The toll bridge" },
+    "areas": [{ "name": "Cold camp", "around": "Old camp", "radius": 2 }],
+  },
+  {
+    "key": "under", "name": "Under the Bridge", "kind": "cave", "seed": "cold-place", "width": 40, "height": 30,
+    "rename": { "Cave mouth": "Below the arch", "The deepest point": "The cold place" },
+    "chests": [{ "at": "Below the arch", "name": "Lost property", "loot": "lost-property" }],
+    "units": [{ "creature": "rimepie", "at": "Abandoned pack", "group": "the flock", "watch": 4 }],
+  },
+]

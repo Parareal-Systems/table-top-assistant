@@ -1,0 +1,41 @@
+{
+  "name": "Marta Quill",
+  "role": "innkeeper",
+  "ancestry": "human",
+  "known": true,
+  "location": "The Gilded Tankard",
+  "disposition": "friendly",
+  "casting": { "sex": "woman", "age": 55 },
+  "voice": "breeze: Warm_Friendly",
+  "appearance": "Broad-shouldered, in her fifties, grey-streaked auburn hair pinned up, flour on her sleeves, a ring of keys at her belt.",
+  "personality": "Runs the inn like a ship and keeps half the town's business in her head. Feeds people first and asks questions second. Glad of anyone who can hold a sword, and says her terms straight out: the work, the bed, the board. Worries out loud about everyone but herself.",
+  "voiceStyle": "warm, brisk, a little bossy; long sentences that run on with 'and', full of neighbours and chores; calls people 'love'",
+  "motivation": "Wants her town to sleep through the night again, and wants somebody to look in on Tamsin.",
+  "secrets": "She has heard the bell for a month and told people it was the pipes.",
+  "greeting": "You heard it too, then. You can put that weapon away, love, there's nothing up here to use it on. Come and have some tea, you've gone white.",
+  "topics": [
+    {
+      "key": "bell",
+      "ask": "What was that ringing?",
+      "reply": "That was a bell, love, and we haven't got one. The old one went down through the temple floor in the great storm, in my great-grandmother's day. Now it rings every night, and every morning there's somebody in here who swears they heard their name in it. You'd want to ask Brother Fenn, up at the temple. I've asked him twice and he told me about the roof.",
+      "setFlags": ["asked.bell"],
+    },
+    {
+      "key": "tobias",
+      "ask": "Is it true somebody's gone missing?",
+      "reply": "Tobias Fenwick, the acolyte up at the temple. He's a good lad, he carries my flour in for me. Three days he's been gone. The sea took his little sister in the spring and he's not been right since, and now Brother Fenn tells me he's off on a pilgrimage. Well, his boots are still by my back door, and who goes on a pilgrimage with no boots on?",
+    },
+    {
+      "key": "tamsin",
+      "ask": "Who's the woman in the corner?",
+      "reply": "That's Tamsin Vale. She carried a shield for the temple until last winter, and then she lost somebody, and she sat down at that table and picked the sun off her tabard a stitch at a time. It's not my place to say who it was. If I ask how she is she tells me the soup's very good. She might talk to a stranger, though. Would you go over, when you've eaten? Only be gentle.",
+      "setFlags": ["asked.tamsin"],
+    },
+    {
+      "key": "cellar",
+      "ask": "Is there any work going here?",
+      "reply": "There's the cellar, if you don't mind rats, and I mean rats as big as dogs. It opens into the old Salt Cellars, there's a trapdoor behind the pickles, and something down there has driven them up out of it. I can't pay you coin, love, there's not been a wagon in for weeks. But clear them out and your beds are free for as long as you stay, and your breakfast with it. Is that fair?",
+    },
+  ],
+  "prompt": "Marta Quill, a broad-shouldered innkeeper in her fifties with grey-streaked auburn hair pinned up, flour on her rolled sleeves, a linen apron, a ring of keys at her belt, a warm but worried smile",
+}

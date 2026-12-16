@@ -1,0 +1,24 @@
+# For Linux, when Parley or ComfyUI runs on the same machine. A container with a
+# network of its own can't reach what listens on 127.0.0.1, and Parley's network
+# policy turns it away from the PARLEY_LAN=on address too. So here the app shares
+# the machine's network.
+#
+# docker compose -f compose.yaml -f compose.host.yaml up -d play
+
+services:
+  play:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      TTA_CONTAINER: ""
+      TTA_PORT: ${TTA_PLAY_PORT:-8800}
+      TTA_PARLEY_URL: ${TTA_PARLEY_URL:-http://127.0.0.1:8770}
+
+  create:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      TTA_PORT: ${TTA_CREATE_PORT:-8801}
+      TTA_COMFY_URL: ${TTA_COMFY_URL:-http://127.0.0.1:8188}

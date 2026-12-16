@@ -1,0 +1,19 @@
+{
+  "port": 8800,
+  "parley": {
+    "url": "http://127.0.0.1:8770",
+    "voiceUrl": "http://127.0.0.1:8765",
+    "llmUrl": "http://127.0.0.1:8771/v1",
+    "narratorVoice": "breeze: Low_Storyteller"
+  },
+  "forge": {
+    "mode": "comfy",
+    "repo": "../asset-engine",
+    "comfyUrl": "http://127.0.0.1:8188"
+  },
+  "swap": {
+    "voiceStop": ["kubectl", "-n", "parley", "scale", "deploy/voice", "--replicas=0"],
+    "voiceStart": ["kubectl", "-n", "parley", "scale", "deploy/voice", "--replicas=1"],
+    "returnToTable": true
+  }
+}

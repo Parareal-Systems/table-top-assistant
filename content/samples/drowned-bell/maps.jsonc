@@ -1,0 +1,43 @@
+[
+  {
+    "key": "town",
+    "name": "Bellhaven",
+    "kind": "town",
+    "seed": "bellhaven",
+    "width": 44,
+    "height": 32,
+    "rename": {
+      "Apothecary": "Orr's Remedies",
+      "The Gilded Tankard (tavern)": "The Gilded Tankard",
+      "Temple of the Dawn": "The Temple of the Dawn",
+    },
+    "areas": [{ "name": "Under the statue", "around": "Statue of the Founder", "radius": 2 }],
+  },
+  {
+    "key": "cellars",
+    "name": "The Salt Cellars",
+    "kind": "cave",
+    "seed": "salt-cellars",
+    "width": 34,
+    "height": 26,
+    "rename": { "The deepest point": "The Deepest Pool", "Cave mouth": "Foot of the cellar stairs" },
+    "areas": [{ "name": "Beside the strongbox", "around": "Half-buried strongbox", "radius": 3 }],
+  },
+  {
+    "key": "undercroft",
+    "name": "The Undercroft",
+    "kind": "dungeon",
+    "seed": "undercroft",
+    "width": 44,
+    "height": 34,
+    "rename": {
+      "Library": "The Hall of Names",
+      "Flooded Chamber": "The Flooded Chapel",
+      "Forgotten Storeroom": "The Offering Vault",
+      "Barracks": "The Wardens' Rest",
+      "Well Room": "The Candle Shrine",
+      "Heart of the Warren": "The Bell Chamber",
+    },
+  },
+  { "key": "region", "name": "The Salt Coast", "kind": "overland", "seed": "salt-coast", "width": 72, "height": 48 },
+]

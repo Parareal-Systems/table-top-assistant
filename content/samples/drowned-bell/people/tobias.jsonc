@@ -1,0 +1,31 @@
+{
+  "name": "Tobias Fenwick",
+  "role": "temple acolyte",
+  "ancestry": "human",
+  "location": "The Bell Chamber",
+  "disposition": "neutral",
+  "casting": { "sex": "man", "age": 21 },
+  "voice": "breeze: Scottish_Lilting",
+  "fx": "hall",
+  "appearance": "Twenty, gaunt, in soaked grey robes, wet black hair in his eyes, both hands on a thick bell rope.",
+  "personality": "Polite even now, the way the temple taught him: please, thank you, sorry to be a trouble. Exhausted. Stubborn the way only very sad people are. Never jokes.",
+  "voiceStyle": "quiet, hoarse, exact; short courteous sentences, and he puts a word right if it wasn't quite true; careful with words, as if he might use them up",
+  "motivation": "Wants to ask his drowned sister one question.",
+  "secrets": "He has rung it twice. He's afraid of the third.",
+  "knows": ["three-rings"],
+  "greeting": "Please don't come any closer. I've rung it twice, and it has to be three times. I only want to ask my sister if she was cold.",
+  "topics": [
+    {
+      "key": "sister",
+      "ask": "Will you tell us about your sister?",
+      "reply": "Her name is Posy. She's nine. She was nine, I should say, and she'd want you to know she was nearly ten. My hat blew off, out on the flats, and she went to fetch it for me. I'd told her it didn't matter about the hat. I did tell her that.",
+    },
+    {
+      "key": "home",
+      "ask": "Marta's kept your boots by her door.",
+      "reply": "Has she? I only left them so that I wouldn't wake anybody. I didn't think anyone would have noticed yet. Is she very worried? All right. I'll let go of the rope. But it was ringing before I came here, and I don't think it will stop for me. I'm sorry. Please look behind you.",
+      "setFlags": ["tobias_safe"],
+    },
+  ],
+  "prompt": "Tobias Fenwick, a gaunt young temple acolyte, twenty years old, in soaked grey robes with wet black hair, holding a thick bell rope, hollow hopeful eyes",
+}

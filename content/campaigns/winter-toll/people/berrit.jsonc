@@ -1,0 +1,22 @@
+{
+  "name": "Berrit Osk", "role": "innkeeper", "ancestry": "dwarf", "known": true,
+  "location": "The Last Kettle", "disposition": "friendly",
+  "casting": { "sex": "woman", "age": 54 }, "voice": "breeze: Warm_Friendly",
+  "appearance": "A sturdy dwarf woman in her fifties, grey-brown hair pinned up with a wooden spoon, rolled sleeves, a copper-buttoned wool waistcoat, a drying cloth over one shoulder, chalk on her fingers.",
+  "personality": "Brisk, hospitable and exact. Berrit counts things: cups, logs, guests, the days since anyone came down. Lately the count is off by one and she can't find where. She covers it by keeping busy. She is funny when she isn't frightened, and a bit funnier when she is.",
+  "voiceStyle": "Quick and warm, calls everyone love. Talks while doing something else. Starts sentences with 'Right' or 'No, listen'. Short plain words. Goes quiet in the middle of a sentence when something nearly comes back to her.",
+  "motivation": "She wants the names to stop going missing before there's nobody left to pour for. She sets the table for two every night and would very much like somebody to tell her why.",
+  "secrets": "Berrit lays a second place every evening and doesn't know who for. She wrote the last name on the wall herself and doesn't recognise it. She is more frightened by that than by the giant.",
+  "greeting": "Right, in, in, and shut that door, I'm not heating the mountain. Sit anywhere. There's barley soup, and there's more barley soup. What do I call you, love? I like to say it when I hand over the cup.",
+  "topics": [
+    { "key": "names", "ask": "What's wrong with the names?", "reply": "They go up with one and come down without. Jory from the mill came home and his own dog wouldn't have him. And I couldn't help, could I, because I'd known that man thirty years and I'd got nothing. I only know it was Jory because it's on my wall with a tick by it.", "setFlags": ["asked.names"] },
+    { "key": "grum", "ask": "Tell us about the toll-keeper.", "reply": "Grum? Grum's all right. Grum's been all right for three hundred years. A copper for a cart, a song if you're walking. My gran used to send up dumplings. Then the first snow comes, and it's names she wants, and she asks you ever so politely. I don't understand it. I'd like to be angry, only she knitted me a hat." },
+    { "key": "coat", "ask": "Whose coat is that?", "reply": "That? No idea, love. It's been there since. No, listen, it's a good coat, I'd have noticed who. I brush it. I don't know why I brush it.", "setFlags": ["asked.coat"] },
+    { "key": "girl", "ask": "Who's the girl at the end of the bar?", "reply": "Came down four days back with no name and no bag. I put her in the little room, it was made up already. She's no trouble. She washed up last night without being asked, and put every single thing back where it goes." },
+  ],
+  "shop": [
+    { "item": "potion-healing", "price": 40, "currency": "gp" },
+    { "item": "rations", "price": 5, "currency": "sp" },
+    { "item": "torch", "price": 1, "currency": "cp" },
+  ],
+}

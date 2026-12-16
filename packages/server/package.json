@@ -1,0 +1,19 @@
+{
+  "name": "@tta/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Table Top Assistant server: REST + WebSocket rooms, storage, Parley and game asset engine adapters, GPU swapping.",
+  "scripts": {
+    "start": "node src/main.ts",
+    "dev": "node --watch src/main.ts"
+  },
+  "dependencies": {
+    "@tta/engine": "0.1.0",
+    "sharp": "^0.35.6",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.0"
+  }
+}

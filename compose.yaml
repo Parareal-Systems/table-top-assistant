@@ -1,0 +1,65 @@
+# Playing:            docker compose up -d play      http://localhost:8800
+# Making campaigns:   docker compose up -d create    http://localhost:8801
+#
+# The images come from ghcr.io. Newer ones: docker compose pull. From the files
+# here instead: add --build.
+#
+# Each prints the host key it asks for:  docker compose logs play
+# Campaigns as files, without the browser:
+#   docker compose run --rm create campaign new my-campaign
+#   docker compose run --rm create campaign build my-campaign --no-paint
+#
+# What can be set, on the command line or in a file called .env:
+#   TTA_PARLEY_URL=http://192.168.1.20:8781    play: where Parley is, for the voices
+#   TTA_COMFY_URL=http://192.168.1.20:8188     create: where ComfyUI is, for the pictures
+#   TTA_BUNDLES=~/campaigns                    other bundles to play
+#   TTA_HOST_KEY=something                     a host key of your own
+#   TTA_PLAY_PORT, TTA_CREATE_PORT             other ports
+#   TTA_UID, TTA_GID                           who owns the mounted files, if not 1000
+#
+# Both have to be reachable from inside the container. Parley is at port 8781 of
+# its machine's network address when it runs with PARLEY_LAN=on. If either runs
+# on this same Linux machine, add compose.host.yaml.
+
+services:
+  play:
+    build: { context: ., target: play }
+    image: ghcr.io/xander-rudolph/table-top-assistant:play
+    restart: unless-stopped
+    user: "${TTA_UID:-1000}:${TTA_GID:-1000}"
+    ports: ["${TTA_PLAY_PORT:-8800}:8800"]
+    volumes:
+      - ${TTA_BUNDLES:-./content/bundles}:/bundles
+      - play:/data
+    environment:
+      # The voices and the storyteller. Without them people speak in writing.
+      TTA_PARLEY_URL: ${TTA_PARLEY_URL:-http://host.docker.internal:8770}
+      # Only if they aren't on that machine at their usual ports
+      TTA_PARLEY_VOICE_URL: ${TTA_PARLEY_VOICE_URL:-}
+      TTA_PARLEY_LLM_URL: ${TTA_PARLEY_LLM_URL:-}
+      TTA_PARLEY_TOKEN: ${TTA_PARLEY_TOKEN:-}
+      TTA_HOST_KEY: ${TTA_HOST_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  create:
+    build: { context: ., target: create }
+    image: ghcr.io/xander-rudolph/table-top-assistant:create
+    restart: unless-stopped
+    user: "${TTA_UID:-1000}:${TTA_GID:-1000}"
+    ports: ["${TTA_CREATE_PORT:-8801}:8800"]
+    volumes:
+      - ./content:/app/content
+      - create:/data
+    environment:
+      # Paints what has no picture yet. Without it, bring your own.
+      TTA_COMFY_URL: ${TTA_COMFY_URL:-http://host.docker.internal:8188}
+      # Another text-to-image graph, if ComfyUI doesn't have Krea 2: a file in
+      # ComfyUI's API format, such as content/workflow.json
+      TTA_COMFY_WORKFLOW: ${TTA_COMFY_WORKFLOW:-}
+      TTA_HOST_KEY: ${TTA_HOST_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+volumes:
+  # worlds, pictures and open tables
+  play:
+  create:

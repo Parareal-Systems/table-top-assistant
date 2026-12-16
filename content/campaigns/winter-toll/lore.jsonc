@@ -1,0 +1,26 @@
+[
+  {
+    "key": "pass", "title": "The pass", "category": "place", "keys": ["pass", "mountain", "road", "kettlefoot"],
+    "body": "One road goes over the mountain, and from first snow to thaw it's the only one there is. Kettlefoot sits at the bottom: a dozen houses, a smithy and the Last Kettle, where you stop on the way up because there's nowhere else to, and on the way down because you're glad to.",
+  },
+  {
+    "key": "wool", "title": "Red wool", "category": "custom", "keys": ["wool", "red wool", "thread"],
+    "body": "People here tie red wool to anything they mean to come back for: a gate, a sledge, a child's wrist on market day. You don't untie somebody else's.",
+  },
+  {
+    "key": "coat", "title": "The blue coat", "category": "item", "keys": ["coat", "blue coat", "hook"],
+    "body": "A good blue coat hangs on the hook by the bar at the Last Kettle. It has been there four days. Berrit brushes it every morning and can't say why, and nobody who comes in has claimed it.",
+  },
+  {
+    "key": "names", "title": "What goes missing", "category": "history", "keys": ["names", "forgotten", "nameless", "missing"],
+    "body": "Since the first snow, people have come home over the bridge not knowing what they're called. It isn't only them. Nobody else knows either. There's a house in Kettlefoot with two bowls set out every night, and the man who lives there can't say why.",
+  },
+  {
+    "key": "grum", "title": "The toll-keeper", "category": "person", "keys": ["grum", "giant", "toll-keeper", "toll"], "secret": true, "knownBy": ["berrit", "corvin"],
+    "body": "Grum built the bridge, or her mother did, depending on when you ask. She has sat at the end of it for three hundred years. The toll is a copper for a cart and a song for a walker, and nobody can remember her ever turning anyone away.",
+  },
+  {
+    "key": "toll", "title": "Where the names go", "category": "history", "keys": ["tally", "tallies", "cold place", "under the bridge"], "secret": true, "knownBy": ["grum"],
+    "body": "Grum has always hung up a hazel tally for everyone who crosses. It was only ever a way of counting. Then something moved in under the bridge and told her that names, hung low down where the ice never melts, would help her remember. It calls itself the Hoar. While a name hangs in the cold it belongs to nobody, and everyone who knew it lets go of it without noticing.",
+  },
+]

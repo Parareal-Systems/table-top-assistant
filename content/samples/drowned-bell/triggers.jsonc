@@ -1,0 +1,41 @@
+[
+  {
+    "key": "founder",
+    "name": "The statue's lost word",
+    "when": [{ "k": "area", "map": "town", "area": "Under the statue", "who": "any" }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The founder points out to sea. Salt has eaten most of the plaque, but the last line has been scrubbed clean, and recently: THE BELL BROUGHT US HOME. At the foot of it there's a wet candle and a few coins, for luck.",
+      },
+      { "k": "give", "coins": { "sp": 5 }, "xp": 10 },
+    ],
+  },
+  {
+    "key": "strongbox",
+    "name": "Something was asleep behind the strongbox",
+    "when": [{ "k": "opened", "map": "cellars", "object": "Half-buried strongbox" }],
+    "do": [
+      { "k": "spawn", "map": "cellars", "area": "Beside the strongbox", "creature": "giant-rat", "count": 1, "group": "box rat" },
+      {
+        "k": "fight",
+        "title": "The strongbox had a lodger",
+        "intro": "The lid squeals. So does something behind it.",
+        "group": "box rat",
+        "xp": 25,
+        "victory": "It had made a very comfortable nest out of somebody's unpaid bills.",
+      },
+    ],
+  },
+  {
+    "key": "bell-answers",
+    "name": "The bell answers the sexton",
+    "when": [{ "k": "scene", "scene": "sexton", "is": "here" }, { "k": "round", "n": 2 }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The bell swings on its own, once. Every flame in the room leans towards it, and for a moment the tall thing stops and listens, like a man who has heard his name in a crowd.",
+      },
+    ],
+  },
+]

@@ -1,0 +1,7 @@
+{
+  "name": "Maren Voll", "class": "cleric", "ancestry": "halfling", "background": "Keeper of the parish book",
+  "appearance": "A round-cheeked halfling woman of about thirty with copper-red hair under a thick white wool hood, a quilted blue robe over scale mail, a small brass hand bell and a mace at her belt, a worn parish book under one arm.",
+  "story": "You write down every birth and wedding in the valley. Last week you opened the book at a wedding you remember dancing at, and there was one name in it.",
+  "skills": ["medicine", "religion"],
+  "coins": { "gp": 8 }, "color": "#8a9a5b",
+}

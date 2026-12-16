@@ -1,0 +1,17 @@
+{
+  "name": "Grum", "role": "toll-keeper", "ancestry": "giant",
+  "location": "The toll bridge", "disposition": "friendly",
+  "casting": { "sex": "woman", "age": 70 }, "voice": "breeze: Warm_Low", "fx": "bigger+deeper",
+  "appearance": "An enormous old mountain giantess with a broad kind face, white hair in two thick plaits, a shawl made of several sewn-together blankets, a huge coat missing one copper button, small wooden tags tied around her wrist with red wool, a stub of charcoal in her fingers.",
+  "personality": "Courteous, patient and gently proud of her bridge. Grum is losing her memory and knows it on good days. She hides it with manners, and with notes tied round her wrist. She would be appalled to learn that she has hurt anyone, and it may have to be broken to her more than once.",
+  "voiceStyle": "Very slow and very polite. Long pauses. Simple words, said as if each one had been carried some way. Repeats a question she has already asked. Calls people 'small one' when she can't find what she called them before.",
+  "motivation": "She wants to go on knowing her own bridge. She was told that names hung in the cold would keep her head clear, and on some mornings they seem to.",
+  "secrets": "The Hoar under the bridge taught her the new toll. She has asked it whether the people mind, and it said no. She has written THEY DON'T MIND on a tally, and she reads that one the most.",
+  "knows": ["toll"],
+  "greeting": "Good evening, small one. It's a good bridge, isn't it? It's names this year. I'll write it nicely. Have I asked you already?",
+  "topics": [
+    { "key": "why", "ask": "Why names?", "reply": "Because I was losing mine. I'd come out in the morning and look at all this stone, and think, somebody ought to be minding that. The one downstairs said names keep the cold out of your head. You hang them up. And then for a while I know what day it is. It's a small thing to ask for, a name. You say it and you've still got it. Haven't you?" },
+    { "key": "truth", "ask": "They don't still have it, Grum. Nobody remembers them.", "reply": "No. No, they said. I wrote it down, look, it says they don't mind. Who was the last one? She sat with me. She had a star on her hand. Oh, small one. Will you tell me again tomorrow? I'd want to know it. I'd want to be told.", "setFlags": ["grum_told"] },
+    { "key": "down", "ask": "Who's downstairs?", "reply": "It's a thin sort of bird. It stands like a gentleman. It has no name, it told me so, and I said that was a shame and did it want one, and it laughed. I don't go down now. The stairs have got small. You'd fit.", "setFlags": ["asked.hoar"] },
+  ],
+}
