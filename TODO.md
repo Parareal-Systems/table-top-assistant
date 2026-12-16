@@ -45,7 +45,7 @@ What's asked for, what's done and what's next. Order within a section is the ord
 - [x] Hexagon grids, which new maps have unless you pick squares; every map can be switched
 - [x] Triggers, locations and placed units in the template and in bundles
 - [x] Three working triggers in each shipped campaign, to open and learn from
-- [ ] Undo in the map editor
+- [x] Undo and redo in the map editor, also after saving or regenerating
 - [ ] Copy a trigger or a scene from one world to another
 - [ ] Take single people, maps or creatures from a bundle
 - [ ] Let the storyteller draft a trigger from a sentence ("when they open the box, the dead wake up")
@@ -72,7 +72,7 @@ What's asked for, what's done and what's next. Order within a section is the ord
 - [x] Tests talk to a stand-in for Parley, so they never need the real one
 - [x] Only Breeze voices, the narrator's too, with effects for rats, giants, ghosts and radios; every line equally loud
 - [x] Everybody speaks in lines of their own, also when Parley makes up the answer
-- [ ] Nothing is committed yet
+- [x] On GitHub, with changes made on branches
 
 ## Parked
 
