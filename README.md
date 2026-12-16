@@ -16,7 +16,8 @@ It's for private play, not for sale. The rule sets that ship with it are a
 That page is the whole workshop: maps, people, quests, triggers, rules, trying it
 out, and packing it into a bundle. There's no server behind it. What you make is
 kept by your browser and goes nowhere else, so download a bundle of what you want
-to keep. Add a bundle somebody sent you to see how it's done, or start from nothing.
+to keep. It starts empty: download one of the [samples](content/bundles) and **Add a
+bundle** to see how it's done, or start from nothing.
 
 It has no voices, and nobody can join you there: for a game with friends, start
 `play` below and put the bundle in its folder.
@@ -175,8 +176,12 @@ changes later, the start page offers to start again from it. Work through the ta
 - **Heroes**: ready-made player cards, or load a party file.
 - **Quests**: scenes and the choices between them, with fights and rolls.
 - **Triggers**: "when all of this is true, do that", as in the old map editors.
-  Ambushes, reinforcements, countdowns, secret doors, rewards.
+  Ambushes, reinforcements, countdowns, secret doors, rewards. With Parley
+  connected, say it in a sentence and the storyteller sets it up for you to check.
 - **Rules**: items, creatures, loot, dice and house rules.
+- **✨ Rewrite**, beside most writing fields when Parley is connected: its
+  storyteller says it shorter, plainer or the way you ask, or writes it when the
+  field is empty. You see it first, and take it or leave it.
 - **Bring in…**, on most tabs: take single people, maps, creatures, scenes,
   triggers or lore from another world or a bundle. You see first what has to come
   along, such as a map's creatures or the items in somebody's shop.
