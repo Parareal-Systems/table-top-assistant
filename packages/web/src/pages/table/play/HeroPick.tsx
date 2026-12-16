@@ -5,6 +5,7 @@ import { useState } from "react";
 import { buildSheet, type Character, shortName } from "@tta/engine";
 import { HeroCard } from "../../../components/HeroCard.tsx";
 import { ItemName } from "../../../components/Tip.tsx";
+import { gear } from "../../../lib/session.ts";
 import type { Send, TableState } from "../../../lib/table.ts";
 
 export const EASE = { easy: "Easy to play", medium: "A few things to juggle", involved: "Many choices each turn" };
@@ -20,7 +21,7 @@ export function HeroPick({ s, send, onSkip }: { s: TableState; send: Send; onSki
   return (
     <div className="hero-pick">
       <div className="hp-inner">
-        <div className="hp-head"><div><div className="muted small">{s.world?.name}</div><h1>Who will you be?</h1><p className="muted">Each comes with gear, skills and a reason to be here. Next, you can change anything about them, their picture too.</p></div><button className="hp-own" onClick={own}><span>✎</span><span><b>Make my own</b><small>A short guided build, with suggestions</small></span></button></div>
+        <div className="hp-head"><div><div className="muted small">{s.world?.name}</div><h1>Who will you be?</h1><p className="muted">Each comes with gear, skills and a reason to be here. Next, you can change anything about them{gear(s.resources).pictures ? ", their picture too" : ""}.</p></div><button className="hp-own" onClick={own}><span>✎</span><span><b>Make my own</b><small>A short guided build, with suggestions</small></span></button></div>
         <div className="hp-cards">
           {heroes.map((h) => <HeroCard key={h.id} ch={h} rs={rs} active={h.id === ch?.id} onClick={() => setSel(h.id)} footer={taken(h) ? <span className="badge">played by {taken(h)}</span> : undefined} />)}
         </div>

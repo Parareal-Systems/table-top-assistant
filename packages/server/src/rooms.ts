@@ -890,13 +890,14 @@ export class Hub {
       }
       case "jobs.run": {
         if (!lead) needDm();
+        this.needPainter();
         void this.resources.switchTo("forge", "running the forge queue").then(() => this.runForge());
         return;
       }
       case "pc.paint": {
         const ch = this.play.characters(world.id).find((x) => x.id === m.charId);
         if (!ch || (!lead && ch.playedBy !== me.id)) throw new Problem("That isn't your character");
-        if (this.resources.state.services.forge?.problem) throw new Problem("New pictures can't be painted here: no ComfyUI is connected");
+        this.needPainter();
         const worn = ch.inventory.filter((i) => i.equipped && rs && /^(weapon|armour|shield)$/.test(itemDef(rs, i)?.slot ?? "")).map((i) => i.name.toLowerCase()).slice(0, 3);
         const note = str("note", 200).trim();
         const input = { charId: ch.id, subject: `${heroSubject(ch, rs)}${worn.length ? ` Equipped with ${worn.join(", ")}.` : ""}${note ? ` ${note}` : ""}` };
@@ -927,6 +928,11 @@ export class Hub {
       default:
         throw new Problem(`unknown message "${m.t}"`);
     }
+  }
+
+  /** Nothing is queued for a ComfyUI that isn't there: it would wait for good. */
+  private needPainter(): void {
+    if (!this.resources.state.services.forge?.ready) throw new Problem("New pictures can't be painted here: no ComfyUI is connected");
   }
 
   /** Runs the forge queue, then goes back to table mode if configured. */

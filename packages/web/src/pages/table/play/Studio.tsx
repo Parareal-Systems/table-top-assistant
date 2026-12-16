@@ -15,7 +15,7 @@ import { EASE } from "./HeroPick.tsx";
 import { Choice, usual } from "./LevelUp.tsx";
 
 type Words = Required<Pick<HeroEdit, "name" | "ancestry" | "background" | "appearance" | "story">>;
-const STEPS = { calling: "Calling", training: "Training", person: "Person and picture" } as const;
+const STEPS = { calling: "Calling", training: "Training", person: "Person" } as const;
 type Step = keyof typeof STEPS;
 
 export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Character }) {
@@ -45,7 +45,8 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
   useEffect(() => { const t = setTimeout(flush, 600); return () => clearTimeout(t); }, [wire]);
 
   const { pictures } = gear(s.resources);
-  const painting = s.painting[ch.id], busy = painting?.status === "queued" || painting?.status === "running", tr = s.resources?.transition;
+  // what still waits for a ComfyUI that has gone comes up again once there is one
+  const last = s.painting[ch.id], painting = pictures || last?.status === "failed" ? last : undefined, busy = painting?.status === "queued" || painting?.status === "running", tr = s.resources?.transition;
   const forging = tr?.target === "forge" ? tr.steps.find((x) => x.state === "running") : undefined;
   const status = painting?.status === "running" ? "Painting. This takes a few seconds."
     : painting?.status === "queued" ? (forging ? `Lighting the forge: ${forging.label.toLowerCase()}` : s.resources?.mode === "forge" ? "Waiting for a turn at the easel." : s.room!.lobby ? "The forge is about to be lit." : "In the queue. It's painted the next time the forge is lit.")
@@ -66,7 +67,7 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
         <div className="hp-head">
           <div><div className="muted small">{s.world?.name}{late && !solo ? " · the others have already set out" : ""}</div><h1>{step === "calling" ? "What do you do?" : step === "training" ? "What are you good at?" : own ? "Who are you?" : `Make ${shortName(who.name) || "them"} yours`}</h1>
             {step === "person" && !own && <p className="muted">Change whatever you like, or nothing at all. What you write here is how the others get to know them.</p>}</div>
-          {steps.length > 1 && <div className="hp-steps">{steps.map((x, i) => <button key={x} className={x === step ? "on" : ""} onClick={() => setStep(x)}>{i + 1}. {STEPS[x]}</button>)}</div>}
+          {steps.length > 1 && <div className="hp-steps">{steps.map((x, i) => <button key={x} className={x === step ? "on" : ""} onClick={() => setStep(x)}>{i + 1}. {STEPS[x]}{x === "person" && pictures ? " and picture" : ""}</button>)}</div>}
         </div>
         <div className="hp-build studio">
           <div className="hp-form">
