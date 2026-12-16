@@ -63,6 +63,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 18px; color: var(--text); }
 .brand img { width: 26px; height: 26px; }
 .brand:hover { text-decoration: none; }
+@media (max-width: 560px) { .topbar { gap: 8px; padding: 0 12px; } .topbar .brand span { display: none; } }
 .crumbs { color: var(--muted); display: flex; gap: 8px; align-items: center; min-width: 0; }
 .crumbs b { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spacer { flex: 1; }
@@ -503,6 +504,10 @@ button.big { height: 48px; padding: 0 26px; font-size: 16px; }
 .hp-head h1 { margin: 0 0 4px; font-size: 34px; }
 .hp-head p { margin: 0; max-width: 640px; }
 .hp-cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.play-where { height: auto; width: 100%; justify-content: flex-start; gap: 14px; padding: 14px 16px; text-align: left; white-space: normal; border-radius: 12px; }
+.play-where > span:first-child { font-size: 24px; } .play-where b, .play-where small { display: block; } .play-where small { color: var(--muted); font-weight: 400; margin-top: 3px; line-height: 1.45; }
+.gh { display: grid; place-items: center; color: var(--muted); } .gh:hover { color: var(--text); }
+@media (max-width: 860px) { .app:has(.table-view) .gh { display: none; } }
 .hp-own { height: auto; gap: 12px; border-style: dashed; background: transparent; border-radius: 12px; padding: 11px 18px; text-align: left; }
 .hp-own > span:first-child { font-size: 24px; } .hp-own b, .hp-own small { display: block; } .hp-own small { color: var(--muted); }
 .hp-detail { display: flex; gap: 24px; align-items: center; }

@@ -7,7 +7,7 @@ import { test, type TestContext } from "node:test";
 import type { Npc, World } from "@tta/engine";
 import type { Connections } from "../src/connections.ts";
 import type { ResourceState } from "../src/resources.ts";
-import { TestServer } from "./bot.ts";
+import { Bot, TestServer } from "./bot.ts";
 import { ParleyStandIn } from "./parley-stand-in.ts";
 
 async function comfy(t: TestContext): Promise<string> {
@@ -85,4 +85,21 @@ test("in another Parley nobody else's character is overwritten", { timeout: 60_0
   const same = await s.api<Npc>(`/api/npcs/${n.id}/sync`, {});
   assert.equal(same.parleyId, moved.parleyId);
   assert.equal(same.parleyScenarioId, moved.parleyScenarioId);
+});
+
+test("new pictures at the table need a ComfyUI", { timeout: 60_000 }, async (t) => {
+  const s = await new TestServer().start({ TTA_PARLEY_ENABLED: "0", TTA_FORGE_MODE: "url", TTA_COMFY_URL: "" });
+  t.after(() => s.stop());
+  const { room } = await s.api<{ room: string }>("/api/campaigns/drowned-bell/play", { mode: "solo-player" });
+  const ann = await new Bot().join(s.url, room, "Ann"), hero = ann.party.find((c) => c.kind === "pc")!;
+  t.after(() => ann.close());
+  assert.equal(await ann.do({ t: "pc.claim", charId: hero.id }), null);
+  const refused = async (m: Record<string, unknown>) => assert.match((await ann.do(m)) ?? "it did", /no ComfyUI is connected/);
+  await refused({ t: "pc.paint", charId: hero.id });
+  await refused({ t: "jobs.run" });
+
+  assert.deepEqual(await s.api("/api/jobs"), [], "nothing waits for good");
+  await s.api("/api/connections", { comfy: { url: await comfy(t) } }, "PUT");
+  assert.equal(await ann.do({ t: "pc.paint", charId: hero.id }), null);
+  assert.equal((await s.api<unknown[]>("/api/jobs")).length, 1);
 });

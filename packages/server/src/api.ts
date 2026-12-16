@@ -262,6 +262,15 @@ export function buildApi(d: Deps): Router {
     store.put("world", { ...world(ctx.params.id!), bundle: { key: c.key, version: c.version } });
     return { key: c.key, file: `${c.key}${PACKAGE_EXT}`, bytes: zip.length, warnings: x.warnings };
   }));
+  /** The world as a bundle to send elsewhere. It isn't added to the ones here. */
+  r.get("/api/worlds/:id/bundle", H((ctx) => {
+    const w = world(ctx.params.id!), b = w.bundle && d.library.list().find((c) => c.key === w.bundle!.key && !c.problem); // what its front page said when it was packed
+    const x = exported(w.id, b ? { key: b.key, title: b.title, tagline: b.tagline, blurb: b.blurb, genre: b.genre, length: b.length } : {});
+    if (x.errors.length) throw new HttpError(400, `It needs fixing first: ${x.errors.slice(0, 5).join("; ")}`);
+    const zip = asked(() => packCampaign({ data: x.data, art: x.art, ruleset: x.ruleset }, x.pictures));
+    ctx.res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": zip.length, "Cache-Control": "no-store", "Content-Disposition": `attachment; filename="${x.data.key}${PACKAGE_EXT}"` });
+    ctx.res.end(zip);
+  }));
   r.get("/api/campaigns/:key/file", H((ctx) => {
     const f = d.library.file(campaign(ctx.params.key!).key);
     ctx.res.setHeader("Content-Disposition", `attachment; filename="${ctx.params.key}${PACKAGE_EXT}"`);

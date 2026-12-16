@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Ruleset, World } from "@tta/engine";
-import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
+import { REPO, HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../components/ui.tsx";
 import { ApiError, del, get, pickBinary, pickFile, post, saveBundle, upload } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
@@ -112,7 +112,7 @@ export function Home() {
 }
 
 /** The browser version starts with nothing in it: the campaigns that come along with the app are here. */
-const SAMPLES = "https://github.com/Xander-Rudolph/table-top-assistant/tree/main/content/bundles";
+const SAMPLES = `${REPO}/tree/main/content/bundles`;
 
 interface Save { key: string; file: string; label: string; saved: string; scene: string; heroes: string[]; mode: string; sameVersion: boolean }
 export interface Campaign { key: string; sample: boolean; version: string; title: string; tagline: string; blurb: string; genre: string; length: string; rules: string; has: { scenes: number; maps: number; people: number; creatures: number; ground: number }; cover: string | null; problem?: string; saves: Save[] }
@@ -129,23 +129,31 @@ function back(r: { room: string; mode: string; dmKey: string; missing: number })
   if (r.mode === "solo-dm") openAsDm({ id: r.room, dmKey: r.dmKey, mode: r.mode }); else sit(r.room);
 }
 
+/** Adds a bundle, and asks before it takes the place of another version. Null: rather not. */
+export async function addCampaign(f: Blob): Promise<Campaign | null> {
+  try { return await upload<Campaign>("/api/campaigns", f); } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 409) throw e;
+    if (!confirm(`${e.message} Games that were started from it go on as they are.`)) return null;
+    return upload<Campaign>("/api/campaigns?replace=1", f);
+  }
+}
+/** A fresh game of a campaign, and a seat at it. */
+export async function playCampaign(key: string, how: "alone" | "friends" | "dm"): Promise<void> {
+  const r = await post<{ room: string; dmKey: string }>(`/api/campaigns/${key}/play`, { mode: how === "alone" ? "solo-player" : "party" });
+  if (how === "dm") openAsDm({ id: r.room, dmKey: r.dmKey }, true); else sit(r.room);
+}
+
 /** The installed bundles, to play or (with `change`) to make something of. */
 function Campaigns({ change, onAdd }: { change?: (x: Campaign) => void; onAdd: () => Promise<void> }) {
   const list = useLoad(() => get<Campaign[]>("/api/campaigns"), []);
   const strays = useLoad(() => get<Save[]>("/api/saves"), []);
   if (!list.data) return null;
-  const play = async (x: Campaign, mode: "solo-player" | "party") => sit((await post<{ room: string }>(`/api/campaigns/${x.key}/play`, { mode })).room);
-  const runIt = async (x: Campaign) => { const r = await post<{ room: string; dmKey: string }>(`/api/campaigns/${x.key}/play`, { mode: "party" }); openAsDm({ id: r.room, dmKey: r.dmKey }, true); };
   const add = async () => {
     const f = await pickBinary(change ? ".campaign,.zip" : ".campaign,.zip,.json");
     if (!f) return;
     if (/\.json$/i.test(f.name)) { back(await upload<{ room: string; mode: string; dmKey: string; missing: number }>("/api/campaigns/resume", f)); return; }
-    let c: Campaign;
-    try { c = await upload<Campaign>("/api/campaigns", f); } catch (e) {
-      if (!(e instanceof ApiError) || e.status !== 409) throw e;
-      if (!confirm(`${e.message} Games that were started from it go on as they are.`)) return;
-      c = await upload<Campaign>("/api/campaigns?replace=1", f);
-    }
+    const c = await addCampaign(f);
+    if (!c) return;
     toast(`Added ${c.title}`, "good");
     await Promise.all([list.reload(), onAdd()]);
   };
@@ -162,7 +170,7 @@ function Campaigns({ change, onAdd }: { change?: (x: Campaign) => void; onAdd: (
               <div className="campaign-genre">{x.genre} · {x.length}</div>
               <h3>{x.title}</h3>
               <p>{x.blurb}</p>
-              {change ? <div className="row"><button className="primary" onClick={() => change(x)}>Build on this</button>{backend().here && <><Busy onClick={() => saveBundle(x.key)}>Download</Busy><Busy className="ghost" title="Removes the bundle from this browser. Worlds made from it stay." onClick={async () => { if (!confirm(`Remove "${x.title}" from this browser? Worlds made from it stay. Download it first if you want to keep the bundle.`)) return; await del(`/api/campaigns/${x.key}`); await Promise.all([list.reload(), onAdd()]); }}>Remove</Busy></>}</div> : <div className="row"><Busy className="primary" onClick={() => play(x, "solo-player")}>Play alone</Busy><Busy onClick={() => play(x, "party")} title="Opens a table with a code your friends can join">With friends</Busy><Busy className="ghost" onClick={() => runIt(x)} title="You see everything and run the story; friends join as players">Be the DM</Busy></div>}
+              {change ? <div className="row"><button className="primary" onClick={() => change(x)}>Build on this</button>{backend().here && <><Busy onClick={() => saveBundle(x.key)}>Download</Busy><Busy className="ghost" title="Removes the bundle from this browser. Worlds made from it stay." onClick={async () => { if (!confirm(`Remove "${x.title}" from this browser? Worlds made from it stay. Download it first if you want to keep the bundle.`)) return; await del(`/api/campaigns/${x.key}`); await Promise.all([list.reload(), onAdd()]); }}>Remove</Busy></>}</div> : <div className="row"><Busy className="primary" onClick={() => playCampaign(x.key, "alone")}>Play alone</Busy><Busy onClick={() => playCampaign(x.key, "friends")} title="Opens a table with a code your friends can join">With friends</Busy><Busy className="ghost" onClick={() => playCampaign(x.key, "dm")} title="You see everything and run the story; friends join as players">Be the DM</Busy></div>}
               {!change && x.saves.length > 0 && <Saves list={x.saves} reload={list.reload} />}
             </div>
           </article>

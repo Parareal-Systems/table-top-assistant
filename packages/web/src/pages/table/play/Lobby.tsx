@@ -6,6 +6,7 @@ import { HeroCard } from "../../../components/HeroCard.tsx";
 import { backend } from "../../../lib/backend.ts";
 import { toast } from "../../../lib/store.ts";
 import { inParty, myHero } from "../../../lib/play.ts";
+import { gear } from "../../../lib/session.ts";
 import type { Send, TableState } from "../../../lib/table.ts";
 
 export function invite(s: TableState): void {
@@ -20,7 +21,7 @@ export function waitingFor(s: TableState): string[] {
 
 export function Lobby({ s, send }: { s: TableState; send: Send }) {
   const r = s.room!, rs = s.ruleset!, party = inParty(s), mine = myHero(s), waiting = waitingFor(s), lead = !!r.lead;
-  const painting = party.some((c) => ["queued", "running"].includes(s.painting[c.id]?.status ?? ""));
+  const { pictures } = gear(s.resources), onItsWay = (id: string) => pictures && ["queued", "running"].includes(s.painting[id]?.status ?? ""), painting = party.some((c) => onItsWay(c.id));
   return (
     <div className="hero-pick lobby">
       <div className="hp-inner">
@@ -29,7 +30,7 @@ export function Lobby({ s, send }: { s: TableState; send: Send }) {
           {!backend().here && <button className="hp-own" onClick={() => invite(s)} title="Click to copy a link"><span className="mono">{r.id}</span><span><b>Invite friends</b><small>Copy a link to this table</small></span></button>}
         </div>
         <div className="hp-cards">
-          {party.map((c) => <HeroCard key={c.id} ch={c} rs={rs} active={c.id === mine?.id} footer={<span className="small muted">{r.members.find((m) => m.id === c.playedBy)?.name ?? buildSheet(rs, c).className}{["queued", "running"].includes(s.painting[c.id]?.status ?? "") ? " · picture on its way" : " · ready"}</span>} />)}
+          {party.map((c) => <HeroCard key={c.id} ch={c} rs={rs} active={c.id === mine?.id} footer={<span className="small muted">{r.members.find((m) => m.id === c.playedBy)?.name ?? buildSheet(rs, c).className}{onItsWay(c.id) ? " · picture on its way" : " · ready"}</span>} />)}
           {waiting.map((n) => <div key={n} className="hero-card full waiting-card"><div className="hc-art"><div className="hc-none">…</div></div><div className="hc-sub">{n} is getting ready</div></div>)}
         </div>
         <div className="row" style={{ justifyContent: "center", gap: 12 }}>
