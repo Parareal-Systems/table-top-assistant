@@ -10,14 +10,15 @@
 #   docker compose run --rm create campaign build my-campaign --no-paint
 #
 # What can be set, on the command line or in a file called .env:
-#   TTA_PARLEY_URL=http://192.168.1.20:8781    play: where Parley is, for the voices
-#   TTA_COMFY_URL=http://192.168.1.20:8188     create: where ComfyUI is, for the pictures
+#   TTA_PARLEY_URL=http://192.168.1.20:8781    where Parley is, for the voices
+#   TTA_COMFY_URL=http://192.168.1.20:8188     where ComfyUI is, for the pictures
 #   TTA_BUNDLES=~/campaigns                    other bundles to play
 #   TTA_HOST_KEY=something                     a host key of your own
 #   TTA_PLAY_PORT, TTA_CREATE_PORT             other ports
 #   TTA_UID, TTA_GID                           who owns the mounted files, if not 1000
 #
-# Both have to be reachable from inside the container. Parley is at port 8781 of
+# Neither is needed, and both can be connected in the app instead, at the top right.
+# They have to be reachable from inside the container. Parley is at port 8781 of
 # its machine's network address when it runs with PARLEY_LAN=on. If either runs
 # on this same Linux machine, add compose.host.yaml.
 
@@ -38,6 +39,9 @@ services:
       TTA_PARLEY_VOICE_URL: ${TTA_PARLEY_VOICE_URL:-}
       TTA_PARLEY_LLM_URL: ${TTA_PARLEY_LLM_URL:-}
       TTA_PARLEY_TOKEN: ${TTA_PARLEY_TOKEN:-}
+      # Lets players have a new picture of their hero painted
+      TTA_COMFY_URL: ${TTA_COMFY_URL:-}
+      TTA_COMFY_WORKFLOW: ${TTA_COMFY_WORKFLOW:-}
       TTA_HOST_KEY: ${TTA_HOST_KEY:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
 
@@ -56,6 +60,11 @@ services:
       # Another text-to-image graph, if ComfyUI doesn't have Krea 2: a file in
       # ComfyUI's API format, such as content/workflow.json
       TTA_COMFY_WORKFLOW: ${TTA_COMFY_WORKFLOW:-}
+      # Hear the voices you give people, and have the storyteller draft things
+      TTA_PARLEY_URL: ${TTA_PARLEY_URL:-}
+      TTA_PARLEY_VOICE_URL: ${TTA_PARLEY_VOICE_URL:-}
+      TTA_PARLEY_LLM_URL: ${TTA_PARLEY_LLM_URL:-}
+      TTA_PARLEY_TOKEN: ${TTA_PARLEY_TOKEN:-}
       TTA_HOST_KEY: ${TTA_HOST_KEY:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
 

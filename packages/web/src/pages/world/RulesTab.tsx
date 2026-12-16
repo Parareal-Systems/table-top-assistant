@@ -119,7 +119,7 @@ function Basics({ rs, set }: P) {
         </div>
         <div className="card col">
           <h3>NPC flavour</h3>
-          <Field label="Tone" hint="Used by the NPC generator and the storyteller."><input value={rs.npcFlavor?.tone ?? ""} onChange={(e) => up({ npcFlavor: { ...rs.npcFlavor, tone: e.target.value } })} /></Field>
+          <Field label="Tone" hint="What people and places in these rules are like."><input value={rs.npcFlavor?.tone ?? ""} onChange={(e) => up({ npcFlavor: { ...rs.npcFlavor, tone: e.target.value } })} /></Field>
           <Field label="Peoples and cultures"><ListInput value={rs.npcFlavor?.cultures} onChange={(v) => up({ npcFlavor: { ...rs.npcFlavor, cultures: v } })} /></Field>
           <Field label="Typical roles"><ListInput value={rs.npcFlavor?.roles} onChange={(v) => up({ npcFlavor: { ...rs.npcFlavor, roles: v } })} /></Field>
         </div>

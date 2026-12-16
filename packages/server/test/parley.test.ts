@@ -2,76 +2,17 @@
 // the other tests can't, because they play with the voices switched off.
 
 import assert from "node:assert/strict";
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import type { Npc } from "@tta/engine";
-import { WebSocketServer, type WebSocket } from "ws";
 import { Parley } from "../src/adapters/parley.ts";
 import { loadConfig, parleyAt } from "../src/config.ts";
 import { level } from "../src/voices.ts";
 import { Bot, TestServer, hero } from "./bot.ts";
+import { ParleyStandIn } from "./parley-stand-in.ts";
 
-/** Parley, as far as this app uses it. */
-class StandIn {
-  characters = new Map<number, string>();
-  scenarios = new Map<number, string>();
-  asleep = false;
-  spoken: string[] = [];
-  voices = ["Claribel Dervla", "clone: Warm_Low.wav", "trained: Somebody", "breeze: Somebody", "breeze: Irish_Deep", "breeze: Low_Storyteller", "breeze: Scottish_Lilting", "breeze: Warm_Friendly", "breeze: Wren"];
-  /** What each character was given to speak with, and who was asked to read a line. */
-  parts = new Map<number, { voice: string | null; fx: string | null }>();
-  read: { text: string; by: number }[] = [];
-  private n = 100;
-  private http: Server;
-  private wss: WebSocketServer;
-  constructor() {
-    this.http = createServer((req, res) => {
-      const say = (code: number, body: unknown) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
-      const path = req.url ?? "", one = /^\/api\/(characters|scenarios)\/(\d+)$/.exec(path);
-      let text = "";
-      req.on("data", (d) => { text += d; });
-      req.on("end", () => {
-        if (this.asleep) return say(503, { error: "asleep" });
-        if (path === "/voices") return say(200, this.voices);
-        if (path === "/api/models") return say(200, { current: "stand-in", status: "loaded", progress: null });
-        if (path === "/api/gpu") return say(200, { held: false, by: null, reason: null });
-        if (path === "/api/scenarios" && req.method === "POST") { const id = ++this.n; this.scenarios.set(id, (JSON.parse(text) as { name: string }).name); return say(200, { id }); }
-        if (one) {
-          const all = this[one[1] as "characters" | "scenarios"], id = Number(one[2]);
-          if (!all.has(id)) return say(404, { error: `There is no ${one[1]!.slice(0, -1)} ${id}.`, code: "not_found" });
-          if (req.method === "DELETE") all.delete(id);
-          return say(200, { ok: true });
-        }
-        if (path.startsWith("/audio/")) { res.writeHead(200, { "content-type": "audio/wav" }); return res.end(Buffer.alloc(44)); }
-        say(404, { error: "Not Found" });
-      });
-    });
-    this.wss = new WebSocketServer({ server: this.http });
-    this.wss.on("connection", (ws) => ws.on("message", (raw) => this.frame(ws, JSON.parse(String(raw)) as Record<string, unknown>)));
-  }
-  private frame(ws: WebSocket, f: Record<string, unknown>): void {
-    const send = (m: unknown) => ws.send(JSON.stringify(m));
-    const line = (kind: string, text: string) => {
-      const message_id = ++this.n;
-      this.spoken.push(text);
-      send({ type: "reply.start", message_id, kind, speaker: "them" });
-      send({ type: "reply.chunk", message_id, index: 0, text, audio: `/audio/${message_id}.wav`, duration: 0.1 });
-      send({ type: "reply.end", message_id, text, speaker: "them" });
-    };
-    if (f.type === "hello") send({ type: "welcome" });
-    if (f.type === "tts") { this.read.push({ text: String(f.text), by: Number(f.character_id) }); send({ type: "tts.audio", ref: f.ref, audio: `/audio/${++this.n}.wav`, duration: 0.1, text: f.text }); }
-    if (f.type === "character.create") { const id = ++this.n, { name, voice } = f.fields as { name: string; voice: { voice: string | null; fx: string | null } }; this.characters.set(id, name); this.parts.set(id, voice); send({ type: "character", character: { id, name } }); }
-    if (f.type === "character.update" && this.characters.has(Number(f.id))) this.parts.set(Number(f.id), (f.fields as { voice: { voice: string | null; fx: string | null } }).voice);
-    if (f.type === "character.update") send(this.characters.has(Number(f.id)) ? { type: "character", character: { id: f.id, name: this.characters.get(Number(f.id)) } } : { type: "error", code: "not_found", text: `There is no character ${String(f.id)}.`, ref: "character.update" });
-    if (f.type === "session.start") { send({ type: "session.started", chat_id: ++this.n }); if (f.chat_id === "new") line("greeting", "The first line of the card."); }
-    if (f.type === "say") line("reply", "That's a good question, that is.");
-  }
-  async start(): Promise<string> { await new Promise<void>((ok) => this.http.listen(0, "127.0.0.1", ok)); return `http://127.0.0.1:${(this.http.address() as AddressInfo).port}`; }
-  stop(): void { for (const c of this.wss.clients) c.terminate(); this.wss.close(); this.http.close(); this.http.closeAllConnections(); }
-}
-
-const parley = new StandIn(), server = new TestServer();
+const parley = new ParleyStandIn(), server = new TestServer();
 before(async () => { const url = await parley.start(); await server.start({ TTA_PARLEY_ENABLED: "1", TTA_PARLEY_URL: url, TTA_PARLEY_VOICE_URL: url, TTA_PARLEY_LLM_URL: `${url}/v1` }); });
 after(async () => { await server.stop(); parley.stop(); });
 

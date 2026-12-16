@@ -15,7 +15,7 @@ export function Topics({ n, flags, up }: P) {
   return (
     <div className="card col">
       <div className="row"><h3 className="grow" style={{ margin: 0 }}>Things to ask them</h3><button className="small" onClick={() => up({ topics: [...list, { key: keyOf("topic", list.map((t) => t.key)), ask: "", reply: "" }] })}>＋ Topic</button></div>
-      <p className="muted small" style={{ margin: 0 }}>Offered as questions when someone talks to them. The answer is what they say word for word when the storyteller is resting, and what it goes by when it isn't.</p>
+      <p className="muted small" style={{ margin: 0 }}>Offered as questions when someone talks to them. The answer is what they say, word for word. A connected storyteller goes by it too.</p>
       {list.map((t, i) => (
         <div key={i} className="tstep">
           <div className="row nowrap"><input className="grow" value={t.ask} placeholder="Where is your brother?" aria-label="The question" onChange={(e) => set(i, { ask: e.target.value })} onBlur={() => { if (/^topic(-\d+)?$/.test(t.key) && t.ask.trim()) set(i, { key: keyOf(t.ask, list.filter((_, k) => k !== i).map((x) => x.key)) }); }} /><button className="small ghost" aria-label="Remove" onClick={() => up({ topics: cut(list.filter((_, k) => k !== i)) })}>✕</button></div>

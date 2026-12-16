@@ -6,6 +6,7 @@ import type { Character, Ruleset, World } from "@tta/engine";
 import { HeroCard } from "../../components/HeroCard.tsx";
 import { Busy, Empty, Field, Loading, Modal } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { useGear } from "../../lib/session.ts";
 import { toast, useLoad } from "../../lib/store.ts";
 import { slug } from "../World.tsx";
 import { Num, Pick } from "./stage.tsx";
@@ -32,7 +33,7 @@ export function HeroesTab({ world }: { world: World }) {
 }
 
 function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: Ruleset; hero: Character | null; onClose: () => void; onChanged: (c: Character | null) => Promise<void> }) {
-  const classes = rs.classes ?? [], [h, setH] = useState({ name: hero?.name ?? "", classKey: hero?.classKey ?? classes[0]!.key, level: hero?.level ?? 1, ancestry: hero?.ancestry ?? "", background: hero?.background ?? "", appearance: hero?.appearance ?? "", story: hero?.story ?? "", color: hero?.color ?? "#4c8fa8" });
+  const classes = rs.classes ?? [], [h, setH] = useState({ name: hero?.name ?? "", classKey: hero?.classKey ?? classes[0]!.key, level: hero?.level ?? 1, ancestry: hero?.ancestry ?? "", background: hero?.background ?? "", appearance: hero?.appearance ?? "", story: hero?.story ?? "", color: hero?.color ?? "#4c8fa8" }), { pictures } = useGear();
   const up = (p: Partial<typeof h>) => setH({ ...h, ...p }), cls = classes.find((c) => c.key === h.classKey), dirty = hero && (["name", "ancestry", "background", "appearance", "story", "color"] as const).some((k) => h[k] !== (hero[k] ?? (k === "color" ? "#4c8fa8" : "")));
   return (
     <Modal title={hero ? hero.name : "A new hero"} wide onClose={onClose} footer={<>
@@ -44,7 +45,7 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
         {hero && (
           <div className="col">
             <HeroCard ch={hero} rs={rs} />
-            <Busy className="small" disabled={!!dirty} title={dirty ? "Save first" : ""} onClick={async () => { await post(`/api/characters/${hero.id}/forge`); toast(`${hero.name} is queued. Light the forge in the Forge tab to paint them.`, "good"); }}>{hero.sprite ? "Paint again" : "Paint them"}</Busy>
+            {pictures && <Busy className="small" disabled={!!dirty} title={dirty ? "Save first" : ""} onClick={async () => { await post(`/api/characters/${hero.id}/forge`); toast(`${hero.name} is queued. Light the forge in the Forge tab to paint them.`, "good"); }}>{hero.sprite ? "Paint again" : "Paint them"}</Busy>}
             <Busy className="small" title="PNG, WebP or JPEG. The backdrop is cut away." onClick={async () => { const f = await pickFile("image/png,image/webp,image/jpeg", "dataUrl"); if (f) await onChanged(await post<Character>(`/api/characters/${hero.id}/picture`, { data: f.data })); }}>Use my own picture</Busy>
           </div>
         )}
@@ -53,7 +54,7 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
           {!hero && <><div className="row nowrap"><Field label="Calling" className="grow"><Pick value={h.classKey} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => v && up({ classKey: v })} /></Field><Field label="Level"><Num width={72} min={1} max={rs.progression?.xp.length ?? 20} value={h.level} onChange={(v) => up({ level: v ?? 1 })} /></Field></div>
             {cls && <p className="muted small" style={{ margin: 0 }}>{cls.summary} Scores, skills and gear start as recommended, and the player can change them.</p>}</>}
           <div className="row nowrap"><Field label="People" className="grow"><input value={h.ancestry} onChange={(e) => up({ ancestry: e.target.value })} placeholder="dwarf" /></Field><Field label="Background" className="grow"><input value={h.background} onChange={(e) => up({ background: e.target.value })} placeholder="ferry pilot" /></Field></div>
-          <Field label="Looks" hint="Their picture is painted from this."><textarea rows={3} value={h.appearance} onChange={(e) => up({ appearance: e.target.value })} /></Field>
+          <Field label="Looks" hint={pictures ? "Their picture is painted from this." : undefined}><textarea rows={3} value={h.appearance} onChange={(e) => up({ appearance: e.target.value })} /></Field>
           <Field label="Story"><textarea rows={4} value={h.story} onChange={(e) => up({ story: e.target.value })} /></Field>
         </div>
       </div>

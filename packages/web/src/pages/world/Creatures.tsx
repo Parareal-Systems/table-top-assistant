@@ -5,6 +5,7 @@ import { checkDice, type ItemDef, type MonsterAttack, type MonsterDef, type Rule
 import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Field, ListInput, Modal } from "../../components/ui.tsx";
 import { assetUrl, pickFile, post } from "../../lib/api.ts";
+import { useGear } from "../../lib/session.ts";
 import { toast } from "../../lib/store.ts";
 import { Num } from "./stage.tsx";
 
@@ -13,7 +14,7 @@ const read = (s: string): unknown => { const t = s.trim(); if (/^-?\d+(\.\d+)?$/
 const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "object" && v ? JSON.stringify(v) : String(v ?? ""));
 
 export function Creatures({ rs, set, world, dirty, onWorld, onRules }: { rs: Ruleset; set: (r: Ruleset) => void; world: World; dirty: boolean; onWorld: (w: World) => void; onRules: () => Promise<void> }) {
-  const [bringing, setBringing] = useState(false);
+  const [bringing, setBringing] = useState(false), { pictures } = useGear();
   const all = rs.bestiary ?? [], [sel, setSel] = useState(all[0]?.key ?? ""), m = all.find((x) => x.key === sel);
   const up = (p: Partial<MonsterDef>) => set({ ...rs, bestiary: all.map((x) => (x.key === sel ? { ...x, ...p } : x)) });
   const copy = () => {
@@ -37,7 +38,7 @@ export function Creatures({ rs, set, world, dirty, onWorld, onRules }: { rs: Rul
           <div className="col">
             <div className="card col">
               <div className="row nowrap"><Field label="Name" className="grow"><input value={m.name} onChange={(e) => up({ name: e.target.value })} /></Field><Field label="Colour"><input type="color" value={m.color} onChange={(e) => up({ color: e.target.value })} /></Field></div>
-              <Field label="What it is" hint="Players read this. It's also what the forge paints from."><textarea rows={2} value={m.summary} onChange={(e) => up({ summary: e.target.value })} /></Field>
+              <Field label="What it is" hint={pictures ? "Players read this. It's also what the forge paints from." : "Players read this."}><textarea rows={2} value={m.summary} onChange={(e) => up({ summary: e.target.value })} /></Field>
               <div className="row nowrap">
                 <Field label="Hit points"><Num min={1} value={m.maxHp} onChange={(v) => up({ maxHp: Math.max(1, v ?? 1) })} /></Field><Field label="XP"><Num min={0} value={m.xp} onChange={(v) => up({ xp: v ?? 0 })} /></Field>
                 <Field label="Size in spaces"><Num min={1} max={6} value={m.size ?? 1} onChange={(v) => up({ size: v && v > 1 ? v : undefined })} /></Field><Field label="Attacks a turn"><Num min={1} max={6} value={m.multiattack ?? 1} onChange={(v) => up({ multiattack: v && v > 1 ? v : undefined })} /></Field>
@@ -71,9 +72,9 @@ export function Creatures({ rs, set, world, dirty, onWorld, onRules }: { rs: Rul
           </div>
           <div className="card col">
             {art?.sprite ? <img src={assetUrl(art.sprite)} alt={m.name} style={{ width: "100%", maxHeight: 300, objectFit: "contain" }} /> : <div className="muted small" style={{ padding: "40px 0", textAlign: "center" }}>No picture yet</div>}
-            <Busy className="small" disabled={dirty} title={dirty ? "Save the rules first" : ""} onClick={async () => { await post(`/api/worlds/${world.id}/creatures/${m.key}/forge`); toast(`${m.name} is queued. Light the forge in the Forge tab to paint it.`, "good"); }}>{art?.sprite ? "Paint again" : "Paint it"}</Busy>
+            {pictures && <Busy className="small" disabled={dirty} title={dirty ? "Save the rules first" : ""} onClick={async () => { await post(`/api/worlds/${world.id}/creatures/${m.key}/forge`); toast(`${m.name} is queued. Light the forge in the Forge tab to paint it.`, "good"); }}>{art?.sprite ? "Paint again" : "Paint it"}</Busy>}
             <Busy className="small" disabled={dirty} title={dirty ? "Save the rules first" : "PNG, WebP or JPEG. The backdrop is cut away."} onClick={async () => { const f = await pickFile("image/png,image/webp,image/jpeg", "dataUrl"); if (f) onWorld(await post<World>(`/api/worlds/${world.id}/creatures/${m.key}/picture`, { data: f.data })); }}>Use my own picture</Busy>
-            {dirty && <span className="muted tiny">Save the rules before you paint.</span>}
+            {dirty && <span className="muted tiny">Save the rules before you change the picture.</span>}
           </div>
         </div>
       )}

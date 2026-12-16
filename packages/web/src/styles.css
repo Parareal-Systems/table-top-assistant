@@ -138,6 +138,8 @@ button.danger:hover { background: color-mix(in oklab, var(--danger) 14%, transpa
 button.ghost { background: transparent; border-color: transparent; }
 button.ghost:hover { background: var(--panel-2); border-color: var(--line); }
 button.small, .btn.small { height: 26px; padding: 0 9px; font-size: 12.5px; }
+.connect { display: inline-flex; align-items: center; gap: 12px; }
+.connect > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 button.icon { width: var(--h-control); padding: 0; }
 button.icon.small { width: 26px; }
 button.active { background: color-mix(in oklab, var(--accent) 22%, var(--panel-3)); border-color: var(--accent); }

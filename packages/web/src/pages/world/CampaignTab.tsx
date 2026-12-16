@@ -3,9 +3,11 @@
 
 import { useEffect, useState } from "react";
 import type { QuestLine, World } from "@tta/engine";
+import { ConnectDialog } from "../../components/Connections.tsx";
 import { Busy, Field, Loading } from "../../components/ui.tsx";
 import { ApiError, assetUrl, get, pickFile, post, saveBundle } from "../../lib/api.ts";
 import { backend } from "../../lib/backend.ts";
+import { useGear } from "../../lib/session.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import { openAsDm, type Campaign } from "../Home.tsx";
 import { slug } from "../World.tsx";
@@ -17,7 +19,7 @@ const tabFor = (m: string) => (/^trigger/.test(m) ? "triggers" : /^(map|unit|loc
 export function CampaignTab({ world }: { world: World }) {
   const check = useLoad(() => get<{ key: string; errors: string[]; warnings: string[] }>(`/api/worlds/${world.id}/check`), [world.id]);
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [scene, setScene] = useState("");
+  const [scene, setScene] = useState(""), [connecting, setConnecting] = useState(false), { voices, pictures } = useGear();
   const [about, setAbout] = useState({ title: world.name, tagline: world.tagline, blurb: "", genre: "", length: "" });
   const [done, setDone] = useState<{ key: string; file: string; bytes: number } | null>(null);
   // packed before, or opened from a bundle: the front page says what it said
@@ -55,6 +57,8 @@ export function CampaignTab({ world }: { world: World }) {
             <div className="row nowrap small" style={{ gap: 6 }}>from <Pick value={scene} empty="the start" options={(quests.data ?? []).flatMap((q) => q.nodes.map((n) => ({ key: n.id, label: n.title, group: (quests.data?.length ?? 0) > 1 ? q.title : undefined })))} onChange={setScene} /></div>
           </div>
           <span className="muted tiny">As the DM you see every trigger go off in the log, and can set any of them off yourself from the DM tab. Starting at a later scene works for the DM.</span>
+          {!backend().here && (!voices || !pictures) && <div className="row small"><span className="grow muted">{voices ? "People speak out loud." : "People answer in writing, with the lines you wrote."} {pictures ? "Players can have their hero painted." : "Heroes keep the pictures they come with."}</span><button className="small" onClick={() => setConnecting(true)}>{voices ? "Connect ComfyUI" : pictures ? "Connect Parley" : "Connect voices or pictures"}</button></div>}
+          {connecting && <ConnectDialog onClose={() => setConnecting(false)} />}
         </div>
       </div>
       <div className="card col">
@@ -74,21 +78,21 @@ export function CampaignTab({ world }: { world: World }) {
 
 /** The picture on the start page: painted from a sentence, or your own. */
 function Cover({ world, blurb }: { world: World; blurb: string }) {
-  const w = useLoad(() => get<World>(`/api/worlds/${world.id}`), [world.id, world.updated]), [subject, setSubject] = useState("");
+  const w = useLoad(() => get<World>(`/api/worlds/${world.id}`), [world.id, world.updated]), [subject, setSubject] = useState(""), { pictures } = useGear();
   const cover = w.data?.art?.cover;
   return (
     <div className="field"><span>Cover</span>
       <div className="row nowrap" style={{ alignItems: "stretch" }}>
         <div className="cover-thumb" style={cover ? { backgroundImage: `url(${assetUrl(cover)})` } : undefined}>{!cover && "None yet"}</div>
         <div className="col grow" style={{ gap: 6 }}>
-          <textarea rows={2} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={blurb || "What does it show?"} aria-label="What the cover shows" />
+          {pictures && <textarea rows={2} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={blurb || "What does it show?"} aria-label="What the cover shows" />}
           <div className="row">
-            <Busy className="small" disabled={!(subject || blurb).trim()} onClick={async () => { await post(`/api/worlds/${world.id}/cover/forge`, { subject: subject || blurb }); toast("The cover is queued. Light the forge in the Forge tab to paint it.", "good"); }}>Paint it</Busy>
+            {pictures && <Busy className="small" disabled={!(subject || blurb).trim()} onClick={async () => { await post(`/api/worlds/${world.id}/cover/forge`, { subject: subject || blurb }); toast("The cover is queued. Light the forge in the Forge tab to paint it.", "good"); }}>Paint it</Busy>}
             <Busy className="small" onClick={async () => { const f = await pickFile("image/png,image/webp,image/jpeg", "dataUrl"); if (!f) return; await post(`/api/worlds/${world.id}/cover`, { data: f.data }); await w.reload(); }}>Use my own picture</Busy>
           </div>
         </div>
       </div>
-      <small>A wide picture for the start page. Describe a place, not people: “a lighthouse on a salt flat at dusk”.</small>
+      <small>A wide picture for the start page.{pictures && " Describe a place, not people: “a lighthouse on a salt flat at dusk”."}</small>
     </div>
   );
 }

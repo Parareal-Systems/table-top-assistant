@@ -17,8 +17,9 @@ export interface ResourceState {
   transition: null | { target: Mode; reason: string; steps: Step[]; startedAt: number; estimateSec: number };
   error: string | null;
   services: {
-    parley: ParleyStatus | null;
-    forge: { up: boolean; mock: boolean; busy?: number; problem?: string | null } | null;
+    /** `ready`: connected, so whatever needs it can be offered. The two don't need each other. */
+    parley: (ParleyStatus & { ready: boolean }) | null;
+    forge: { up: boolean; mock: boolean; ready: boolean; busy?: number; problem?: string | null } | null;
   };
   /** Typical durations measured on this machine, seconds. */
   timings: Record<string, number>;
@@ -65,14 +66,32 @@ export class Resources {
     if (!this.lent || this.running || !this.state.services.parley?.up || this.ours()) return;
     this.lent = false;
     // after a crash the forge may still be lit, and the voices stopped
-    if (this.cfg.only !== "play") return this.switchTo("table", "the GPU is free again");
+    if (this.cfg.only !== "play" || this.forge.byUrl) return this.switchTo("table", "the GPU is free again");
     this.state.mode = "table";
     this.emit();
   }
 
+  /** When each last answered. Busy, it may miss a question: that's no reason to take its buttons away. */
+  private seen = { parley: 0, forge: 0 };
+  private lately(who: "parley" | "forge", up: boolean): boolean {
+    if (up) this.seen[who] = Date.now();
+    return up || Date.now() - this.seen[who] < 60_000;
+  }
+  /** Connected to something else, so what was heard before doesn't count. */
+  moved(): Promise<void> {
+    this.seen = { parley: 0, forge: 0 };
+    this.state.error = null;
+    return this.refresh();
+  }
+
   async refresh(): Promise<void> {
-    const [p, f] = await Promise.all([this.parley.status(), this.forge.health()]);
-    this.state.services = { parley: p, forge: { up: f.up, mock: this.forge.mock, busy: f.busy, problem: this.forge.problem() } };
+    const [p, f] = await Promise.all([this.parley.status(), this.forge.health()]), problem = this.forge.problem();
+    const talks = this.lately("parley", p.up), paints = this.lately("forge", f.up);
+    this.state.services = {
+      parley: { ...p, ready: this.cfg.parley.enabled && talks },
+      // the asset engine is started when it's needed, so its folder is enough
+      forge: { up: f.up, mock: this.forge.mock, busy: f.busy, problem, ready: !problem && (!this.forge.byUrl || paints || this.state.mode === "forge") },
+    };
     this.state.checkedAt = Date.now();
     this.emit();
   }

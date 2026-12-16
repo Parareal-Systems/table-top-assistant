@@ -21,6 +21,8 @@ export interface Config {
   resourceControl: "dm" | "host";
   /** Which half of the app the start page shows: playing campaigns, making them, or both. */
   only: "" | "play" | "create";
+  /** The app runs in a browser page, without a server: no Parley lets it in. */
+  page?: boolean;
   parley: {
     enabled: boolean;
     url: string;
@@ -118,7 +120,7 @@ function merge<T>(base: T, over: unknown): T {
   return out as T;
 }
 
-function address(given: string, whose: string, like: string): string {
+export function address(given: string, whose: string, like: string): string {
   const full = /^\w+:\/\//.test(given) ? given : `http://${given}`;
   if (!URL.canParse(full) || !/^https?:/.test(full)) throw new Error(`"${given}" is no address for ${whose}. It looks like ${like}`);
   return full.replace(/\/+$/, "");
@@ -151,7 +153,8 @@ export function loadConfig(): Config {
   if (env.TTA_PARLEY_VOICE_URL) cfg.parley.voiceUrl = env.TTA_PARLEY_VOICE_URL;
   if (env.TTA_PARLEY_LLM_URL) cfg.parley.llmUrl = env.TTA_PARLEY_LLM_URL;
   if (env.TTA_PARLEY_TOKEN) cfg.parley.token = env.TTA_PARLEY_TOKEN;
-  if (env.TTA_PARLEY_ENABLED) cfg.parley.enabled = env.TTA_PARLEY_ENABLED !== "0" && env.TTA_PARLEY_ENABLED !== "false";
+  // "auto": only if somebody named an address, as in the create image
+  if (env.TTA_PARLEY_ENABLED) cfg.parley.enabled = env.TTA_PARLEY_ENABLED === "auto" ? !!env.TTA_PARLEY_URL : env.TTA_PARLEY_ENABLED !== "0" && env.TTA_PARLEY_ENABLED !== "false";
   if (env.TTA_COMFY_URL) Object.assign(cfg.forge, { mode: "url", comfyUrl: address(env.TTA_COMFY_URL, "ComfyUI", "http://192.168.1.20:8188") });
   if (env.TTA_COMFY_WORKFLOW) cfg.forge.urlWorkflow = env.TTA_COMFY_WORKFLOW;
   if (env.TTA_FORGE_MODE === "mock" || env.TTA_FORGE_MODE === "comfy" || env.TTA_FORGE_MODE === "url") cfg.forge.mode = env.TTA_FORGE_MODE;

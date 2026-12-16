@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { toast, toasts, useSignal } from "../lib/store.ts";
 import { errorText } from "../lib/api.ts";
 
@@ -8,14 +9,16 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
-  return (
+  // on the page itself: inside the top bar it would lie under what covers the table
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true">
         <div className="modal-head"><h2 className="grow">{title}</h2><button className="ghost icon" onClick={onClose} aria-label="Close">✕</button></div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

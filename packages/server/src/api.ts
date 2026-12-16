@@ -8,9 +8,11 @@ import {
 } from "@tta/engine";
 import { existsSync, readFileSync } from "node:fs";
 import { lorePrompt, questPrompt, talesPrompt, type Llm } from "./adapters/llm.ts";
+import type { Forge } from "./adapters/forge.ts";
 import type { Parley } from "./adapters/parley.ts";
 import type { Assets, AssetDoc } from "./assets.ts";
 import type { Config } from "./config.ts";
+import type { Change, Connecting } from "./connections.ts";
 import { newId, type Store } from "./db.ts";
 import { HttpError, MIME, Router, readRaw, sendFile, type Ctx } from "./http.ts";
 import { setMonsterArt, type Jobs, type Job } from "./jobs.ts";
@@ -26,7 +28,7 @@ import { importBundle, loadSave, readSave, worldBundle, type WorldBundle } from 
 import { EFFECTS } from "./voices.ts";
 
 export interface Deps {
-  cfg: Config; store: Store; parley: Parley; llm: Llm; npcs: NpcService; resources: Resources; jobs: Jobs; assets: Assets; hub: Hub; library: Library; hostKey: string;
+  cfg: Config; connections: Connecting; forge: Forge; store: Store; parley: Parley; llm: Llm; npcs: NpcService; resources: Resources; jobs: Jobs; assets: Assets; hub: Hub; library: Library; hostKey: string;
 }
 
 const VERSION = "0.1.0";
@@ -72,9 +74,19 @@ export function buildApi(d: Deps): Router {
   r.get("/api/session", (ctx) => {
     let ok = ctx.local;
     try { host(ctx); ok = true; } catch { /* not host */ }
-    return { host: ok, local: ctx.local, only: d.cfg.only, meshes: d.cfg.forge.mode !== "url", quiet: !d.cfg.parley.enabled && !!d.resources.state.services.forge?.problem };
+    return { host: ok, local: ctx.local, only: d.cfg.only, meshes: !d.forge.byUrl };
   });
   r.get("/api/status", H(() => ({ resources: d.resources.state, jobs: d.jobs.list(), forgeMode: d.cfg.forge.mode, parleyUrl: d.cfg.parley.url })));
+  r.get("/api/connections", H(() => d.connections.view()));
+  r.put("/api/connections", H(async (ctx) => {
+    if (d.resources.busy || d.resources.state.mode === "forge") throw new HttpError(409, "Something is being painted. Wait until it's done, then connect");
+    const was = d.cfg.parley.enabled ? d.cfg.parley.url : "";
+    await d.connections.change(await body<Change>(ctx));
+    if ((d.cfg.parley.enabled ? d.cfg.parley.url : "") !== was) { hub.hangUp(); d.npcs.moved(); }
+    d.parley.moved();
+    await d.resources.moved();
+    return d.connections.view();
+  }));
   r.post("/api/resources/refresh", H(async () => { await d.resources.refresh(); return d.resources.state; }));
   r.post("/api/resources/mode", H(async (ctx) => {
     const b = await body<{ mode: string }>(ctx);
@@ -521,7 +533,7 @@ export function buildApi(d: Deps): Router {
     const { w, m } = creature(ctx), b = await body<{ looks?: string }>(ctx);
     return d.jobs.add({ worldId: w.id, kind: "creature", title: m.name, input: { monster: m.key, subject: b?.looks?.trim() || `${m.name}. ${m.summary}` } });
   }));
-  r.get("/api/parley/voices", H(async () => ({ voices: await d.npcs.voices(), effects: EFFECTS, narrator: d.cfg.parley.narratorVoice, off: !d.cfg.parley.enabled })));
+  r.get("/api/parley/voices", H(async () => ({ voices: await d.npcs.voices(), effects: EFFECTS, narrator: d.cfg.parley.narratorVoice })));
   r.post("/api/parley/preview", H(async (ctx) => {
     const b = await body<{ text: string; npcId?: string }>(ctx);
     const n = b.npcId ? doc<Npc>("npc", b.npcId) : undefined;

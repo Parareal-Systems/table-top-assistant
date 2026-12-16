@@ -9,6 +9,7 @@ import { Tip } from "../../../components/Tip.tsx";
 import { Field } from "../../../components/ui.tsx";
 import { assetUrl } from "../../../lib/api.ts";
 import { signed } from "../../../lib/play.ts";
+import { gear } from "../../../lib/session.ts";
 import type { Send, TableState } from "../../../lib/table.ts";
 import { EASE } from "./HeroPick.tsx";
 import { Choice, usual } from "./LevelUp.tsx";
@@ -43,6 +44,7 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
   const flush = () => { if (sent.current !== latest.current) { sent.current = latest.current; send({ t: "pc.edit", charId: ch.id, character: JSON.parse(latest.current) }); } };
   useEffect(() => { const t = setTimeout(flush, 600); return () => clearTimeout(t); }, [wire]);
 
+  const { pictures } = gear(s.resources);
   const painting = s.painting[ch.id], busy = painting?.status === "queued" || painting?.status === "running", tr = s.resources?.transition;
   const forging = tr?.target === "forge" ? tr.steps.find((x) => x.state === "running") : undefined;
   const status = painting?.status === "running" ? "Painting. This takes a few seconds."
@@ -63,7 +65,7 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
       <div className="hp-inner">
         <div className="hp-head">
           <div><div className="muted small">{s.world?.name}{late && !solo ? " · the others have already set out" : ""}</div><h1>{step === "calling" ? "What do you do?" : step === "training" ? "What are you good at?" : own ? "Who are you?" : `Make ${shortName(who.name) || "them"} yours`}</h1>
-            {step === "person" && !own && <p className="muted">Change whatever you like, or nothing at all. What you write here is what the painter and the storyteller work from.</p>}</div>
+            {step === "person" && !own && <p className="muted">Change whatever you like, or nothing at all. What you write here is how the others get to know them.</p>}</div>
           {steps.length > 1 && <div className="hp-steps">{steps.map((x, i) => <button key={x} className={x === step ? "on" : ""} onClick={() => setStep(x)}>{i + 1}. {STEPS[x]}</button>)}</div>}
         </div>
         <div className="hp-build studio">
@@ -91,8 +93,8 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
             </div>}
             {step === "person" && <div className="col" style={{ gap: 12 }}>
               <div className="grid two"><Field label="Name"><input autoFocus={own} value={who.name} maxLength={60} onChange={(e) => setWho({ ...who, name: e.target.value })} placeholder="What do people call you?" /></Field><Field label={rs.style === "rpg" ? "Ancestry" : "Where you come from"}><input value={who.ancestry} maxLength={80} onChange={(e) => setWho({ ...who, ancestry: e.target.value })} placeholder={rs.style === "rpg" ? "Human, elf, dwarf…" : "Your home, your people"} /></Field></div>
-              <Field label="What you look like" hint="The painter works from this: face, hair, clothes, anything you carry."><textarea rows={3} value={who.appearance} maxLength={1000} onChange={(e) => setWho({ ...who, appearance: e.target.value })} placeholder="Short grey hair, a crooked nose, a patched blue coat…" /></Field>
-              <Field label="What you did before" hint="One line is plenty. The storyteller will use it."><input value={who.background} maxLength={200} onChange={(e) => setWho({ ...who, background: e.target.value })} /></Field>
+              <Field label="What you look like" hint={pictures ? "The painter works from this: face, hair, clothes, anything you carry." : "Face, hair, clothes, anything you carry."}><textarea rows={3} value={who.appearance} maxLength={1000} onChange={(e) => setWho({ ...who, appearance: e.target.value })} placeholder="Short grey hair, a crooked nose, a patched blue coat…" /></Field>
+              <Field label="What you did before" hint="One line is plenty."><input value={who.background} maxLength={200} onChange={(e) => setWho({ ...who, background: e.target.value })} /></Field>
               <Field label="Your story" hint="Why you're here, or what you're hoping nobody asks about."><textarea rows={3} value={who.story} maxLength={2000} onChange={(e) => setWho({ ...who, story: e.target.value })} /></Field>
               {!open && <p className="small muted">{shortName(who.name)} has adventures behind them already, so their calling and skills stay as they are. They change at the next level.</p>}
             </div>}
@@ -107,8 +109,8 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
             <HeroCard rs={rs} ch={{ ...preview, sprite: ch.sprite, name: who.name || "Nameless" }} sheet={sheet} />
             {busy && <div className="easel"><span className="spinner" /></div>}
             <div className="col" style={{ gap: 8, marginTop: 12 }}>
-              <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Anything else for the painter?" aria-label="Anything else for the painter?" />
-              <button className="primary" disabled={busy} onClick={() => { flush(); send({ t: "pc.paint", charId: ch.id, note }); }}>🎨 {looks.length ? "Paint a new picture" : "Paint my picture"}</button>
+              {pictures && <><input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Anything else for the painter?" aria-label="Anything else for the painter?" />
+              <button className="primary" disabled={busy} onClick={() => { flush(); send({ t: "pc.paint", charId: ch.id, note }); }}>🎨 {looks.length ? "Paint a new picture" : "Paint my picture"}</button></>}
               {status && <div className={`small ${painting?.status === "failed" ? "bad" : "muted"}`} role="status">{status}</div>}
               {busy && late && lead && s.resources?.mode !== "forge" && !tr && <button className="small" onClick={() => send({ t: "jobs.run" })} title="The voices rest while the forge burns, and come back after">Paint it now</button>}
               {looks.length > 1 && <div className="looks" aria-label="Earlier pictures">{looks.map((l, i) => <button key={l.sprite} className={`look${l.sprite === ch.sprite ? " on" : ""}`} aria-pressed={l.sprite === ch.sprite} onClick={() => send({ t: "pc.look", charId: ch.id, sprite: l.sprite })} aria-label={`Picture ${i + 1}`}><img src={assetUrl(l.token ?? l.sprite)} alt="" /></button>)}</div>}

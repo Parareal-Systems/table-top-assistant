@@ -29,14 +29,19 @@ export class TestServer {
     }
     throw new Error(`the server didn't start:\n${this.out}`);
   }
-  async stop(): Promise<void> {
+  private async quit(): Promise<void> {
     const gone = new Promise((r) => this.proc.once("exit", r));
     this.proc.kill("SIGTERM");
     await gone;
+  }
+  /** Off and on again, with everything it had stored. */
+  async restart(env: Record<string, string> = {}): Promise<this> { await this.quit(); return this.start(env, false); }
+  async stop(): Promise<void> {
+    await this.quit();
     rmSync(this.dir, { recursive: true, force: true });
   }
-  async api<T>(path: string, body?: unknown): Promise<T> {
-    const r = await fetch(this.url + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  async api<T>(path: string, body?: unknown, method = "POST"): Promise<T> {
+    const r = await fetch(this.url + path, body === undefined ? {} : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json() as T & { error?: string };
     if (!r.ok) throw new Error(`${path}: ${j.error ?? r.status}`);
     return j;

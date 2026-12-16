@@ -4,7 +4,7 @@ import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../components/ui.tsx";
 import { ApiError, del, get, pickBinary, pickFile, post, saveBundle, upload } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
-import { session } from "../lib/session.ts";
+import { session, useGear } from "../lib/session.ts";
 import { go, timeAgo, toast, useLoad, useSignal } from "../lib/store.ts";
 import type { RoomListing } from "../lib/types.ts";
 
@@ -217,7 +217,7 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
   const [rulesetId, setRulesetId] = useState("");
   const [tagline, setTagline] = useState("");
   const [tone, setTone] = useState("");
-  const [art, setArt] = useState("");
+  const [art, setArt] = useState(""), { voices, pictures } = useGear();
   if (!campaigns.data || !rulesets.data) return <Modal title="A new world" onClose={onClose}><Loading what="your campaigns" /></Modal>;
   const from = campaigns.data.find((x) => x.key === (on ?? campaigns.data![0]?.key)), copy = !!from && whole === "all";
   const rules = rulesetId || (from ? "" : rulesets.data.find((r) => r.id === "srd5-lite")?.id ?? rulesets.data[0]?.id ?? "");
@@ -231,7 +231,7 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
     </>}>
       <div className="col">
         <Field label="Name"><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="The Lantern Coast" /></Field>
-        <Field label="Built on" hint={from ? brings(from, copy) : "Just the rules. You can paint or upload every picture yourself."}>
+        <Field label="Built on" hint={from ? brings(from, copy) : `Just the rules. You can ${pictures ? "paint or upload" : "upload"} every picture yourself.`}>
           <select value={from?.key ?? ""} onChange={(e) => setOn(e.target.value)}>
             {campaigns.data.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
             <option value="">No campaign</option>
@@ -245,12 +245,12 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
           </select>
         </Field>}
         <Field label="Tagline"><input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={copy ? from.tagline : "Fog, salt and old bells"} /></Field>
-        <Field label="Tone and setting" hint={`Goes into every NPC and lore entry the storyteller writes.${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
+        <Field label="Tone and setting" hint={`${voices ? "Goes into every NPC and lore entry the storyteller writes." : "What it feels like to be there."}${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
           <textarea value={tone} onChange={(e) => setTone(e.target.value)} placeholder="Folk-horror coastal fantasy. Small towns, old superstitions, the sea takes what it is owed." />
         </Field>
-        <Field label="Art direction" hint={`Goes into every texture and portrait the forge paints.${from ? " Left empty, new pictures match the ones it starts with." : ""}`}>
+        {pictures && <Field label="Art direction" hint={`Goes into every texture and portrait the forge paints.${from ? " Left empty, new pictures match the ones it starts with." : ""}`}>
           <input value={art} onChange={(e) => setArt(e.target.value)} placeholder="painterly, muted colours, overcast light" />
-        </Field>
+        </Field>}
       </div>
     </Modal>
   );

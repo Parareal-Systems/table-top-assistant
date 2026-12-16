@@ -5,7 +5,7 @@ import { generateNpc, type LoreEntry, type Npc, type Ruleset, type World } from 
 import type { Llm, WorldBrief } from "./adapters/llm.ts";
 import { npcPrompt } from "./adapters/llm.ts";
 import type { Parley } from "./adapters/parley.ts";
-import type { Store } from "./db.ts";
+import { newId, type Store } from "./db.ts";
 import { castVoice, choices, effectFor, isBreeze, type Part, type VoiceChoice } from "./voices.ts";
 
 export function worldBrief(store: Store, world: World): WorldBrief {
@@ -18,12 +18,51 @@ export function worldBrief(store: Store, world: World): WorldBrief {
 const LEFT = "parley.leftovers";
 /** The Parley character that reads the story. */
 const NARRATOR = "parley.narrator";
+/** Which Parley the numbers of characters, scenes and chats we keep belong to. */
+const HOME = "parley.home";
+interface Home { url: string; id: string }
+const tellerName = "Table Narrator";
+const sceneName = (world: World, npc: Npc) => `TTA · ${world.name} · ${npc.name}`.slice(0, 100);
 
 export class NpcService {
   private store: Store;
   private parley: Parley;
   private llm: Llm;
-  constructor(store: Store, parley: Parley, llm: Llm) { this.store = store; this.parley = parley; this.llm = llm; }
+  constructor(store: Store, parley: Parley, llm: Llm) {
+    this.store = store; this.parley = parley; this.llm = llm;
+    if (parley.cfg.enabled && !store.meta<Home>(HOME)) store.meta<Home>(HOME, { url: parley.cfg.url, id: newId("pa") });
+  }
+
+  private settling?: Promise<string>;
+  /** In another Parley the same numbers are somebody else, whom we would
+   *  overwrite. So after a move, only those that are plainly ours there are
+   *  kept, and the rest are made anew. Answers which Parley this is. */
+  home(): Promise<string> {
+    const was = this.store.meta<Home>(HOME);
+    if (was?.url === this.parley.cfg.url) return Promise.resolve(was.id);
+    return (this.settling ??= this.settle(was).finally(() => { this.settling = undefined; }));
+  }
+  private async settle(was: Home | undefined): Promise<string> {
+    const url = this.parley.cfg.url, there = await this.parley.everyone();
+    const ours = (id: number | undefined, name: string, world = "") => there.characters.some((c) => c.id === id && c.name === name.slice(0, 100) && !!c.tags?.includes("table-top") && (!world || c.tags.includes(world.slice(0, 40))));
+    let all = 0, kept = 0;
+    const count = (ok: boolean) => { all++; if (ok) kept++; return ok; };
+    for (const world of this.store.list<World>("world")) for (const n of this.store.list<Npc>("npc", world.id)) {
+      if (!n.parleyId && !n.parleyScenarioId) continue;
+      const me = count(ours(n.parleyId, n.name, world.name)), scene = there.scenarios.some((s) => s.id === n.parleyScenarioId && s.name === sceneName(world, n));
+      if (!me || !scene) this.store.put("npc", { ...n, ...(me ? {} : { parleyId: undefined }), ...(scene ? {} : { parleyScenarioId: undefined }) });
+    }
+    const teller = this.store.meta<number>(NARRATOR);
+    if (teller && !count(ours(teller, tellerName))) this.store.meta(NARRATOR, 0);
+    // the same Parley at another address: what waits to be deleted there, and its chats, are still ours
+    const same = all > 0 && kept === all;
+    if (!same) this.store.meta(LEFT, []);
+    const id = same && was ? was.id : newId("pa");
+    this.store.meta<Home>(HOME, { url, id });
+    return id;
+  }
+  /** Another Parley, or none. */
+  moved(): void { this.teller = undefined; }
 
   /** The voices an NPC can have, with a hint of who they suit. */
   async voices(): Promise<VoiceChoice[]> {
@@ -65,6 +104,7 @@ export class NpcService {
     return run;
   }
   private async push(given: Npc): Promise<Npc> {
+    await this.home();
     const world = this.store.get<World>("world", given.worldId), stored = this.store.get<Npc>("npc", given.id);
     if (!world || !stored) throw new Error(`${given.name} is gone`);
     const npc = { ...given, parleyId: stored.parleyId, parleyScenarioId: stored.parleyScenarioId };
@@ -81,7 +121,7 @@ export class NpcService {
       }))
       .filter((l) => l.keys.length);
     const scenario = {
-      name: `TTA · ${world.name} · ${npc.name}`.slice(0, 100),
+      name: sceneName(world, npc),
       setting: `${world.name}${world.tagline ? `: ${world.tagline}` : ""}. ${world.tone ? `Tone: ${world.tone}.` : ""}${npc.location ? ` {{char}} is at ${npc.location}.` : ""} A group of adventurers ({{user}}) has come to talk; each of their lines starts with the speaker's name.`.slice(0, 8000),
       lore,
     };
@@ -116,11 +156,12 @@ export class NpcService {
     catch (e) { this.teller = undefined; throw e; }
   }
   private async makeTeller(): Promise<number> {
+    await this.home();
     const names = await this.parley.voices(), want = this.parley.cfg.narratorVoice;
     const voice = isBreeze(want) && names.includes(want) ? want : castVoice({ name: "Narrator", role: "narrator", ancestry: "", casting: { sex: "man", age: 50 } }, names, []).voice;
     if (!voice) throw new Error("Parley's Breeze voices are switched off");
-    const id = await this.parley.upsertCharacter(this.store.meta<number>(NARRATOR) ?? undefined, {
-      name: "Table Narrator", description: "{{char}} reads the story out loud for Table Top Assistant.", first_mes: "Once more, then.",
+    const id = await this.parley.upsertCharacter(this.store.meta<number>(NARRATOR) || undefined, {
+      name: tellerName, description: "{{char}} reads the story out loud for Table Top Assistant.", first_mes: "Once more, then.",
       creator_notes: "Made by Table Top Assistant. The voice is its setting parley.narratorVoice.", tags: ["table-top"], voice: { voice, fx: null },
     });
     this.store.meta(NARRATOR, id);
@@ -138,6 +179,7 @@ export class NpcService {
 
   /** Parley may be asleep when somebody is deleted, so the list waits for it. */
   async sweep(): Promise<void> {
+    if (!this.store.meta<string[]>(LEFT)?.length || !(await this.home().catch(() => ""))) return;
     for (const what of this.store.meta<string[]>(LEFT) ?? []) {
       const [kind, id] = what.split("/") as ["characters" | "scenarios", string];
       if (!(await this.parley.forget(kind, Number(id)))) return;

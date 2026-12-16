@@ -7,6 +7,7 @@ import { checkExpr, checkQuest, type LoreEntry, type MapDoc, type Npc, type Ques
 import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { useGear } from "../../lib/session.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import type { MapSummary } from "../../lib/types.ts";
 import { slug } from "../World.tsx";
@@ -21,7 +22,7 @@ const NODE_W = 200, NODE_H = 74;
 
 export function QuestsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false), { voices } = useGear();
   useEffect(() => { if (!selected && quests.data?.length) go(`/w/${world.id}/quests/${quests.data[0].id}`); }, [selected, quests.data]);
   if (!quests.data) return <Loading what="quests" />;
   const q = quests.data.find((x) => x.id === selected);
@@ -30,7 +31,7 @@ export function QuestsTab({ world, selected, onWorld }: { world: World; selected
       <div className="col">
         <div className="row nowrap">
           <Busy className="primary grow" onClick={async () => { const nq = await post<QuestLine>(`/api/worlds/${world.id}/quests`, { title: "New quest line" }); await quests.reload(); go(`/w/${world.id}/quests/${nq.id}`); }}>New quest</Busy>
-          <button onClick={() => setDrafting(true)} title="Have the storyteller draft a branching quest">✨ Draft</button>
+          {voices && <button onClick={() => setDrafting(true)} title="Have the storyteller draft a branching quest">✨ Draft</button>}
         </div>
         <div className="panel list" style={{ padding: 6 }}>
           {quests.data.map((x) => (
