@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { MAP_KINDS, TERRAIN, clock, isOn, namesFrom, sayTrigger, freshStory, type MapDoc } from "@tta/engine";
 import { Field, Seg } from "../../components/ui.tsx";
 import { backend } from "../../lib/backend.ts";
+import { gear } from "../../lib/session.ts";
 import { toast } from "../../lib/store.ts";
 import type { Send, TableState } from "../../lib/table.ts";
 
@@ -14,6 +15,7 @@ export function DmPanel({ s, send }: { s: TableState; send: Send }) {
   useEffect(() => setScene(r.scene), [r.scene]);
   const playerLink = `${location.origin}/#/t/${r.id}`;
   const dmLink = `${playerLink}?dm=${r.dmKey ?? ""}`;
+  const { voices, pictures } = gear(s.resources);
   const queued = s.jobs.filter((j) => j.status === "queued").length;
   const copy = (t: string, what: string) => { void navigator.clipboard?.writeText(t).then(() => toast(`${what} copied`, "good"), () => prompt(`Copy the ${what.toLowerCase()}:`, t)); };
   return (
@@ -22,15 +24,15 @@ export function DmPanel({ s, send }: { s: TableState; send: Send }) {
         <h4 style={{ margin: 0 }}>Narrate</h4>
         <textarea rows={3} value={narr} onChange={(e) => setNarr(e.target.value)} placeholder="The torches gutter as a cold wind rises from the stairs below…" />
         <div className="row nowrap">
-          <Seg value={exact} onChange={setExact} options={[{ key: "exact", label: "Read it" }, { key: "embellish", label: "Embellish" }]} />
+          {voices && <Seg value={exact} onChange={setExact} options={[{ key: "exact", label: "Read it" }, { key: "embellish", label: "Embellish" }]} />}
           <span className="grow" />
-          <button className="primary small" disabled={!narr.trim()} onClick={() => { send({ t: "narrate", text: narr, exact: exact === "exact" }); setNarr(""); }}>Narrate</button>
+          <button className="primary small" disabled={!narr.trim()} onClick={() => { send({ t: "narrate", text: narr, exact: !voices || exact === "exact" }); setNarr(""); }}>Narrate</button>
         </div>
-        <div className="muted tiny">The narrator voice reads it to everyone. “Embellish” lets the storyteller turn notes into prose first.</div>
+        <div className="muted tiny">{voices ? "The narrator voice reads it to everyone. “Embellish” lets the storyteller turn notes into prose first." : "Everybody sees it, word for word."}</div>
       </div>
 
       <div className="card col" style={{ gap: 8 }}>
-        <Field label="The scene right now" hint="Every NPC you talk to knows this.">
+        <Field label="The scene right now" hint={voices ? "Every NPC you talk to knows this." : undefined}>
           <textarea rows={3} value={scene} onChange={(e) => setScene(e.target.value)} placeholder="Night. A storm off the coast. The party is soaked and the inn is full." />
         </Field>
         <div><button className="small" disabled={scene === r.scene} onClick={() => send({ t: "scene.set", text: scene })}>Set the scene</button></div>
@@ -63,14 +65,14 @@ export function DmPanel({ s, send }: { s: TableState; send: Send }) {
 
       <TriggerList s={s} send={send} />
 
-      <div className="card col" style={{ gap: 8 }}>
+      {pictures && <div className="card col" style={{ gap: 8 }}>
         <h4 style={{ margin: 0 }}>The forge</h4>
-        <div className="small muted">{queued ? `${queued} ${queued === 1 ? "thing waits" : "things wait"} in the forge queue.` : "Nothing waiting."} Lighting the forge pauses voices for everyone until it's done.</div>
+        <div className="small muted">{queued ? `${queued} ${queued === 1 ? "thing waits" : "things wait"} in the forge queue.` : "Nothing waiting."}{voices && " Lighting the forge pauses voices for everyone until it's done."}</div>
         <div className="row">
-          <button className="small" disabled={!queued || s.resources?.mode === "forge" || !!s.resources?.transition} onClick={() => { if (confirm("Light the forge now? Voices and the storyteller rest until the queue is done.")) send({ t: "jobs.run" }); }}>Light the forge</button>
+          <button className="small" disabled={!queued || s.resources?.mode === "forge" || !!s.resources?.transition} onClick={() => { if (!voices || confirm("Light the forge now? Voices and the storyteller rest until the queue is done.")) send({ t: "jobs.run" }); }}>Light the forge</button>
           {s.world && <a className="btn small" href={`#/w/${s.world.id}/forge`} target="_blank" rel="noreferrer">Open the workshop</a>}
         </div>
-      </div>
+      </div>}
 
       {!backend().here && <div className="card col" style={{ gap: 6 }}>
         <h4 style={{ margin: 0 }}>Inviting players</h4>

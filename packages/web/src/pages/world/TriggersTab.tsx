@@ -4,8 +4,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DO_STEPS, TERRAIN, WHEN_STEPS, blankStep, checkTriggers, sayTrigger, type StepSpec, type Trigger, type TriggerDo, type TriggerWhen, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { Busy, Field, Loading, Seg } from "../../components/ui.tsx";
-import { put } from "../../lib/api.ts";
+import { post, put } from "../../lib/api.ts";
+import { useGear } from "../../lib/session.ts";
 import { toast } from "../../lib/store.ts";
 import { Pick, StepInput, useStage, type Stage } from "./stage.tsx";
 
@@ -31,9 +33,9 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
   const saved = useMemo(() => world.triggers ?? [], [world]);
   const [list, setList] = useState<Trigger[]>(saved);
   const [sel, setSel] = useState<string | null>(saved[0]?.id ?? null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(false), [bringing, setBringing] = useState(false), [again, setAgain] = useState(0), { voices } = useGear();
   const [q, setQ] = useState("");
-  const st = useStage(world, list);
+  const st = useStage(world, list, again);
   useEffect(() => setList(saved), [saved]);
   // "new~map~location" comes from the map editor
   const at = useMemo(() => { const [k, map = "", area = ""] = (sub ?? "").split("~").map(decodeURIComponent); return k === "new" ? { map, area } : null; }, [sub]);
@@ -54,6 +56,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
     <div className="col" style={{ gap: 12 }}>
       <div className="row">
         <button className="primary" onClick={() => setAdding(true)}>New trigger</button>
+        <button disabled={dirty} title={dirty ? "Save the triggers first" : "From another world or a bundle"} onClick={() => setBringing(true)}>Bring in…</button>
         <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 220 }} />
         <span className="muted small grow">Triggers run by themselves at the table, with or without a DM. Each looks at how things stand, and goes off when its conditions turn true.</span>
         <Busy className="primary" disabled={!dirty} onClick={save}>Save</Busy>
@@ -83,17 +86,37 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
           onMove={(by) => { const i = list.indexOf(cur), n = [...list]; n.splice(i, 1); n.splice(Math.max(0, i + by), 0, cur); setList(n); }}
           onDelete={() => { setList(list.filter((x) => x.id !== cur.id)); setSel(list.find((x) => x.id !== cur.id)?.id ?? null); }} /> : <div className="card muted">Choose a trigger, or make a new one.</div>}
       </div>
+      {bringing && <BringIn world={world} kind="triggers" onClose={() => setBringing(false)} onDone={(b) => { onWorld(b.world); setAgain(again + 1); if (b.made.triggers) setSel(b.made.triggers[0]!); }} />}
       {adding && (
         <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setAdding(false); }}>
           <div className="modal wide" role="dialog" aria-modal="true" aria-label="A new trigger">
             <div className="modal-head"><h2 className="grow">A new trigger{blank.area ? ` for ${blank.area}` : ""}</h2><button className="ghost icon" aria-label="Close" onClick={() => setAdding(false)}>✕</button></div>
-            <div className="modal-body"><div className="grid" style={{ gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
+            <div className="modal-body col" style={{ gap: 14 }}>
+              {voices && <FromWords world={world} area={blank.area} onMade={(t) => { setList([...list, t]); setSel(t.id); setAdding(false); }} />}
+              <div className="grid" style={{ gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
               {RECIPES.map((r) => <button key={r.key} className="recipe" onClick={() => add(r.make(st, blank))}><b>{r.name}</b><span className="muted small">{r.about}</span></button>)}
               <button className="recipe" onClick={() => add({ when: blank.area ? [{ k: "area", map: blank.map, area: blank.area, who: "any" }] : [], do: [] })}><b>Empty</b><span className="muted small">Choose the conditions and actions yourself.</span></button>
             </div></div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** "When they open the box, the dead wake up": the storyteller finds the conditions and actions for it. */
+function FromWords({ world, area, onMade }: { world: World; area: string; onMade: (t: Trigger) => void }) {
+  const [say, setSay] = useState("");
+  return (
+    <div className="card flat col" style={{ gap: 8 }}>
+      <Field label="Say what should happen, and when" hint="The storyteller picks the conditions and actions from what's in this world. It knows the triggers, maps and people you've saved. You can change everything after.">
+        <textarea autoFocus rows={2} value={say} onChange={(e) => setSay(e.target.value)} placeholder={area ? `When somebody walks into ${area}, the lights go out and three skeletons attack` : "When they open the old chest, the dead wake up"} />
+      </Field>
+      <div><Busy className="primary" disabled={!say.trim()} onClick={async () => {
+        const r = await post<{ trigger: Trigger; problems: string[] }>(`/api/worlds/${world.id}/triggers/draft`, { request: say });
+        onMade(r.trigger);
+        toast(r.problems.length ? "It's a start, but some of it needs fixing. See what's marked ✕" : "Here it is. Look it over, then save", r.problems.length ? "info" : "good");
+      }}>✨ Make the trigger</Busy></div>
     </div>
   );
 }

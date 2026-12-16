@@ -1,11 +1,13 @@
 // Map workshop: generate maps from a seed, then paint terrain, place doors,
 // chests, lights and tokens, and set up fog before the session.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MAP_KINDS, findArea, placeUnits, rollLoot, type MapDoc, type MapObject, type MapObjectType, type Npc, type Room, type Ruleset, type Token, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
 import { MapCanvas, type Tool } from "../../map/MapCanvas.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../../components/ui.tsx";
 import { assetUrl, del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { useHistory, writing } from "../../lib/history.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import type { MapSummary } from "../../lib/types.ts";
 import { LootView } from "./RulesTab.tsx";
@@ -14,7 +16,7 @@ import { GridPick, Pick, Suggest, creatureOpts } from "./stage.tsx";
 
 export function MapsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const maps = useLoad(() => get<MapSummary[]>(`/api/worlds/${world.id}/maps`), [world.id]);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(false), [bringing, setBringing] = useState(false);
   useEffect(() => { if (!selected && maps.data?.length) go(`/w/${world.id}/maps/${maps.data[0].id}`); }, [selected, maps.data]);
   if (!maps.data) return <Loading what="maps" />;
   return (
@@ -35,9 +37,11 @@ export function MapsTab({ world, selected, onWorld }: { world: World; selected?:
           await maps.reload();
           go(`/w/${world.id}/maps/${m.id}`);
         }}>Import a map</Busy>
+        <button className="small" title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
       </div>
       {selected ? <MapEditor key={selected} world={world} onWorld={onWorld} id={selected} onListChanged={() => void maps.reload()} /> : <Empty>No maps yet.</Empty>}
       {creating && <NewMap world={world} onClose={() => setCreating(false)} onCreated={async (id) => { setCreating(false); await maps.reload(); go(`/w/${world.id}/maps/${id}`); }} />}
+      {bringing && <BringIn world={world} kind="maps" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await maps.reload(); if (b.made.maps) go(`/w/${world.id}/maps/${b.made.maps[0]}`); }} />}
     </div>
   );
 }
@@ -78,6 +82,9 @@ function NewMap({ world, onClose, onCreated }: { world: World; onClose: () => vo
   );
 }
 
+/** For telling whether anything changed; the server's time stamp doesn't count. */
+const plain = (m: MapDoc) => JSON.stringify({ ...m, updated: 0 });
+
 type Placing = MapObjectType | "token" | "creature" | "person";
 const PLACEABLE: { key: Placing; label: string }[] = [
   { key: "creature", label: "Creature" }, { key: "person", label: "Person" }, { key: "token", label: "Plain token" }, { key: "chest", label: "Chest" }, { key: "door", label: "Door" }, { key: "stairs", label: "Stairs" },
@@ -88,33 +95,62 @@ function MapEditor({ world, id, onListChanged, onWorld }: { world: World; id: st
   const loaded = useLoad(() => get<MapDoc>(`/api/maps/${id}`), [id]);
   const rs = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
-  const [m, setM] = useState<MapDoc | null>(null);
+  const edits = useHistory<MapDoc>(), m = edits.now, setM = edits.set;
   const [tool, setTool] = useState<Tool>("select");
   const [brush, setBrush] = useState({ code: 1, size: 1 });
   const [placing, setPlacing] = useState<Placing>("creature");
   const [unit, setUnit] = useState<{ creature: string; npc: string; group: string; side: "foe" | "friend"; watch: number; hidden: boolean }>({ creature: "", npc: "", group: "", side: "foe", watch: 5, hidden: false });
   const [area, setArea] = useState<number | null>(null);
-  /** Locations renamed since the last save: the triggers that name them follow. */
-  const [renamed, setRenamed] = useState<Record<string, string>>({});
+  /** Which location is which, through renaming, undo and redo, and what each was
+   *  called when the map was last saved: the triggers that name them follow. */
+  const places = useRef({ ids: new WeakMap<Room, number>(), saved: new Map<number, string>(), n: 0 }).current;
   const [sel, setSel] = useState<string | null>(null);
   const [regen, setRegen] = useState(false);
-  useEffect(() => { if (loaded.data) setM(structuredClone(loaded.data)); }, [loaded.data]);
+  /** A fresh copy of the map as the server has it. Locations of a known name stay the same ones. */
+  const copyOf = (doc: MapDoc): MapDoc => {
+    const copy = structuredClone(doc), known = new Map([...places.saved].map(([id, name]) => [name, id]));
+    for (const r of copy.rooms) places.ids.set(r, (r.drawn && known.get(r.name ?? "")) || ++places.n);
+    return copy;
+  };
+  const remember = (doc: MapDoc) => { places.saved = new Map(doc.rooms.flatMap((r) => { const id = places.ids.get(r); return r.drawn && id !== undefined ? [[id, r.name ?? ""] as const] : []; })); };
+  const last = useMemo(() => loaded.data && plain(loaded.data), [loaded.data]), dirty = !!m && plain(m) !== last;
+  useEffect(() => {
+    if (!loaded.data || !dirty && m) return; // what was just saved is already here
+    const doc = copyOf(loaded.data);
+    remember(doc);
+    edits.load(doc);
+  }, [loaded.data]);
+  const undone = (next: MapDoc | null) => {
+    if (!next) return;
+    const id = area === null ? undefined : places.ids.get(m!.rooms[area]!), i = next.rooms.findIndex((r) => id !== undefined && places.ids.get(r) === id);
+    setArea(i < 0 ? null : i);
+  };
+  const undo = () => undone(edits.undo()), redo = () => undone(edits.redo());
+  const keys = useRef((_e: KeyboardEvent) => {});
+  keys.current = (e) => {
+    const k = e.key.toLowerCase(), z = k === "z", y = k === "y" && !e.shiftKey;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !(z || y) || writing(e.target) || document.querySelector(".overlay")) return;
+    e.preventDefault();
+    if (y || e.shiftKey) redo(); else undo();
+  };
+  useEffect(() => { const on = (e: KeyboardEvent) => keys.current(e); window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on); }, []);
   const portraits = useMemo(() => Object.fromEntries((npcs.data ?? []).filter((n) => n.portrait).map((n) => [n.id, assetUrl(n.portrait)])), [npcs.data]);
   if (!m || !loaded.data) return <Loading what="map" />;
-  const dirty = JSON.stringify(m) !== JSON.stringify(loaded.data);
   const selObj = m.objects.find((o) => o.id === sel);
   const selTok = m.tokens.find((t) => t.id === sel);
   const usable = m.terrain.filter((t) => t.code !== 0);
   const groups = [...new Set(m.tokens.map((t) => t.group).filter((x): x is string => !!x))];
   const drawn = m.rooms.map((r, i) => ({ r, i })).filter((x) => x.r.drawn);
-  const setRoom = (i: number, r: Room) => setM({ ...m, rooms: m.rooms.map((x, k) => (k === i ? r : x)) });
+  const setRoom = (i: number, r: Room) => { const id = places.ids.get(m.rooms[i]!); if (id !== undefined) places.ids.set(r, id); setM({ ...m, rooms: m.rooms.map((x, k) => (k === i ? r : x)) }); };
   const pickArea = (i: number | null) => { setArea(i); if (i !== null) setSel(null); };
   const save = async () => {
     const saved = await put<MapDoc>(`/api/maps/${m.id}`, m);
-    const now = (name: string) => renamed[name.toLowerCase()] ?? name, swap = <T,>(x: T): T => { const s = x as { area?: string; map?: string }; return s.area && s.map === m.id && now(s.area) !== s.area ? { ...x, area: now(s.area) } : x; };
+    const renamed = new Map(m.rooms.flatMap((r) => { const was = places.saved.get(places.ids.get(r) ?? -1); return was && r.name && was !== r.name ? [[was.toLowerCase(), r.name] as const] : []; }));
+    const now = (name: string) => renamed.get(name.trim().toLowerCase()) ?? name, swap = <T,>(x: T): T => { const s = x as { area?: string; map?: string }; return s.area && s.map === m.id && now(s.area) !== s.area ? { ...x, area: now(s.area) } : x; };
     const next = (world.triggers ?? []).map((t) => ({ ...t, when: t.when.map(swap), do: t.do.map(swap) }));
     if (JSON.stringify(next) !== JSON.stringify(world.triggers ?? [])) onWorld(await put<World>(`/api/worlds/${world.id}/triggers`, { triggers: next }));
-    setRenamed({}); loaded.setData(saved); onListChanged(); toast("Map saved", "good"); };
+    remember(m);
+    loaded.setData(saved); onListChanged(); toast("Map saved", "good"); };
 
   const place = (x: number, y: number) => {
     // creatures and people are often placed several at a time, so the tool stays in hand
@@ -155,7 +191,11 @@ function MapEditor({ world, id, onListChanged, onWorld }: { world: World; id: st
         <div style={{ width: 150 }} title="The grid of this map"><GridPick value={m.grid} onChange={(grid) => setM({ ...m, grid })} /></div>
         <span className="grow" />
         <Busy className="primary" disabled={!dirty} onClick={save}>Save</Busy>
-        {dirty && <button onClick={() => setM(structuredClone(loaded.data!))}>Undo all</button>}
+        <div className="row nowrap" style={{ gap: 4 }}>
+          <button className="icon" disabled={!edits.canUndo} onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+          <button className="icon" disabled={!edits.canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+        </div>
+        {dirty && <button title="Back to the map as it was last saved" onClick={() => { setM(copyOf(loaded.data!), true); setArea(null); }}>Undo all</button>}
         <button onClick={() => setRegen(true)}>Regenerate</button>
         <button onClick={() => downloadJson(`${slug(m.name)}.map.json`, m)}>Export</button>
         <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${m.name}?`)) return; await del(`/api/maps/${m.id}`); onListChanged(); go(`/w/${world.id}/maps`); }}>Delete</Busy>
@@ -204,27 +244,25 @@ function MapEditor({ world, id, onListChanged, onWorld }: { world: World; id: st
             canMove={() => true} areas={{ selected: area }}
             onArea={(r) => {
               let n = drawn.length + 1; while (findArea(m, `Location ${n}`)) n++;
-              setM({ ...m, rooms: [...m.rooms, { ...r, name: `Location ${n}`, drawn: true }] }); pickArea(m.rooms.length); setTool("select");
+              const room: Room = { ...r, name: `Location ${n}`, drawn: true };
+              places.ids.set(room, ++places.n);
+              setM({ ...m, rooms: [...m.rooms, room] }); pickArea(m.rooms.length); setTool("select");
             }}
             onSelect={(s, c) => {
               setSel(s ? (s.kind === "token" ? s.token.id : s.object.id) : null);
               setArea(s ? null : drawn.filter((x) => c.x >= x.r.x && c.y >= x.r.y && c.x < x.r.x + x.r.w && c.y < x.r.y + x.r.h).sort((a, b) => a.r.w * a.r.h - b.r.w * b.r.h)[0]?.i ?? null);
             }}
             onActivate={(o) => { if (o.type === "door") setM({ ...m, objects: m.objects.map((x) => (x.id === o.id ? { ...x, props: { ...x.props, open: !x.props.open } } : x)) }); }}
-            onMoveToken={(tid, x, y) => setM({ ...m, tokens: m.tokens.map((t) => (t.id === tid ? { ...t, x, y, ...(t.monster ? { home: { x, y } } : {}) } : t)) })}
-            onPaint={(changes) => { const cells = [...m.cells]; for (const [i, c] of changes) cells[i] = c; setM({ ...m, cells }); }}
-            onFog={(cells, reveal) => { const revealed = [...m.fog.revealed]; for (const i of cells) revealed[i] = reveal ? 1 : 0; setM({ ...m, fog: { ...m.fog, revealed } }); }}
+            onMoveToken={(tid, x, y) => setM({ ...m, tokens: m.tokens.map((t) => (t.id === tid ? { ...t, x, y, ...(t.monster ? { home: { x, y } } : {}) } : t)) }, true)}
+            onPaint={(changes) => { const cells = [...m.cells]; for (const [i, c] of changes) cells[i] = c; setM({ ...m, cells }, true); }}
+            onFog={(cells, reveal) => { const revealed = [...m.fog.revealed]; for (const i of cells) revealed[i] = reveal ? 1 : 0; setM({ ...m, fog: { ...m.fog, revealed } }, true); }}
             onPlace={place}
           />
         </div>
         <div className="col">
           {selObj && <ObjectInspector o={selObj} rs={rs.data} onChange={(o) => setM({ ...m, objects: m.objects.map((x) => (x.id === o.id ? o : x)) })} onDelete={() => { setM({ ...m, objects: m.objects.filter((x) => x.id !== selObj.id) }); setSel(null); }} />}
           {selTok && <TokenInspector t={selTok} npcs={npcs.data ?? []} groups={groups} rs={rs.data} onChange={(t) => setM({ ...m, tokens: m.tokens.map((x) => (x.id === t.id ? t : x)) })} onDelete={() => { setM({ ...m, tokens: m.tokens.filter((x) => x.id !== selTok.id) }); setSel(null); }} />}
-          {area !== null && m.rooms[area] && <AreaInspector key={area} r={m.rooms[area]} world={world} map={m} taken={(n) => m.rooms.some((x, k) => k !== area && x.name?.trim().toLowerCase() === n.trim().toLowerCase())} onChange={(r) => {
-            const was = m.rooms[area]!.name ?? "", first = Object.entries(renamed).find(([, v]) => v === was)?.[0] ?? was.toLowerCase();
-            if (r.name !== was) setRenamed({ ...renamed, [first]: r.name ?? "" });
-            setRoom(area, r);
-          }} onDelete={() => { setM({ ...m, rooms: m.rooms.filter((_, k) => k !== area) }); setArea(null); }} dirty={dirty} />}
+          {area !== null && m.rooms[area] && <AreaInspector key={area} r={m.rooms[area]} world={world} map={m} taken={(n) => m.rooms.some((x, k) => k !== area && x.name?.trim().toLowerCase() === n.trim().toLowerCase())} onChange={(r) => setRoom(area, r)} onDelete={() => { setM({ ...m, rooms: m.rooms.filter((_, k) => k !== area) }); setArea(null); }} dirty={dirty} />}
           {!selObj && !selTok && area === null && (
             <div className="card col small">
               <b>Editing tips</b>
@@ -257,7 +295,7 @@ function Regenerate({ m, world, onClose, onDone }: { m: MapDoc; world: World; on
       <button onClick={onClose}>Cancel</button>
       <Busy className="primary" onClick={async () => onDone(await post<MapDoc>(`/api/worlds/${world.id}/maps/generate`, { kind: m.kind, name: m.name, seed: seed || undefined, width: m.width, height: m.height, replaceId: m.id }))}>Regenerate</Busy>
     </>}>
-      <p className="muted">Draws a new {m.kind} in place of this one, keeping its name, size and tokens. Hand-painted changes, doors and chests are replaced.</p>
+      <p className="muted">Draws a new {m.kind} in place of this one, keeping its name, size and tokens. Hand-painted changes, doors and chests are replaced. Undo brings this one back.</p>
       <Field label="Seed" hint={`Current: ${m.seed}`}><input className="mono" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="random" /></Field>
     </Modal>
   );

@@ -1,7 +1,7 @@
 // Turns a campaign into a world of its own: rules, maps, lore, people, heroes,
 // the quest, and the pictures. Playing it again makes a fresh copy.
 
-import { addItem, createCharacter, renameRefs, type LoreEntry, type MapDoc, type Npc, type QuestLine, type QuestNode, type Ruleset, type World } from "@tta/engine";
+import { addItem, createCharacter, renameRefs, type Character, type LoreEntry, type MapDoc, type Npc, type QuestLine, type QuestNode, type Ruleset, type World } from "@tta/engine";
 import type { Assets } from "../assets.ts";
 import { newId, type Store } from "../db.ts";
 import { buildMap, fullTriggers } from "./check.ts";
@@ -56,45 +56,58 @@ export function copyCampaign(store: Store, assets: Assets, c: Campaign, about: P
 }
 
 export function installCampaign(store: Store, assets: Assets, c: Campaign): { world: World; startMap: string } {
-  const s = c.data, rs = campaignRules(store, c), worldId = newId("wd");
-  const textures: Record<string, string> = {};
-  for (const t of Object.keys(c.art.textures)) { const id = addPicture(assets, c, worldId, `textures/${t}`); if (id) textures[t] = id; }
-  const pics = new Map<string, { sprite?: string; token?: string }>();
-  for (const f of c.art.figures) pics.set(f.key, { sprite: addPicture(assets, c, worldId, `sprites/${f.key}`), token: addPicture(assets, c, worldId, `tokens/${f.key}`) });
+  const n = store.list<World>("world").filter((w) => w.campaign?.key === c.key).length, id = newId("wd");
+  const d = layOut(c, campaignRules(store, c), id, (name) => addPicture(assets, c, id, name));
+  if (n) d.world.name = `${c.data.title} (${n + 1})`;
+  store.put("world", d.world);
+  for (const x of d.maps) store.put("map", x);
+  for (const x of d.lore) store.put("lore", x);
+  for (const x of d.npcs) store.put("npc", x);
+  for (const x of d.heroes) store.put("character", x);
+  store.put("quest", d.quest);
+  return { world: d.world, startMap: d.startMap };
+}
 
-  const n = store.list<World>("world").filter((w) => w.campaign?.key === c.key).length;
+/** A campaign as the documents of a world, without storing them. `pic` turns
+ *  the name of a picture in the bundle into what the documents should say, and `id` gives them
+ *  their ids. */
+export function layOut(c: Campaign, rs: Ruleset, worldId: string, pic: (name: string) => string | undefined, id: (kind: string, key: string) => string = (kind) => newId(kind)): { world: World; maps: MapDoc[]; lore: LoreEntry[]; npcs: Npc[]; heroes: Character[]; quest: QuestLine; startMap: string } {
+  const s = c.data, textures: Record<string, string> = {};
+  for (const t of Object.keys(c.art.textures)) { const p = pic(`textures/${t}`); if (p) textures[t] = p; }
+  const pics = new Map<string, { sprite?: string; token?: string }>();
+  for (const f of c.art.figures) pics.set(f.key, { sprite: pic(`sprites/${f.key}`), token: pic(`tokens/${f.key}`) });
+
   const world: World = {
-    id: worldId, name: n ? `${s.title} (${n + 1})` : s.title, tagline: s.tagline, rulesetId: rs.id, artDirection: c.art.artDirection, tone: s.tone, seed: s.seed,
+    id: worldId, name: s.title, tagline: s.tagline, rulesetId: rs.id, artDirection: c.art.artDirection, tone: s.tone, seed: s.seed,
     textures, flags: [], tales: s.tales, campaign: { key: c.key, version: c.version, title: s.title },
-    art: { cover: addPicture(assets, c, worldId, "cover"), monsters: Object.fromEntries((rs.bestiary ?? []).map((b) => [b.key, pics.get(b.art ?? b.key) ?? {}])) },
+    art: { cover: pic("cover"), monsters: Object.fromEntries((rs.bestiary ?? []).map((b) => [b.key, pics.get(b.art ?? b.key) ?? {}])) },
     created: Date.now(), updated: 0,
   };
 
-  const mapId = new Map(s.maps.map((m) => [m.key, newId("mp")])), npcId = new Map(s.npcs.map((x) => [x.key, newId("np")])), loreId = new Map(s.lore.map((l) => [l.key, newId("lo")]));
+  const mapId = new Map(s.maps.map((m) => [m.key, id("mp", m.key)])), npcId = new Map(s.npcs.map((x) => [x.key, id("np", x.key)])), loreId = new Map(s.lore.map((l) => [l.key, id("lo", l.key)]));
   const ref = (m: Map<string, string>) => (k: string) => m.get(k) ?? k;
   world.triggers = renameRefs(fullTriggers(s), { map: ref(mapId), npc: ref(npcId), lore: ref(loreId) });
-  store.put("world", world);
-  for (const m of s.maps) {
+  const maps = s.maps.map((m): MapDoc => {
     const map = buildMap(m, worldId, rs);
     map.id = mapId.get(m.key)!;
     for (const t of map.tokens) { if (t.monster) t.image = world.art?.monsters[t.monster]?.token; if (t.npcId) { const k = t.npcId; t.npcId = npcId.get(k); t.image = pics.get(k)?.token; t.name = s.npcs.find((n) => n.key === k)?.name ?? t.name; } }
-    store.put<MapDoc>("map", map);
-  }
-  for (const l of s.lore) store.put<LoreEntry>("lore", { id: loreId.get(l.key)!, worldId, title: l.title, category: l.category ?? "custom", keys: l.keys ?? [], tags: [l.category ?? "custom"], body: l.body, visibility: l.secret ? "dm" : "public", knownBy: (l.knownBy ?? []).map((k) => npcId.get(k)!), updated: 0 });
-  for (const x of s.npcs) {
+    return map;
+  });
+  const lore = s.lore.map((l): LoreEntry => ({ id: loreId.get(l.key)!, worldId, title: l.title, category: l.category ?? "custom", keys: l.keys ?? [], tags: [l.category ?? "custom"], body: l.body, visibility: l.secret ? "dm" : "public", knownBy: (l.knownBy ?? []).map((k) => npcId.get(k)!), updated: 0 }));
+  const npcs = s.npcs.map((x): Npc => {
     const { key, knows, known, topics, shop, recruit, ...card } = x;
     const p = pics.get(key) ?? {};
-    store.put<Npc>("npc", { ...card, id: npcId.get(key)!, worldId, knows: (knows ?? []).map((k) => loreId.get(k)!), stats: {}, tags: ["campaign"], known: !!known, topics, shop, recruit, sprite: p.sprite, portrait: p.sprite, token: p.token, updated: 0 });
-  }
-  for (const { key, color, items, coins, document, ...h } of s.heroes) {
+    return { ...card, id: npcId.get(key)!, worldId, knows: (knows ?? []).map((k) => loreId.get(k)!), stats: {}, tags: ["campaign"], known: !!known, topics, shop, recruit, sprite: p.sprite, portrait: p.sprite, token: p.token, updated: 0 };
+  });
+  const heroes = s.heroes.map(({ key, color, items, coins, document, ...h }): Character => {
     const p = pics.get(key) ?? {};
     const ch = document
       ? { ...structuredClone(document), id: newId("ch"), worldId, rulesetId: rs.id, kind: "pc" as const, npcId: undefined, playedBy: undefined, effects: undefined, created: Date.now() }
       : createCharacter(rs, { ...h, worldId, kind: "pc" }, newId("ch"));
     for (const it of items ?? []) addItem(rs, ch, typeof it === "string" ? it : it.item, typeof it === "string" ? 1 : it.qty ?? 1);
     for (const [k, v] of Object.entries(coins ?? {})) ch.coins[k] = (ch.coins[k] ?? 0) + v;
-    store.put("character", { ...ch, sprite: p.sprite, token: p.token, color, inParty: false });
-  }
+    return { ...ch, sprite: p.sprite, token: p.token, color, inParty: false };
+  });
 
   const depth = layers(s), row = new Map<number, number>();
   const node = (x: CampaignScene): QuestNode => {
@@ -105,13 +118,13 @@ export function installCampaign(store: Store, assets: Assets, c: Campaign): { wo
       onEnter: { ...x.enter, revealLore: (x.enter?.revealLore ?? []).map((k) => loreId.get(k)!) }, checks: x.checks, encounter: x.encounter, x: x.x ?? 80 + d * 270, y: x.y ?? 80 + y * 190,
     };
   };
-  store.put<QuestLine>("quest", {
+  const quest: QuestLine = {
     id: newId("qs"), worldId, title: s.quest.title, summary: s.quest.summary, nodes: s.quest.nodes.map(node),
     edges: s.quest.edges.map(([from, to, label, condition]) => ({ id: newId("qe"), from, to, label, condition: condition ?? "" })),
     state: { current: [], visited: [], status: "draft" }, updated: 0,
-  });
+  };
   const start = s.quest.nodes.find((x) => x.type === "start")!;
-  return { world, startMap: mapId.get(start.map ?? s.maps[0]?.key ?? "")! };
+  return { world, maps, lore, npcs, heroes, quest, startMap: mapId.get(start.map ?? s.maps[0]?.key ?? "")! };
 }
 
 /** How many steps each scene is from the start, for laying out the graph. */

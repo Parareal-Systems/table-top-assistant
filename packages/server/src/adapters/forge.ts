@@ -74,6 +74,8 @@ export function run(cmd: string, args: string[], cwd: string, onLine?: (line: st
   });
 }
 
+export const engineAt = (repo: string): boolean => existsSync(join(repo, "scripts/run_workflow.py"));
+
 export class Forge {
   cfg: ForgeCfg;
   private tmp: string;
@@ -91,7 +93,7 @@ export class Forge {
   problem(): string | null {
     if (this.mock) return null;
     if (this.byUrl) return this.cfg.comfyUrl ? null : "no ComfyUI is connected";
-    if (!existsSync(join(this.cfg.repo, "scripts/run_workflow.py"))) return `the game asset engine is not at ${this.cfg.repo}`;
+    if (!engineAt(this.cfg.repo)) return `the game asset engine is not at ${this.cfg.repo}`;
     return null;
   }
 

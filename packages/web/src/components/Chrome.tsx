@@ -3,11 +3,10 @@
 import { useState, type ReactNode } from "react";
 import { hostKey, post } from "../lib/api.ts";
 import { audio } from "../lib/audio.ts";
-import { backend } from "../lib/backend.ts";
-import { refreshResources, refreshSession, resources, session } from "../lib/session.ts";
+import { gear, refreshResources, refreshSession, resources, session } from "../lib/session.ts";
 import { toast, toastError, useSignal } from "../lib/store.ts";
 import type { ResourceState } from "../lib/types.ts";
-import { PainterChip } from "./Painter.tsx";
+import { ConnectChip } from "./Connections.tsx";
 import { Busy, Dot, Modal } from "./ui.tsx";
 
 export function TopBar({ children, right }: { children?: ReactNode; right?: ReactNode }) {
@@ -21,18 +20,15 @@ export function TopBar({ children, right }: { children?: ReactNode; right?: Reac
   );
 }
 
-export function ModeChip({ state, canSwitch, onSwitch, painting }: { state: ResourceState | null; canSwitch: boolean; onSwitch?: (mode: "table" | "forge") => Promise<void> | void; /** Where nobody plays, it's only about the painter. */ painting?: boolean }) {
+/** Whose turn it is on the GPU. With only voices or only pictures there are no turns to take. */
+export function ModeChip({ state, canSwitch, onSwitch }: { state: ResourceState | null; canSwitch: boolean; onSwitch?: (mode: "table" | "forge") => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
-  if (!state) return null;
+  const { voices, pictures } = gear(state);
+  if (!state || !voices || !pictures) return null;
   const p = state.services.parley;
   const f = state.services.forge;
   const forge = state.mode === "forge";
   const label = state.transition ? (state.transition.target === "forge" ? "Lighting the forge…" : "Setting the table…") : forge ? "Forge mode" : "Table mode";
-  if (painting) return (
-    <span className="badge" title={f?.problem ?? "Paints pictures for the jobs on a world's Forge tab"}>
-      {state.transition ? <span className="spinner" /> : <Dot tone={forge ? "warn" : f?.up ? "good" : "bad"} />} {forge || state.transition ? "Painting" : f?.up ? "ComfyUI is ready" : "ComfyUI isn't answering"}
-    </span>
-  );
   return (
     <>
       <button className="small" onClick={() => setOpen(true)} title="What the GPU is doing">
@@ -61,16 +57,18 @@ export function ModeChip({ state, canSwitch, onSwitch, painting }: { state: Reso
   );
 }
 
-/** Mode chip wired to the REST API, for workshop pages. */
+/** Both chips wired to the REST API, for workshop pages. */
 export function WorkshopMode() {
   const s = useSignal(session);
   const r = useSignal(resources);
-  if (backend().here) return <PainterChip />;
-  if (!s.host || s.quiet) return null;
-  return <ModeChip state={r} canSwitch painting={s.only === "create"} onSwitch={async (mode) => {
-    try { resources.set(await post<ResourceState>("/api/resources/mode", { mode })); } catch (e) { toastError(e); }
-    setTimeout(() => void refreshResources(), 800);
-  }} />;
+  if (!s.host) return null;
+  return <>
+    <ModeChip state={r} canSwitch onSwitch={async (mode) => {
+      try { resources.set(await post<ResourceState>("/api/resources/mode", { mode })); } catch (e) { toastError(e); }
+      setTimeout(() => void refreshResources(), 800);
+    }} />
+    <ConnectChip state={r} />
+  </>;
 }
 
 export function SoundToggle() {

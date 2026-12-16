@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { TERRAIN, type Ruleset, type World } from "@tta/engine";
 import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
+import { Prose, WritingFor } from "../components/Prose.tsx";
 import { Busy, ErrorBox, Field, Loading, Modal, Seg, Tabs } from "../components/ui.tsx";
 import { assetUrl, del, downloadJson, get, pickFile, post, put } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
-import { session } from "../lib/session.ts";
+import { session, useGear } from "../lib/session.ts";
 import { go, toast, useLoad, useSignal } from "../lib/store.ts";
 import type { Job, RoomListing } from "../lib/types.ts";
 import { modeName, openAsDm } from "./Home.tsx";
@@ -36,7 +37,7 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
   const s = useSignal(session);
   const world = useLoad(() => get<World>(`/api/worlds/${id}`), [id, s.host]);
   const [playing, setPlaying] = useState(false);
-  const w = world.data;
+  const w = world.data, { pictures } = useGear();
   return (
     <div className="app">
       <TopBar right={<><WorkshopMode />{w && <button className="primary small" onClick={() => setPlaying(true)}>▶ Play</button>}</>}>
@@ -48,19 +49,19 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
           {world.error && <ErrorBox error={world.error} retry={world.reload} />}
           {!w && !world.error && <Loading what="world" />}
           {w && (
-            <>
-              <Tabs tabs={TABS.map((t) => ({ key: t.key, label: t.label }))} value={(TABS.some((t) => t.key === tab) ? tab : "overview") as TabKey} onChange={(k) => go(`/w/${id}/${k}`)} />
+            <WritingFor value={w.id}>
+              <Tabs tabs={TABS.map((t) => ({ key: t.key, label: t.key === "forge" && !pictures ? "Pictures" : t.label }))} value={(TABS.some((t) => t.key === tab) ? tab : "overview") as TabKey} onChange={(k) => go(`/w/${id}/${k}`)} />
               {tab === "overview" && <Overview world={w} onSaved={(nw) => world.setData(nw)} />}
               {tab === "rules" && <RulesTab world={w} onWorld={(nw) => world.setData(nw)} />}
-              {tab === "lore" && <LoreTab world={w} selected={sub} />}
-              {tab === "npcs" && <NpcsTab world={w} selected={sub} />}
+              {tab === "lore" && <LoreTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
+              {tab === "npcs" && <NpcsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "heroes" && <HeroesTab world={w} />}
               {tab === "maps" && <MapsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
-              {tab === "quests" && <QuestsTab world={w} selected={sub} />}
+              {tab === "quests" && <QuestsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "triggers" && <TriggersTab world={w} sub={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "campaign" && <CampaignTab world={w} />}
               {tab === "forge" && <ForgeTab world={w} />}
-            </>
+            </WritingFor>
           )}
         </div>
       </main>
@@ -113,7 +114,7 @@ function PlayDialog({ world, onClose }: { world: World; onClose: () => void }) {
 function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => void }) {
   const [w, setW] = useState(world);
   const rulesets = useLoad(() => get<Pick<Ruleset, "id" | "name">[]>("/api/rulesets"), []);
-  const dirty = JSON.stringify(w) !== JSON.stringify(world);
+  const dirty = JSON.stringify(w) !== JSON.stringify(world), { voices, pictures } = useGear();
   const set = <K extends keyof World>(k: K, v: World[K]) => setW({ ...w, [k]: v });
   return (
     <div className="grid two" style={{ alignItems: "start" }}>
@@ -126,8 +127,8 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
             {rulesets.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </Field>
-        <Field label="Tone and setting" hint="The storyteller reads this before writing NPCs, lore, quests and narration."><textarea value={w.tone} onChange={(e) => set("tone", e.target.value)} rows={4} /></Field>
-        <Field label="Art direction" hint="Added to every texture and portrait prompt in the forge."><input value={w.artDirection} onChange={(e) => set("artDirection", e.target.value)} /></Field>
+        <Prose kind="tone" label="Tone and setting" hint={voices ? "The storyteller reads this before writing NPCs, lore, quests and narration." : "What it feels like to be there."} value={w.tone} onChange={(v) => set("tone", v)} rows={4} about={() => `World: ${w.name}. ${w.tagline}`} />
+        {pictures && <Field label="Art direction" hint="Added to every texture and portrait prompt in the forge."><input value={w.artDirection} onChange={(e) => set("artDirection", e.target.value)} /></Field>}
         <Field label="World seed" hint="Maps, chests and NPC tables roll from this, so the same seed gives the same world."><input className="mono" value={w.seed} onChange={(e) => set("seed", e.target.value)} /></Field>
         <div className="row">
           <Busy className="primary" disabled={!dirty} onClick={async () => { const nw = await put<World>(`/api/worlds/${w.id}`, w); onSaved(nw); setW(nw); toast("Saved", "good"); }}>Save</Busy>
@@ -150,7 +151,7 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
 }
 
 function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
-  const jobs = useLoad(() => get<Job[]>("/api/jobs"), []);
+  const jobs = useLoad(() => get<Job[]>("/api/jobs"), []), { pictures } = useGear();
   const queued = (key: string) => jobs.data?.some((j) => j.worldId === world.id && j.input.terrainKey === key && (j.status === "queued" || j.status === "running"));
   const [open, setOpen] = useState(false);
   const list = TERRAIN.filter((t) => t.code !== 0);
@@ -159,17 +160,17 @@ function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => voi
     <div className="card">
       <div className="row" style={{ marginBottom: 8 }}>
         <h3 className="grow" style={{ margin: 0 }}>Terrain textures</h3>
-        <Busy className="small" onClick={async () => { const j = await post<Job[]>(`/api/worlds/${world.id}/textures`, { all: true }); toast(j.length ? `${j.length} textures queued for the forge` : "Every terrain on your maps already has a texture", "good"); await jobs.reload(); }}>Forge all missing</Busy>
+        {pictures && <Busy className="small" onClick={async () => { const j = await post<Job[]>(`/api/worlds/${world.id}/textures`, { all: true }); toast(j.length ? `${j.length} textures queued for the forge` : "Every terrain on your maps already has a texture", "good"); await jobs.reload(); }}>Forge all missing</Busy>}
       </div>
-      <p className="muted small">Maps use the colour patterns until the forge paints a seamless texture for a terrain. Textures follow the art direction.</p>
+      <p className="muted small">{pictures ? "Maps use the colour patterns until the forge paints a seamless texture for a terrain. Textures follow the art direction." : "Maps use colour patterns. Upload a picture that tiles to use that instead."}</p>
       <div className="col" style={{ gap: 4 }}>
         {shown.map((t) => {
           const id = world.textures[t.key];
           return (
             <div key={t.key} className="row nowrap" style={{ gap: 10 }}>
               <span className="swatch" style={{ width: 34, height: 34, background: id ? `url(${assetUrl(id)}) center/cover` : t.color }} />
-              <div className="grow"><div>{t.name}</div><div className="muted tiny ellipsis">{t.texturePrompt}</div></div>
-              {queued(t.key) ? <span className="badge warn">queued</span> : <Busy className="small" onClick={async () => { await post(`/api/worlds/${world.id}/textures`, { terrainKeys: [t.key] }); await jobs.reload(); toast(`${t.name} queued`, "good"); }}>Forge</Busy>}
+              <div className="grow"><div>{t.name}</div>{pictures && <div className="muted tiny ellipsis">{t.texturePrompt}</div>}</div>
+              {queued(t.key) ? <span className="badge warn">queued</span> : pictures && <Busy className="small" onClick={async () => { await post(`/api/worlds/${world.id}/textures`, { terrainKeys: [t.key] }); await jobs.reload(); toast(`${t.name} queued`, "good"); }}>Forge</Busy>}
               <Busy className="small ghost" title="Upload your own" onClick={async () => {
                 const f = await pickFile("image/*", "dataUrl");
                 if (!f) return;
@@ -187,13 +188,13 @@ function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => voi
 }
 
 function Tales({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
-  const [text, setText] = useState(world.tales.join("\n"));
+  const [text, setText] = useState(world.tales.join("\n")), { voices, pictures } = useGear();
   return (
     <div className="card col">
       <div className="row"><h3 className="grow" style={{ margin: 0 }}>Loading-screen tales</h3>
-        <Busy className="small" onClick={async () => { const nw = await post<World>(`/api/worlds/${world.id}/tales`); onWorld(nw); setText(nw.tales.join("\n")); }}>Write more</Busy>
+        {voices && <Busy className="small" onClick={async () => { const nw = await post<World>(`/api/worlds/${world.id}/tales`); onWorld(nw); setText(nw.tales.join("\n")); }}>Write more</Busy>}
       </div>
-      <p className="muted small" style={{ margin: 0 }}>Rumours and sayings shown while the GPU switches modes. One per line. The storyteller writes new ones before every switch to the forge.</p>
+      <p className="muted small" style={{ margin: 0 }}>Rumours and sayings shown while everybody waits. One per line.{voices && pictures && " The storyteller writes new ones before every switch to the forge."}</p>
       <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} />
       <div><Busy className="small" disabled={text === world.tales.join("\n")} onClick={async () => onWorld(await put<World>(`/api/worlds/${world.id}`, { tales: text.split("\n").map((t) => t.trim()).filter(Boolean) }))}>Save tales</Busy></div>
     </div>

@@ -1,0 +1,159 @@
+// What the app is connected to: a Parley for the voices and the storyteller, a
+// ComfyUI for the pictures. Each does without the other, and whatever needs one
+// that isn't there is left out of the pages (see gear() in lib/session.ts).
+//
+// With a server it's the server that talks to them. Where the app runs inside
+// the page, the browser does: ComfyUI then has to allow this page, and the
+// browser has to allow it the way into your network. Neither says which of the
+// two went wrong, so this tries to find out. Parley turns such pages away.
+
+import { useState, type ReactNode } from "react";
+import { get, pickFile, put } from "../lib/api.ts";
+import { backend } from "../lib/backend.ts";
+import { gear, refreshResources, refreshSession, resources } from "../lib/session.ts";
+import { toast, useLoad, useSignal } from "../lib/store.ts";
+import type { ResourceState } from "../lib/types.ts";
+import { Busy, Dot, Field, Loading, Modal } from "./ui.tsx";
+
+interface Connected {
+  parley: { url: string; token: boolean; given: string; suggest: string; possible: boolean };
+  comfy: { url: string; workflow: string | null; given: string; suggest: string; engine: boolean };
+}
+
+/** Addresses a secure page may call without encryption, where the browser allows it at all. */
+const nearby = (host: string) => /^(localhost|\[?::1\]?|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(host) || host.endsWith(".local");
+
+function readAddress(given: string): string {
+  const text = given.trim(), full = /^\w+:\/\//.test(text) ? text : `http://${text}`;
+  if (!URL.canParse(full) || !/^https?:/.test(full)) throw new Error("That isn't an address. It looks like http://127.0.0.1:8188");
+  const u = new URL(full);
+  if (location.protocol === "https:" && u.protocol === "http:" && !nearby(u.hostname)) throw new Error(`Browsers only let a secure page call "${u.hostname}" by its number. Use the machine's address on your network, like http://192.168.1.20:${u.port || 8188}`);
+  return full.replace(/\/+$/, "");
+}
+
+async function reach(url: string): Promise<void> {
+  // the browser may stop here to ask for permission, so there's time to answer
+  const ask = (init: RequestInit) => fetch(`${url}/system_stats`, { ...init, cache: "no-store", signal: AbortSignal.timeout(60_000) });
+  let why: unknown;
+  try {
+    const r = await ask({});
+    if (r.ok && Array.isArray((await r.json() as { devices?: unknown }).devices)) return;
+    throw new Error(`Something answers at ${url}, but it isn't ComfyUI (HTTP ${r.status})`);
+  } catch (e) { why = e; }
+  if (why instanceof Error && /isn't ComfyUI/.test(why.message)) throw why;
+  const state = await navigator.permissions?.query({ name: "local-network-access" as PermissionName }).then((p) => p.state, () => "");
+  if (state === "denied") throw new Error("The browser doesn't let this page into your network. Allow \"Local network access\" in the site settings beside the address, then try again");
+  if (await ask({ mode: "no-cors" }).then(() => true, () => false)) throw new Error(`ComfyUI is there, but it doesn't let this page in. Start it with --enable-cors-header ${location.origin}`);
+  throw new Error(`Nothing answers at ${url}. Is ComfyUI running? Some browsers also block this kind of call without asking: Chrome and Edge allow it`);
+}
+
+/** In the top bar: what's connected, and the way to change it. */
+export function ConnectChip({ state }: { state: ResourceState | null }) {
+  const [open, setOpen] = useState(false), { voices, pictures } = gear(state), here = backend().here;
+  const busy = state?.mode === "forge" || !!state?.transition, nothing = !voices && !pictures;
+  if (!state) return null;
+  return (
+    <>
+      <button className="small connect" onClick={() => setOpen(true)} title="Voices come from Parley, pictures from ComfyUI. Click to connect either">
+        {nothing ? (here ? "Connect ComfyUI" : "Connect voices or pictures") : <>
+          {!here && <span><Dot tone={voices ? "good" : "off"} /> Voices</span>}
+          <span>{state.transition ? <span className="spinner" /> : <Dot tone={!pictures ? "off" : busy ? "warn" : "good"} />} {busy ? "Painting" : "Pictures"}</span>
+        </>}
+      </button>
+      {open && <ConnectDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function ConnectDialog({ onClose }: { onClose: () => void }) {
+  const now = useLoad(() => get<Connected>("/api/connections"), []);
+  return (
+    <Modal title="Connections" onClose={onClose} footer={<button onClick={onClose}>Done</button>}>
+      {!now.data ? <Loading what="the connections" /> : (
+        <div className="col" style={{ gap: 14 }}>
+          <Voices now={now.data.parley} again={now.reload} />
+          <Pictures now={now.data.comfy} again={now.reload} />
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+async function change(b: unknown, again: () => Promise<void>): Promise<void> {
+  await put("/api/connections", b);
+  await Promise.all([refreshSession(), refreshResources()]);
+  await again();
+}
+
+function Service({ name, what, on, up, children }: { name: string; what: string; on: boolean; up: boolean; children: ReactNode }) {
+  return (
+    <section className="card flat col" aria-label={name}>
+      <div className="row"><h3 className="grow" style={{ margin: 0 }}>{name}</h3><span className="small row nowrap" style={{ gap: 6 }}><Dot tone={!on ? "off" : up ? "good" : "bad"} /> {!on ? "Not connected" : up ? "Connected" : "Not answering"}</span></div>
+      <p className="muted small" style={{ margin: 0 }}>{what}</p>
+      {children}
+    </section>
+  );
+}
+
+function Voices({ now, again }: { now: Connected["parley"]; again: () => Promise<void> }) {
+  const [url, setUrl] = useState(now.url || now.suggest), [token, setToken] = useState(""), res = useSignal(resources), { voices } = gear(res);
+  const p = res?.services.parley;
+  return (
+    <Service name="Parley" on={!!now.url} up={voices} what="Voices for the narrator and everybody you meet, and the storyteller, who answers for them and drafts people, lore, quests and triggers. Without it, people speak in the lines you wrote.">
+      {!now.possible ? <p className="small" style={{ margin: 0 }}>Not from this page: Parley turns away pages from other sites. Run the app itself to use it, with Docker or <code>npm start</code>. What you make here opens there.</p> : <>
+        {voices && !p?.voice.breeze && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>{p?.voice.up ? "Its Breeze voices are switched off, so people only write. Switch them on in Parley's settings." : "Its voice service isn't answering, so people only write for now."}</p>}
+        <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8770" spellCheck={false} inputMode="url" /></Field>
+        <Field label="Token" hint="Only if your Parley was set up with one."><input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={now.token ? "The one you gave" : ""} /></Field>
+        <div className="row">
+          {now.url && <Busy onClick={async () => { await change({ parley: { url: "" } }, again); toast("Parley is disconnected", "info"); }}>Disconnect</Busy>}
+          {now.given && <Busy className="ghost" title={now.given} onClick={async () => { await change({ parley: null }, again); toast("Back to the server's own Parley", "good"); }}>Use the server's own</Busy>}
+          <span className="grow" />
+          <Busy className={voices ? "" : "primary"} disabled={!url.trim()} onClick={async () => { await change({ parley: { url, ...(token ? { token } : {}) } }, again); setToken(""); toast("Parley is connected", "good"); }}>{now.url ? "Connect again" : "Connect Parley"}</Busy>
+        </div>
+      </>}
+    </Service>
+  );
+}
+
+function Pictures({ now, again }: { now: Connected["comfy"]; again: () => Promise<void> }) {
+  const [url, setUrl] = useState(now.url || now.suggest), [flow, setFlow] = useState<{ name: string; text: string } | null>(null), [drop, setDrop] = useState(false);
+  const { pictures } = gear(useSignal(resources)), here = backend().here, name = flow?.name ?? (drop ? null : now.workflow);
+  return (
+    <Service name="ComfyUI" on={!!now.url || now.engine} up={pictures} what={`Paints portraits, creatures, ground and covers from a description. ${here ? "It's your own copy: this browser talks to it directly, and the address is only kept here. " : ""}Without it you can still use your own pictures everywhere.`}>
+      {now.engine && <p className="small" style={{ margin: 0 }}>Pictures come from the game asset engine on this server, which is started when there's something to paint. Connect an address to use another ComfyUI instead.</p>}
+      <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8188" spellCheck={false} inputMode="url" /></Field>
+      <div className="field"><span>Workflow</span>
+        <div className="row">
+          <span className="grow small">{name ?? "The one that comes along (Krea 2 Turbo)"}</span>
+          <Busy className="small" onClick={async () => {
+            const f = await pickFile(".json,application/json");
+            if (!f) return;
+            const g = JSON.parse(f.data) as Record<string, { class_type?: string; _meta?: { title?: string } }>;
+            if (!Object.values(g).some((n) => n?.class_type === "CLIPTextEncode" && /^(positive|prompt)$/i.test(n._meta?.title ?? ""))) throw new Error("That workflow has no CLIPTextEncode node titled \"Prompt\" or \"Positive\". Export it from ComfyUI in API format");
+            setFlow({ name: f.name, text: f.data }); setDrop(false);
+          }}>Use another</Busy>
+          {name && <button className="small ghost" onClick={() => { setFlow(null); setDrop(true); }}>Back to the first</button>}
+        </div>
+        <small>Only needed if your ComfyUI has other models. Text to image, exported in API format.</small>
+      </div>
+      {here && <div className="col small" style={{ gap: 6 }}>
+        <b>It has to let this page in</b>
+        <span>Start ComfyUI with this added to its command:</span>
+        <code style={{ userSelect: "all", overflowWrap: "anywhere" }}>--enable-cors-header {location.origin}</code>
+        <span className="muted">Chrome and Edge then ask once whether this page may reach your local network.</span>
+      </div>}
+      <div className="row">
+        {(now.url || now.engine) && <Busy onClick={async () => { await change({ comfy: { url: "" } }, again); toast("ComfyUI is disconnected", "info"); }}>Disconnect</Busy>}
+        {now.given && <Busy className="ghost" title={now.given} onClick={async () => { await change({ comfy: null }, again); toast("Back to the server's own", "good"); }}>Use the server's own</Busy>}
+        <span className="grow" />
+        <Busy className={pictures ? "" : "primary"} disabled={!url.trim()} onClick={async () => {
+          const to = here ? readAddress(url) : url;
+          if (here) await reach(to);
+          await change({ comfy: { url: to, ...(flow ? { workflow: flow } : drop ? { workflow: null } : {}) } }, again);
+          setFlow(null); setDrop(false);
+          toast("ComfyUI is connected", "good");
+        }}>{now.url ? "Connect again" : "Connect ComfyUI"}</Busy>
+      </div>
+    </Service>
+  );
+}

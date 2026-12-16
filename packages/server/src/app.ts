@@ -9,6 +9,7 @@ import { buildApi, type Deps } from "./api.ts";
 import { Assets } from "./assets.ts";
 import { Library } from "./campaign/library.ts";
 import type { Config } from "./config.ts";
+import { Connecting } from "./connections.ts";
 import type { Store } from "./db.ts";
 import type { Router } from "./http.ts";
 import { Jobs } from "./jobs.ts";
@@ -16,7 +17,7 @@ import { NpcService, worldBrief } from "./npcs.ts";
 import { Resources } from "./resources.ts";
 import { Hub } from "./rooms.ts";
 
-export function assemble(cfg: Config, store: Store, hostKey: string): Deps & { forge: Forge; api: Router } {
+export function assemble(cfg: Config, store: Store, hostKey: string): Deps & { api: Router } {
   // built-in rule sets are copied in once; after that they are the user's to edit.
   // When a new version ships it takes their place, and the old one is kept beside it.
   for (const rs of BUILTIN_RULESETS) {
@@ -26,6 +27,7 @@ export function assemble(cfg: Config, store: Store, hostKey: string): Deps & { f
     store.put("ruleset", structuredClone(rs) as Ruleset & { updated?: number });
   }
 
+  const connections = new Connecting(cfg, store);
   const parley = new Parley(cfg.parley);
   const forge = new Forge(cfg.forge, cfg.dataDir);
   const resources = new Resources(cfg, parley, forge, store.meta<Record<string, number>>("timings") ?? {}, (t) => store.meta("timings", t));
@@ -62,6 +64,6 @@ export function assemble(cfg: Config, store: Store, hostKey: string): Deps & { f
     }
   };
 
-  const deps = { cfg, store, parley, llm, npcs, resources, jobs, assets, hub, library, hostKey };
-  return { ...deps, forge, api: buildApi(deps) };
+  const deps = { cfg, connections, forge, store, parley, llm, npcs, resources, jobs, assets, hub, library, hostKey };
+  return { ...deps, api: buildApi(deps) };
 }

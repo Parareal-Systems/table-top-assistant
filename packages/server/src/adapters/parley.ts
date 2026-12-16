@@ -41,7 +41,7 @@ export class Parley {
   }
 
   /** Switched off means off: nothing here may reach a Parley that happens to be running. */
-  private need(): void { if (!this.cfg.enabled) throw new Error("Parley is switched off in the settings"); }
+  private need(): void { if (!this.cfg.enabled) throw new Error("no Parley is connected"); }
 
   async rest<T>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number; base?: string } = {}): Promise<T> {
     this.need();
@@ -63,7 +63,7 @@ export class Parley {
 
   private heard = 0;
   async status(): Promise<ParleyStatus> {
-    if (!this.cfg.enabled) return { up: false, error: "Parley is switched off in the settings", model: null, hold: null, voice: { up: false } };
+    if (!this.cfg.enabled) return { up: false, error: "no Parley is connected", model: null, hold: null, voice: { up: false } };
     try {
       const [models, hold] = await Promise.all([
         this.rest<{ current: string | null; status: string; progress: number | null; selected?: string | null }>("/api/models", { timeoutMs: 3000 }),
@@ -78,6 +78,13 @@ export class Parley {
     } catch (e) {
       return { up: false, error: (e as Error).message, model: null, hold: null, voice: { up: false } };
     }
+  }
+
+  /** Another address: nothing heard from the last one counts any more. */
+  moved(): void {
+    this.controlConn?.close();
+    this.controlConn = this.voicesCache = null;
+    this.heard = 0;
   }
 
   // ---------------------------------------------------------------- GPU lending
@@ -147,6 +154,15 @@ export class Parley {
     const f = await c.request({ type: "character.create", fields }, (m) => (m.type === "character" && (m.character as { name: string }).name === fields.name) || (m.type === "error" && m.ref === "character.create"));
     if (f.type === "error") throw new Error(String(f.text));
     return (f.character as { id: number }).id;
+  }
+
+  /** Everybody and every scene in this Parley, ours or not. */
+  async everyone(): Promise<{ characters: { id: number; name: string; tags?: string[] }[]; scenarios: { id: number; name: string }[] }> {
+    const [c, s] = await Promise.all([
+      this.rest<{ characters?: { id: number; name: string; tags?: string[] }[] }>("/api/characters"),
+      this.rest<{ scenarios?: { id: number; name: string }[] }>("/api/scenarios"),
+    ]);
+    return { characters: c.characters ?? [], scenarios: s.scenarios ?? [] };
   }
 
   /** False when it's still there, because Parley is asleep or switched off. */

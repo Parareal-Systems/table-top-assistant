@@ -4,19 +4,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { LoreEntry, Npc, World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
+import { Prose } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { useGear } from "../../lib/session.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import { slug } from "../World.tsx";
 
 export const LORE_CATEGORIES: LoreEntry["category"][] = ["place", "faction", "person", "history", "item", "creature", "religion", "custom"];
 
-export function LoreTab({ world, selected }: { world: World; selected?: string }) {
+export function LoreTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const lore = useLoad(() => get<LoreEntry[]>(`/api/worlds/${world.id}/lore`), [world.id]);
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
-  const [drafting, setDrafting] = useState(false);
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), { voices } = useGear();
   const list = useMemo(() => (lore.data ?? []).filter((l) => (!cat || l.category === cat) && (!q || `${l.title} ${l.keys.join(" ")} ${l.body}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)), [lore.data, q, cat]);
   const current = lore.data?.find((l) => l.id === selected);
   const open = (id: string) => go(`/w/${world.id}/lore/${id}`);
@@ -26,7 +29,7 @@ export function LoreTab({ world, selected }: { world: World; selected?: string }
       <div className="col">
         <div className="row nowrap">
           <Busy className="primary grow" onClick={async () => { const l = await post<LoreEntry>(`/api/worlds/${world.id}/lore`, { title: "New entry" }); await lore.reload(); open(l.id); }}>New entry</Busy>
-          <button onClick={() => setDrafting(true)} title="Have the storyteller write one">✨ Draft</button>
+          {voices && <button onClick={() => setDrafting(true)} title="Have the storyteller write one">✨ Draft</button>}
         </div>
         <input placeholder="Search lore" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{LORE_CATEGORIES.map((c) => <option key={c} value={c}>{cap(c)}</option>)}</select>
@@ -48,10 +51,12 @@ export function LoreTab({ world, selected }: { world: World; selected?: string }
             toast(`Imported ${r.imported} entries`, "good");
             await lore.reload();
           }}>Import</Busy>
+          <button className="small" title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
         </div>
       </div>
       {current ? <LoreEditor key={current.id} entry={current} npcs={npcs.data ?? []} all={lore.data} onSaved={() => void lore.reload()} onDeleted={async () => { await lore.reload(); go(`/w/${world.id}/lore`); }} />
         : <Empty>Pick an entry, or start a new one. Lore marked public is visible to players; NPCs remember entries when their key words come up.</Empty>}
+      {bringing && <BringIn world={world} kind="lore" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await lore.reload(); if (b.made.lore) open(b.made.lore[0]!); }} />}
       {drafting && <DraftLore world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await lore.reload(); open(id); }} />}
     </div>
   );
@@ -73,7 +78,7 @@ function LoreEditor({ entry, npcs, all, onSaved, onDeleted }: { entry: LoreEntry
         <Field label="Who can see it"><Seg value={l.visibility} onChange={(v) => up({ visibility: v })} options={[{ key: "public", label: "Players" }, { key: "dm", label: "DM only" }]} /></Field>
       </div>
       <Field label="Key words" hint="When these come up in a conversation, NPCs who know this entry remember it."><ListInput value={l.keys} onChange={(v) => up({ keys: v })} placeholder="bell, drowned bell, temple" /></Field>
-      <Field label="Text"><textarea rows={12} value={l.body} onChange={(e) => up({ body: e.target.value })} /></Field>
+      <Prose kind="lore" label="Text" rows={12} value={l.body} onChange={(v) => up({ body: v })} about={() => `An entry called "${l.title}" (${l.category}). ${l.visibility === "dm" ? "Only the game master sees it." : "Players can read it."}`} />
       <div className="grid two">
         <Field label="Tags"><ListInput value={l.tags} onChange={(v) => up({ tags: v })} /></Field>
         <Field label="Related entries"><MultiPick options={all.filter((x) => x.id !== l.id).map((x) => ({ id: x.id, label: x.title }))} value={l.links ?? []} onChange={(v) => up({ links: v })} /></Field>

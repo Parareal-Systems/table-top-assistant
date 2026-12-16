@@ -1,10 +1,14 @@
 # Two small images from one file. Neither holds a campaign: those are mounted.
 #
 #   play      loads the bundles in /bundles, and writes saves next to them.
-#             People speak through the Parley at TTA_PARLEY_URL.
+#             People speak through the Parley at TTA_PARLEY_URL, and players
+#             have new pictures painted by the ComfyUI at TTA_COMFY_URL.
 #   create    the workshop, and the "campaign" command. Works in /app/content
 #             and packs into /app/content/bundles. Missing pictures are painted
-#             by the ComfyUI at TTA_COMFY_URL. No Parley.
+#             by the ComfyUI at TTA_COMFY_URL, voices are heard through the
+#             Parley at TTA_PARLEY_URL.
+#
+# Both do without either, and either can be connected in the app as well.
 #
 # compose.yaml starts them with the right mounts.
 
@@ -52,7 +56,7 @@ COPY content/template template
 RUN printf '#!/bin/sh\nexec node /app/scripts/campaign.ts "$@"\n' > /usr/local/bin/campaign && chmod +x /usr/local/bin/campaign && mkdir -p content/bundles && chmod -R 777 content
 USER tta
 LABEL org.opencontainers.image.title="Table Top Assistant: create" org.opencontainers.image.description="The workshop: make maps, people, quests and rules, and pack them into a campaign"
-ENV TTA_ONLY=create TTA_PARLEY_ENABLED=0
+ENV TTA_ONLY=create TTA_PARLEY_ENABLED=auto
 
 FROM app AS play
 USER root

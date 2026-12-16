@@ -25,7 +25,7 @@ export interface SaveFile extends WorldBundle {
   campaign: { key: string; version: string; title: string };
   summary: { scene: string; heroes: string[]; mode: string };
   ruleset: Ruleset;
-  room: Pick<RoomDoc, "id" | "name" | "mode" | "pin" | "mapId" | "members" | "log" | "initiative" | "npcChats" | "scene" | "vision" | "fight" | "losses" | "lobby">;
+  room: Pick<RoomDoc, "id" | "name" | "mode" | "pin" | "mapId" | "members" | "log" | "initiative" | "npcChats" | "chatsAt" | "scene" | "vision" | "fight" | "losses" | "lobby">;
   /** Painted during play or borrowed, so not in the bundle. */
   pictures: Record<string, { kind: AssetDoc["kind"]; title: string; ext: string; data: string; ref?: string }>;
 }
@@ -64,10 +64,10 @@ export function makeSave(store: Store, assets: Assets, r: RoomDoc, label: string
   };
   const q = b.quests!.find((x) => x.state.status === "active") ?? b.quests!.find((x) => x.state.status !== "draft");
   const scene = q?.nodes.find((n) => q.state.current.includes(n.id))?.title ?? "";
-  const { id, name: rn, mode, pin, mapId, members, log, initiative, npcChats, scene: sc, vision, fight, losses, lobby } = r;
+  const { id, name: rn, mode, pin, mapId, members, log, initiative, npcChats, chatsAt, scene: sc, vision, fight, losses, lobby } = r;
   const doc = walk({
     ...b,
-    room: { id, name: rn, mode, pin, mapId, members: members.map((m) => ({ ...m, online: false })), log: log.slice(-250).map((e) => ({ ...e, audio: undefined })), initiative, npcChats, scene: sc, vision, fight, losses, lobby },
+    room: { id, name: rn, mode, pin, mapId, members: members.map((m) => ({ ...m, online: false })), log: log.slice(-250).map((e) => ({ ...e, audio: undefined })), initiative, npcChats, chatsAt, scene: sc, vision, fight, losses, lobby },
   }, name);
   return {
     format: SAVE_FORMAT, formatVersion: 1, saved: new Date().toISOString(), label,

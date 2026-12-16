@@ -18,7 +18,7 @@ import { GridPick } from "./stage.tsx";
 type Section = "basics" | "dice" | "resolutions" | "loot" | "creatures" | "items" | "conditions" | "rules" | "json";
 
 export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
-  const list = useLoad(() => get<{ id: string; name: string; builtin: boolean; style: string }[]>("/api/rulesets"), []);
+  const list = useLoad(() => get<{ id: string; name: string; builtin: boolean; style: string }[]>("/api/rulesets"), [world.rulesetId]);
   const loaded = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   const [rs, setRs] = useState<Ruleset | null>(null);
   const [section, setSection] = useState<Section>("basics");
@@ -79,7 +79,7 @@ export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World)
       {section === "dice" && <Dice rs={rs} set={setRs} />}
       {section === "resolutions" && <Resolutions rs={rs} set={setRs} />}
       {section === "loot" && <Loot rs={rs} set={setRs} />}
-      {section === "creatures" && <Creatures rs={rs} set={setRs} world={world} dirty={dirty} onWorld={onWorld} />}
+      {section === "creatures" && <Creatures rs={rs} set={setRs} world={world} dirty={dirty} onWorld={onWorld} onRules={loaded.reload} />}
       {section === "items" && <Items rs={rs} set={setRs} />}
       {section === "conditions" && <Conditions rs={rs} set={setRs} />}
       {section === "rules" && <RulesText rs={rs} set={setRs} />}
@@ -119,7 +119,7 @@ function Basics({ rs, set }: P) {
         </div>
         <div className="card col">
           <h3>NPC flavour</h3>
-          <Field label="Tone" hint="Used by the NPC generator and the storyteller."><input value={rs.npcFlavor?.tone ?? ""} onChange={(e) => up({ npcFlavor: { ...rs.npcFlavor, tone: e.target.value } })} /></Field>
+          <Field label="Tone" hint="What people and places in these rules are like."><input value={rs.npcFlavor?.tone ?? ""} onChange={(e) => up({ npcFlavor: { ...rs.npcFlavor, tone: e.target.value } })} /></Field>
           <Field label="Peoples and cultures"><ListInput value={rs.npcFlavor?.cultures} onChange={(v) => up({ npcFlavor: { ...rs.npcFlavor, cultures: v } })} /></Field>
           <Field label="Typical roles"><ListInput value={rs.npcFlavor?.roles} onChange={(v) => up({ npcFlavor: { ...rs.npcFlavor, roles: v } })} /></Field>
         </div>

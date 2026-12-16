@@ -5,12 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { clock, buildSheet, type Character, type Chest, type MapObject, type Token, shortName } from "@tta/engine";
 import { LoadingScreen } from "../components/LoadingScreen.tsx";
 import { ModeChip, SoundToggle, TopBar } from "../components/Chrome.tsx";
+import { ConnectChip } from "../components/Connections.tsx";
 import { Avatar, Field, Modal, Tabs } from "../components/ui.tsx";
 import { MapCanvas, type Tool } from "../map/MapCanvas.tsx";
 import { assetUrl, get } from "../lib/api.ts";
 import { audio } from "../lib/audio.ts";
 import { backend } from "../lib/backend.ts";
 import { controls, currentTurn, inParty, myHero, reach, verdict } from "../lib/play.ts";
+import { gear, session } from "../lib/session.ts";
 import { go, routeQuery, toast, useSignal } from "../lib/store.ts";
 import { TableClient, type Send, type TableState } from "../lib/table.ts";
 import { LootView } from "./world/RulesTab.tsx";
@@ -77,7 +79,7 @@ type Side = "log" | "hero" | "dice" | "npcs" | "party" | "story" | "dm";
 function Connected({ room, join, onLeave }: { room: string; join: { name: string; pin?: string; spectator?: boolean }; onLeave: () => void }) {
   const client = useMemo(() => new TableClient({ room, name: join.name, pin: join.pin, spectator: join.spectator, dmKey: localStorage.getItem(`tta.dmKey.${room}`) ?? undefined }), [room]);
   useEffect(() => () => client.close(), [client]);
-  const s = useSignal(client.state);
+  const s = useSignal(client.state), isHost = useSignal(session).host;
   const [side, setSide] = useState<Side>("log");
   const [tool, setTool] = useState<Tool>("select");
   const [sel, setSel] = useState<{ kind: "token" | "object"; id: string } | null>(null);
@@ -157,9 +159,10 @@ function Connected({ room, join, onLeave }: { room: string; join: { name: string
     <div className="app">
       <TopBar right={<>
         {s.status !== "open" && <span className="badge warn"><span className="spinner" style={{ width: 10, height: 10 }} /> reconnecting</span>}
-        {!backend().here && <ModeChip state={s.resources} canSwitch={dm} onSwitch={(mode) => send({ t: "resources.mode", mode })} />}
+        <ModeChip state={s.resources} canSwitch={dm} onSwitch={(mode) => send({ t: "resources.mode", mode })} />
+        {isHost && !spectator && <ConnectChip state={s.resources} />}
         {(dm || lead) && !spectator && !backend().here && <button className="small" onClick={() => setSaving(true)} title="Writes the whole campaign as it stands to a file next to its package">💾 Save</button>}
-        <SoundToggle />
+        {gear(s.resources).voices && <SoundToggle />}
         <button className="small ghost" onClick={onLeave}>Leave</button>
       </>}>
         <span>/</span><b>{s.world?.name}</b>{!backend().here && <button className="badge accent mono invite" title="Friends join with this code. Click to copy a link." onClick={() => invite(s)}>{s.room.id}</button>}

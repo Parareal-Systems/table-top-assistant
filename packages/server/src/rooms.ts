@@ -45,6 +45,8 @@ export interface RoomDoc {
   log: LogEntry[];
   initiative: { entries: { id: string; name: string; value: number; tokenId?: string }[]; turn: number; round: number };
   npcChats: Record<string, number>;
+  /** Which Parley those chats are in. */
+  chatsAt?: string;
   activeNpcId?: string;
   scene: string;
   vision: number;
@@ -153,7 +155,7 @@ export class Hub {
     const room = this.createRoom({ worldId: world.id, name: String(was.name || world.name).slice(0, 80), mode: was.mode, pin: was.pin, mapId: was.mapId });
     Object.assign(room, {
       members: was.members.slice(0, 40).map((m) => ({ ...m, online: false })), log: was.log.slice(-LOG_MAX), scene: String(was.scene ?? ""), vision: Number(was.vision) || 8,
-      ...(was.initiative?.entries ? { initiative: was.initiative } : {}), npcChats: was.npcChats ?? {}, fight: was.fight, losses: was.losses, lobby: was.lobby || undefined, restored: true,
+      ...(was.initiative?.entries ? { initiative: was.initiative } : {}), npcChats: was.npcChats ?? {}, chatsAt: was.chatsAt, fight: was.fight, losses: was.losses, lobby: was.lobby || undefined, restored: true,
     });
     this.addLog(room, { type: "system", by: "", text: "The saved game is back on the table, just as you left it." });
     this.store.put("room", room);
@@ -894,7 +896,7 @@ export class Hub {
       case "pc.paint": {
         const ch = this.play.characters(world.id).find((x) => x.id === m.charId);
         if (!ch || (!lead && ch.playedBy !== me.id)) throw new Problem("That isn't your character");
-        if (this.resources.state.services.forge?.problem) throw new Problem("New pictures can't be painted here: this server runs without the asset engine");
+        if (this.resources.state.services.forge?.problem) throw new Problem("New pictures can't be painted here: no ComfyUI is connected");
         const worn = ch.inventory.filter((i) => i.equipped && rs && /^(weapon|armour|shield)$/.test(itemDef(rs, i)?.slot ?? "")).map((i) => i.name.toLowerCase()).slice(0, 3);
         const note = str("note", 200).trim();
         const input = { charId: ch.id, subject: `${heroSubject(ch, rs)}${worn.length ? ` Equipped with ${worn.join(", ")}.` : ""}${note ? ` ${note}` : ""}` };
@@ -988,6 +990,10 @@ export class Hub {
     let npc = this.store.get<Npc>("npc", npcId);
     if (!npc || npc.worldId !== r.worldId) throw new Problem("no such NPC in this world");
     npc = await this.npcs.sync(npc);
+    // a chat's number in another Parley is somebody else's chat
+    const home = await this.npcs.home();
+    if (r.chatsAt && r.chatsAt !== home) r.npcChats = {};
+    r.chatsAt = home;
     // one conversation at a time per room keeps the GPU and the table focused
     for (const [k, s] of this.talks) if (k.startsWith(`${r.id}/`) && k !== key) { s.close(); this.talks.delete(k); }
     const s = await this.parley.session({
@@ -1006,6 +1012,12 @@ export class Hub {
     this.broadcastRoom(r, { t: "room", room: { activeNpcId: npcId } });
     this.saveRoom(r);
     return s;
+  }
+
+  /** Parley is about to be another one, or none: everybody's conversation ends here. */
+  hangUp(): void {
+    for (const s of this.talks.values()) s.close();
+    this.talks.clear();
   }
 
   private onNpcFrame(r: RoomDoc, npcId: string, f: Frame): void {
@@ -1135,7 +1147,11 @@ export class Hub {
     const chunks: string[] = [];
     for (const p of parts) if (chunks.length && chunks.at(-1)!.length + p.length < 220) chunks[chunks.length - 1] += p; else chunks.push(p);
     let voice = this.voiced();
-    if (voice && (!npc.parleyId || !isBreeze(npc.voice))) { try { npc = await this.npcs.sync(npc); } catch { voice = false; } }
+    if (voice) try {
+      await this.npcs.home(); // it may have taken back their number
+      npc = { ...npc, parleyId: this.store.get<Npc>("npc", npc.id)?.parleyId };
+      if (!npc.parleyId || !isBreeze(npc.voice)) npc = await this.npcs.sync(npc);
+    } catch { voice = false; }
     for (const [index, c] of chunks.entries()) {
       let url: string | null = null, duration = 0;
       if (voice) {

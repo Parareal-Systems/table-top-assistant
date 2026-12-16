@@ -1,0 +1,88 @@
+// Connecting a Parley and a ComfyUI in the app, each without the other.
+
+import assert from "node:assert/strict";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { test, type TestContext } from "node:test";
+import type { Npc, World } from "@tta/engine";
+import type { Connections } from "../src/connections.ts";
+import type { ResourceState } from "../src/resources.ts";
+import { TestServer } from "./bot.ts";
+import { ParleyStandIn } from "./parley-stand-in.ts";
+
+async function comfy(t: TestContext): Promise<string> {
+  const http: Server = createServer((req, res) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(req.url === "/queue" ? { queue_running: [], queue_pending: [] } : { devices: [] })); });
+  await new Promise<void>((ok) => http.listen(0, "127.0.0.1", ok));
+  t.after(() => { http.closeAllConnections(); http.close(); });
+  return `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+}
+async function parley(t: TestContext, host: string, token = ""): Promise<ParleyStandIn> {
+  const p = new ParleyStandIn(token);
+  await p.start(host);
+  t.after(() => p.stop());
+  return p;
+}
+
+test("voices and pictures connect one without the other", { timeout: 60_000 }, async (t) => {
+  const env = { TTA_PARLEY_ENABLED: "auto", TTA_PARLEY_URL: "", TTA_FORGE_MODE: "url", TTA_COMFY_URL: "" }, s = await new TestServer().start(env, false);
+  t.after(() => s.stop());
+  const ready = async () => { const r = (await s.api<{ resources: ResourceState }>("/api/status")).resources.services; return { voices: r.parley!.ready, pictures: r.forge!.ready }; };
+  const connect = (b: unknown) => s.api<Connections>("/api/connections", b, "PUT");
+  await connect({ comfy: { url: "" } });
+  assert.deepEqual(await ready(), { voices: false, pictures: false });
+
+  const paints = await comfy(t), talks = await parley(t, "127.0.0.2", "open sesame");
+  let v = await connect({ comfy: { url: paints } });
+  assert.deepEqual(await ready(), { voices: false, pictures: true });
+  assert.equal(v.comfy.url, paints);
+
+  await assert.rejects(connect({ parley: { url: paints } }), /isn't Parley/);
+  await assert.rejects(connect({ parley: { url: "http://127.0.0.1:9" } }), /Nothing answers/);
+  await assert.rejects(connect({ parley: { url: "ftp://somewhere" } }), /no address/);
+  await assert.rejects(connect({ comfy: { url: talks.url } }), /isn't ComfyUI/);
+  await assert.rejects(connect({ parley: { url: talks.url } }), /asks for a token/);
+  await assert.rejects(connect({ parley: { url: talks.url, token: "wrong" } }), /doesn't accept/);
+  assert.deepEqual(await ready(), { voices: false, pictures: true }, "what didn't work changes nothing");
+
+  v = await connect({ parley: { url: talks.url, token: "open sesame" } });
+  assert.deepEqual(await ready(), { voices: true, pictures: true });
+  assert.equal(v.parley.token, true);
+  assert.ok(!JSON.stringify(v).includes("sesame"), "the token stays on the server");
+  await connect({ parley: { url: talks.url } }); // the same place again: it's still known
+  await connect({ comfy: { url: "" } });
+  assert.deepEqual(await ready(), { voices: true, pictures: false });
+
+  // it's remembered
+  await s.restart(env);
+  assert.deepEqual(await ready(), { voices: true, pictures: false });
+  await connect({ parley: null });
+  assert.deepEqual(await ready(), { voices: false, pictures: false });
+});
+
+test("in another Parley nobody else's character is overwritten", { timeout: 60_000 }, async (t) => {
+  const one = await parley(t, "127.0.0.2"), two = await parley(t, "127.0.0.3");
+  const s = await new TestServer().start({ TTA_PARLEY_ENABLED: "auto", TTA_PARLEY_URL: one.url }, false);
+  t.after(() => s.stop());
+  const w = await s.api<World>("/api/worlds", { name: "Two houses", rulesetId: "srd5-lite" });
+  let n = await s.api<Npc>(`/api/worlds/${w.id}/npcs`, { name: "Mira", role: "baker" });
+  n = await s.api<Npc>(`/api/npcs/${n.id}/sync`, {});
+  assert.equal(one.characters.get(n.parleyId!), "Mira");
+
+  // the other one has somebody with that very number
+  two.characters.set(n.parleyId!, "Grandmother");
+  two.n = 500;
+  two.scenarios.set(n.parleyScenarioId!, "At the lake");
+  await s.api("/api/connections", { parley: { url: two.url } }, "PUT");
+  const moved = await s.api<Npc>(`/api/npcs/${n.id}/sync`, {});
+  assert.notEqual(moved.parleyId, n.parleyId);
+  assert.equal(two.characters.get(n.parleyId!), "Grandmother");
+  assert.equal(two.scenarios.get(n.parleyScenarioId!), "At the lake");
+  assert.equal(two.characters.get(moved.parleyId!), "Mira");
+  assert.equal(one.characters.get(n.parleyId!), "Mira", "and the first keeps theirs");
+
+  // the same Parley under another name is no move at all
+  await s.api("/api/connections", { parley: { url: await two.start("127.0.0.4") } }, "PUT");
+  const same = await s.api<Npc>(`/api/npcs/${n.id}/sync`, {});
+  assert.equal(same.parleyId, moved.parleyId);
+  assert.equal(same.parleyScenarioId, moved.parleyScenarioId);
+});

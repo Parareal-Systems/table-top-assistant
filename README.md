@@ -16,7 +16,8 @@ It's for private play, not for sale. The rule sets that ship with it are a
 That page is the whole workshop: maps, people, quests, triggers, rules, trying it
 out, and packing it into a bundle. There's no server behind it. What you make is
 kept by your browser and goes nowhere else, so download a bundle of what you want
-to keep. Add a bundle somebody sent you to see how it's done, or start from nothing.
+to keep. It starts empty: download one of the [samples](content/bundles) and **Add a
+bundle** to see how it's done, or start from nothing.
 
 It has no voices, and nobody can join you there: for a game with friends, start
 `play` below and put the bundle in its folder.
@@ -54,6 +55,12 @@ voices, **the forge** has the painter. The app switches between them by itself
 (it unloads the language model, rests the voices, starts the container, and puts
 it all back), and shows the world's lore and tales while you wait.
 
+**Connections**, at the top right of every page, shows what's there and takes
+another address for either; the host can do it at the table too, so also while
+trying a campaign out. Neither needs the other. Without Parley there's nothing
+about voices or the storyteller to see in the workshop, and without ComfyUI
+nothing about painting.
+
 Copy `tta.config.example.json` to `tta.config.local.json` and change what's
 different on your machine. `voiceStop` and `voiceStart` are only needed when
 Parley's voice service refuses to lend out the GPU, as it does in Kubernetes.
@@ -65,8 +72,8 @@ There are two small images, 45 MB each to download, at
 
 | Image | What it's for | What it mounts | What it talks to |
 | --- | --- | --- | --- |
-| `play` | The games | A folder of bundles, `content/bundles` at first | Parley, for the voices |
-| `create` | Making campaigns, in the browser or as files | `./content` | ComfyUI, for the pictures |
+| `play` | The games | A folder of bundles, `content/bundles` at first | Parley for the voices, ComfyUI to repaint heroes |
+| `create` | Making campaigns, in the browser or as files | `./content` | ComfyUI for the pictures, Parley to hear the voices |
 
 ```sh
 docker compose up -d play        # http://localhost:8800
@@ -86,14 +93,14 @@ Set these on the command line or in a file called `.env`:
 
 | Setting | For | What it is |
 | --- | --- | --- |
-| `TTA_PARLEY_URL` | `play` | Where Parley is. With `PARLEY_LAN=on` that's port 8781 of its machine's network address, such as `http://192.168.1.20:8781`. Its voices and language model are found from that; `TTA_PARLEY_VOICE_URL` and `TTA_PARLEY_LLM_URL` say otherwise |
-| `TTA_COMFY_URL` | `create` | Where ComfyUI is, such as `http://192.168.1.20:8188`. It needs the Krea 2 Turbo models, or name a workflow of your own with `TTA_COMFY_WORKFLOW` |
+| `TTA_PARLEY_URL` | both | Where Parley is. With `PARLEY_LAN=on` that's port 8781 of its machine's network address, such as `http://192.168.1.20:8781`. Its voices and language model are found from that; `TTA_PARLEY_VOICE_URL` and `TTA_PARLEY_LLM_URL` say otherwise |
+| `TTA_COMFY_URL` | both | Where ComfyUI is, such as `http://192.168.1.20:8188`. It needs the Krea 2 Turbo models, or name a workflow of your own with `TTA_COMFY_WORKFLOW` |
 | `TTA_BUNDLES` | `play` | Another folder of bundles. Saves are written there too |
 | `TTA_HOST_KEY` | both | A host key of your own, instead of a made-up one |
 | `TTA_PLAY_PORT`, `TTA_CREATE_PORT` | both | Other ports |
 
-Both work without the service they talk to: people then write instead of speak,
-and you bring your own pictures. Nothing is painted in `play`.
+Both work without either service: people then write instead of speak, and you
+bring your own pictures. You can also connect them later, in the app.
 
 **On Linux, with Parley or ComfyUI on the same machine**, add the second file. It
 puts the app on the machine's own network. Without it, the container can't reach
@@ -108,9 +115,10 @@ docker compose -f compose.yaml -f compose.host.yaml up -d play
 The machine's firewall then applies to the app as well: open port 8800 in it for
 friends on your network.
 
-**One graphics card for both?** In Docker the app can't move Parley out of the way,
-so ComfyUI may run out of memory while Parley's models are loaded. Build campaigns
-outside Docker then (`npm run campaign:build`), where the two take turns.
+**One graphics card for both?** Connect both, and they take turns here too: Parley's
+language model is unloaded while something is painted, and ComfyUI's models after.
+Its voices are only lent from its own machine, so add the second file above if
+the card is too small for them and a painter at once.
 
 ## Play
 
@@ -168,8 +176,15 @@ changes later, the start page offers to start again from it. Work through the ta
 - **Heroes**: ready-made player cards, or load a party file.
 - **Quests**: scenes and the choices between them, with fights and rolls.
 - **Triggers**: "when all of this is true, do that", as in the old map editors.
-  Ambushes, reinforcements, countdowns, secret doors, rewards.
+  Ambushes, reinforcements, countdowns, secret doors, rewards. With Parley
+  connected, say it in a sentence and the storyteller sets it up for you to check.
 - **Rules**: items, creatures, loot, dice and house rules.
+- **✨ Rewrite**, beside most writing fields when Parley is connected: its
+  storyteller says it shorter, plainer or the way you ask, or writes it when the
+  field is empty. You see it first, and take it or leave it.
+- **Bring in…**, on most tabs: take single people, maps, creatures, scenes,
+  triggers or lore from another world or a bundle. You see first what has to come
+  along, such as a map's creatures or the items in somebody's shop.
 - **Try & pack**: finds mistakes, plays a throwaway copy, and packs it all into
   one file.
 

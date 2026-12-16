@@ -4,7 +4,7 @@ import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../components/ui.tsx";
 import { ApiError, del, get, pickBinary, pickFile, post, saveBundle, upload } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
-import { session } from "../lib/session.ts";
+import { session, useGear } from "../lib/session.ts";
 import { go, timeAgo, toast, useLoad, useSignal } from "../lib/store.ts";
 import type { RoomListing } from "../lib/types.ts";
 
@@ -44,6 +44,7 @@ export function Home() {
               <Campaigns change={s.only === "create" ? (from) => setCreating({ from }) : undefined} onAdd={bundles.reload} />
               {s.only !== "play" && <><div className="page-head">
                 <h2>Worlds</h2>
+                {backend().here && <a className="small" href={SAMPLES} target="_blank" rel="noreferrer" title="Opens the folder on GitHub. Download a .campaign file there, then use “Add a bundle” here">Sample campaigns on GitHub ↗</a>}
                 <div className="actions">
                   <Busy onClick={async () => {
                     const f = await pickFile(".json,application/json");
@@ -110,6 +111,9 @@ export function Home() {
   );
 }
 
+/** The browser version starts with nothing in it: the campaigns that come along with the app are here. */
+const SAMPLES = "https://github.com/Xander-Rudolph/table-top-assistant/tree/main/content/bundles";
+
 interface Save { key: string; file: string; label: string; saved: string; scene: string; heroes: string[]; mode: string; sameVersion: boolean }
 export interface Campaign { key: string; sample: boolean; version: string; title: string; tagline: string; blurb: string; genre: string; length: string; rules: string; has: { scenes: number; maps: number; people: number; creatures: number; ground: number }; cover: string | null; problem?: string; saves: Save[] }
 
@@ -148,7 +152,7 @@ function Campaigns({ change, onAdd }: { change?: (x: Campaign) => void; onAdd: (
   return (
     <>
       <div className="page-head"><h2>{change ? "Bundles" : "Play a campaign"}</h2><span className="muted small grow">{change ? "What you pack shows up here. Any of them can be the start of something new." : "Nobody has to run it: the app can be the game master."}</span><Busy onClick={add} title={change ? "A .campaign file" : "A .campaign file, or a .save.json file to pick up"}>{change ? "Add a bundle" : "Add a campaign or a save"}</Busy></div>
-      {!list.data.length && <Empty>No campaigns here yet. Add a .campaign file somebody sent you, or make a world below and pack it.</Empty>}
+      {!list.data.length && <Empty>No campaigns here yet. {backend().here ? "Download one of the samples linked below and add it here, or make a world of your own and pack it." : "Add a .campaign file somebody sent you, or make a world below and pack it."}</Empty>}
       <div className="campaigns">
         {list.data.map((x) => x.problem ? (
           <article key={x.key} className="campaign"><div className="campaign-in"><h3>{x.title}</h3><p>This campaign can't be opened: {x.problem}</p>{backend().here && <div className="row"><Busy onClick={async () => { await del(`/api/campaigns/${x.key}`); await list.reload(); }}>Remove</Busy></div>}</div></article>
@@ -217,7 +221,7 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
   const [rulesetId, setRulesetId] = useState("");
   const [tagline, setTagline] = useState("");
   const [tone, setTone] = useState("");
-  const [art, setArt] = useState("");
+  const [art, setArt] = useState(""), { voices, pictures } = useGear();
   if (!campaigns.data || !rulesets.data) return <Modal title="A new world" onClose={onClose}><Loading what="your campaigns" /></Modal>;
   const from = campaigns.data.find((x) => x.key === (on ?? campaigns.data![0]?.key)), copy = !!from && whole === "all";
   const rules = rulesetId || (from ? "" : rulesets.data.find((r) => r.id === "srd5-lite")?.id ?? rulesets.data[0]?.id ?? "");
@@ -231,7 +235,7 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
     </>}>
       <div className="col">
         <Field label="Name"><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="The Lantern Coast" /></Field>
-        <Field label="Built on" hint={from ? brings(from, copy) : "Just the rules. You can paint or upload every picture yourself."}>
+        <Field label="Built on" hint={from ? brings(from, copy) : `Just the rules. You can ${pictures ? "paint or upload" : "upload"} every picture yourself.`}>
           <select value={from?.key ?? ""} onChange={(e) => setOn(e.target.value)}>
             {campaigns.data.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
             <option value="">No campaign</option>
@@ -245,12 +249,12 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
           </select>
         </Field>}
         <Field label="Tagline"><input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={copy ? from.tagline : "Fog, salt and old bells"} /></Field>
-        <Field label="Tone and setting" hint={`Goes into every NPC and lore entry the storyteller writes.${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
+        <Field label="Tone and setting" hint={`${voices ? "Goes into every NPC and lore entry the storyteller writes." : "What it feels like to be there."}${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
           <textarea value={tone} onChange={(e) => setTone(e.target.value)} placeholder="Folk-horror coastal fantasy. Small towns, old superstitions, the sea takes what it is owed." />
         </Field>
-        <Field label="Art direction" hint={`Goes into every texture and portrait the forge paints.${from ? " Left empty, new pictures match the ones it starts with." : ""}`}>
+        {pictures && <Field label="Art direction" hint={`Goes into every texture and portrait the forge paints.${from ? " Left empty, new pictures match the ones it starts with." : ""}`}>
           <input value={art} onChange={(e) => setArt(e.target.value)} placeholder="painterly, muted colours, overcast light" />
-        </Field>
+        </Field>}
       </div>
     </Modal>
   );

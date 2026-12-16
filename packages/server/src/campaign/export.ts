@@ -96,7 +96,7 @@ const plain = (rs: Ruleset) => JSON.stringify({ ...rs, updated: 0 });
 const drop = <T extends object>(o: T): Partial<T> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length))) as Partial<T>;
 
 /** A map as it was before anybody played on it. */
-function cleanMap(m: MapDoc, npc: (id: string) => string): MapDoc {
+export function cleanMap(m: MapDoc, npc: (id: string) => string): MapDoc {
   const c = structuredClone(m);
   c.id = ""; c.worldId = "";
   c.fog = { enabled: m.fog.enabled, revealed: m.fog.revealed.map(() => 0) };

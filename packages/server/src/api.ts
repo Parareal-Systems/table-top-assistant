@@ -7,10 +7,13 @@ import {
   simulate, validateRuleset, type Character, type LoreEntry, type MapDoc, type Npc, type QuestLine, type Ruleset, type Trigger, type World,
 } from "@tta/engine";
 import { existsSync, readFileSync } from "node:fs";
-import { lorePrompt, questPrompt, talesPrompt, type Llm } from "./adapters/llm.ts";
+import { isTextKind, justText, lorePrompt, questPrompt, rewritePrompt, talesPrompt, type Llm } from "./adapters/llm.ts";
+import { fitTrigger, triggerPrompt } from "./campaign/draft.ts";
+import type { Forge } from "./adapters/forge.ts";
 import type { Parley } from "./adapters/parley.ts";
 import type { Assets, AssetDoc } from "./assets.ts";
 import type { Config } from "./config.ts";
+import type { Change, Connecting } from "./connections.ts";
 import { newId, type Store } from "./db.ts";
 import { HttpError, MIME, Router, readRaw, sendFile, type Ctx } from "./http.ts";
 import { setMonsterArt, type Jobs, type Job } from "./jobs.ts";
@@ -18,6 +21,7 @@ import { worldBrief, type NpcService } from "./npcs.ts";
 import type { Resources } from "./resources.ts";
 import type { Hub } from "./rooms.ts";
 import { borrowArt, campaignRules, copyCampaign, installCampaign } from "./campaign/install.ts";
+import { bring, bundleGoods, plan, shelf, worldGoods, type Goods, type Want } from "./campaign/bring.ts";
 import { heroSubject } from "./campaign/folder.ts";
 import { exportWorld, freshCopy, type ExportOptions } from "./campaign/export.ts";
 import { PACKAGE_EXT, baseRules, openPackage, packCampaign, type Campaign, type Library } from "./campaign/library.ts";
@@ -25,7 +29,7 @@ import { importBundle, loadSave, readSave, worldBundle, type WorldBundle } from 
 import { EFFECTS } from "./voices.ts";
 
 export interface Deps {
-  cfg: Config; store: Store; parley: Parley; llm: Llm; npcs: NpcService; resources: Resources; jobs: Jobs; assets: Assets; hub: Hub; library: Library; hostKey: string;
+  cfg: Config; connections: Connecting; forge: Forge; store: Store; parley: Parley; llm: Llm; npcs: NpcService; resources: Resources; jobs: Jobs; assets: Assets; hub: Hub; library: Library; hostKey: string;
 }
 
 const VERSION = "0.1.0";
@@ -71,9 +75,19 @@ export function buildApi(d: Deps): Router {
   r.get("/api/session", (ctx) => {
     let ok = ctx.local;
     try { host(ctx); ok = true; } catch { /* not host */ }
-    return { host: ok, local: ctx.local, only: d.cfg.only, meshes: d.cfg.forge.mode !== "url", quiet: !d.cfg.parley.enabled && !!d.resources.state.services.forge?.problem };
+    return { host: ok, local: ctx.local, only: d.cfg.only, meshes: !d.forge.byUrl };
   });
   r.get("/api/status", H(() => ({ resources: d.resources.state, jobs: d.jobs.list(), forgeMode: d.cfg.forge.mode, parleyUrl: d.cfg.parley.url })));
+  r.get("/api/connections", H(() => d.connections.view()));
+  r.put("/api/connections", H(async (ctx) => {
+    if (d.resources.busy || d.resources.state.mode === "forge") throw new HttpError(409, "Something is being painted. Wait until it's done, then connect");
+    const was = d.cfg.parley.enabled ? d.cfg.parley.url : "";
+    await d.connections.change(await body<Change>(ctx));
+    if ((d.cfg.parley.enabled ? d.cfg.parley.url : "") !== was) { hub.hangUp(); d.npcs.moved(); }
+    d.parley.moved();
+    await d.resources.moved();
+    return d.connections.view();
+  }));
   r.post("/api/resources/refresh", H(async () => { await d.resources.refresh(); return d.resources.state; }));
   r.post("/api/resources/mode", H(async (ctx) => {
     const b = await body<{ mode: string }>(ctx);
@@ -193,6 +207,24 @@ export function buildApi(d: Deps): Router {
     };
   }));
   // ---- building a campaign: triggers, checking, trying out, packing
+  /** A trigger from a sentence. It isn't stored: the editor shows it, with what's still wrong. */
+  r.post("/api/worlds/:id/triggers/draft", H(async (ctx) => {
+    const w = world(ctx.params.id!), b = await body<{ request: string }>(ctx), request = String(b.request ?? "").trim().slice(0, 600);
+    if (!request) throw new HttpError(400, "say what should happen, and when");
+    const stage = { maps: store.list<MapDoc>("map", w.id), npcs: store.list<Npc>("npc", w.id), lore: store.list<LoreEntry>("lore", w.id), quests: store.list<QuestLine>("quest", w.id), rs: doc<Ruleset>("ruleset", w.rulesetId), triggers: w.triggers ?? [] };
+    const id = newId("tr"), write = async (tried?: { answer: string; problems: string[] }) => {
+      const answer = await d.llm.json<unknown>(triggerPrompt(stage, request, tried), { maxTokens: 900, temperature: 0.3 });
+      return { answer: JSON.stringify(answer), ...fitTrigger(answer, stage, id) };
+    };
+    try {
+      let best = await write();
+      if (best.problems.length) { // told what's wrong, it often gets it right
+        const again = await write(best).catch(() => best);
+        if (again.problems.length < best.problems.length) best = again;
+      }
+      return { trigger: best.trigger, problems: best.problems };
+    } catch (e) { throw new HttpError(503, (e as Error).message); }
+  }));
   r.put("/api/worlds/:id/triggers", H(async (ctx) => {
     const w = world(ctx.params.id!), b = await body<{ triggers: Trigger[] }>(ctx);
     if (!Array.isArray(b.triggers) || b.triggers.length > 500 || b.triggers.some((t) => !t || typeof t.id !== "string" || !Array.isArray(t.when) || !Array.isArray(t.do))) throw new HttpError(400, "that isn't a list of triggers");
@@ -247,6 +279,24 @@ export function buildApi(d: Deps): Router {
     const room = hub.createRoom({ worldId: copy.id, name: copy.name, mode: b?.as === "player" ? "solo-player" : "solo-dm", mapId: start?.mapId });
     if (b?.as !== "player") await hub.beginTest(room, b?.scene ? rename(b.scene) : undefined);
     return { worldId: copy.id, room: room.id, mode: room.mode, dmKey: room.dmKey };
+  }));
+
+  // ---- taking single things from another world or a bundle
+  const goods = (id: string): Goods => { const w = world(id); for (const m of store.list<MapDoc>("map", w.id)) hub.flushMap(m.id); return asked(() => worldGoods(store, d.assets, w)); };
+  const source = (to: string, from: { world?: string | null; campaign?: string | null } | undefined): Goods => {
+    if (from?.campaign) return asked(() => bundleGoods(store, campaign(from.campaign!)));
+    if (!from?.world || from.world === to) throw new HttpError(400, "choose where to take it from");
+    return goods(from.world);
+  };
+  r.get("/api/worlds/:id/bring", H((ctx) => shelf(source(ctx.params.id!, { world: ctx.query.get("world"), campaign: ctx.query.get("campaign") }), goods(ctx.params.id!))));
+  /** With `dry` it only says what would come along. */
+  r.post("/api/worlds/:id/bring", H(async (ctx) => {
+    const b = await body<Want & { from?: { world?: string; campaign?: string }; dry?: boolean }>(ctx), id = ctx.params.id!, from = source(id, b?.from), to = goods(id), want: Want = { pick: b.pick ?? {}, without: b.without, questId: b.questId };
+    if (b.dry) return asked(() => plan(from, to, want));
+    const rules = to.world.rulesetId, shared = BUILTIN_RULESETS.some((x) => x.id === rules) || store.list<World>("world").some((w) => w.id !== id && w.testOf !== id && w.rulesetId === rules);
+    const out = asked(() => bring(store, d.assets, from, to, want, shared));
+    hub.worldChanged(id, ["world", "ruleset", "lore", "npcs", "quests"]);
+    return out;
   }));
 
   r.post("/api/worlds/import", H(async (ctx) => {
@@ -381,6 +431,18 @@ export function buildApi(d: Deps): Router {
     return w;
   }));
 
+  /** Says a piece of text another way, or writes it. Nothing is stored: whoever asked decides. */
+  r.post("/api/worlds/:id/rewrite", H(async (ctx) => {
+    const w = world(ctx.params.id!), b = await body<{ kind: string; text?: string; about?: string; how?: string }>(ctx);
+    if (!isTextKind(b.kind)) throw new HttpError(400, "no such kind of text");
+    const text = String(b.text ?? "").slice(0, 8000);
+    try {
+      const out = justText(await d.llm.complete(rewritePrompt(worldBrief(store, w), { kind: b.kind, text, about: String(b.about ?? "").slice(0, 2500), how: String(b.how ?? "").slice(0, 400) }), { maxTokens: Math.min(2000, 250 + Math.round(text.length / 2)) }));
+      if (!out) throw new Error("the storyteller had nothing to say. Try again");
+      return { text: out };
+    } catch (e) { throw new HttpError(503, (e as Error).message); }
+  }));
+
   // ---------------------------------------------------------------- lore
 
   r.get("/api/worlds/:id/lore", H((ctx) => store.list<LoreEntry>("lore", ctx.params.id!)));
@@ -502,7 +564,7 @@ export function buildApi(d: Deps): Router {
     const { w, m } = creature(ctx), b = await body<{ looks?: string }>(ctx);
     return d.jobs.add({ worldId: w.id, kind: "creature", title: m.name, input: { monster: m.key, subject: b?.looks?.trim() || `${m.name}. ${m.summary}` } });
   }));
-  r.get("/api/parley/voices", H(async () => ({ voices: await d.npcs.voices(), effects: EFFECTS, narrator: d.cfg.parley.narratorVoice, off: !d.cfg.parley.enabled })));
+  r.get("/api/parley/voices", H(async () => ({ voices: await d.npcs.voices(), effects: EFFECTS, narrator: d.cfg.parley.narratorVoice })));
   r.post("/api/parley/preview", H(async (ctx) => {
     const b = await body<{ text: string; npcId?: string }>(ctx);
     const n = b.npcId ? doc<Npc>("npc", b.npcId) : undefined;

@@ -4,8 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkExpr, checkQuest, type LoreEntry, type MapDoc, type Npc, type QuestEdge, type QuestLine, type QuestNode, type QuestNodeType, type Ruleset, type World } from "@tta/engine";
+import { BringIn } from "../../components/BringIn.tsx";
+import { Prose } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { useGear } from "../../lib/session.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import type { MapSummary } from "../../lib/types.ts";
 import { slug } from "../World.tsx";
@@ -18,9 +21,9 @@ export const NODE_COLORS: Record<QuestNodeType, string> = {
 };
 const NODE_W = 200, NODE_H = 74;
 
-export function QuestsTab({ world, selected }: { world: World; selected?: string }) {
+export function QuestsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [drafting, setDrafting] = useState(false);
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false), { voices } = useGear();
   useEffect(() => { if (!selected && quests.data?.length) go(`/w/${world.id}/quests/${quests.data[0].id}`); }, [selected, quests.data]);
   if (!quests.data) return <Loading what="quests" />;
   const q = quests.data.find((x) => x.id === selected);
@@ -29,7 +32,7 @@ export function QuestsTab({ world, selected }: { world: World; selected?: string
       <div className="col">
         <div className="row nowrap">
           <Busy className="primary grow" onClick={async () => { const nq = await post<QuestLine>(`/api/worlds/${world.id}/quests`, { title: "New quest line" }); await quests.reload(); go(`/w/${world.id}/quests/${nq.id}`); }}>New quest</Busy>
-          <button onClick={() => setDrafting(true)} title="Have the storyteller draft a branching quest">✨ Draft</button>
+          {voices && <button onClick={() => setDrafting(true)} title="Have the storyteller draft a branching quest">✨ Draft</button>}
         </div>
         <div className="panel list" style={{ padding: 6 }}>
           {quests.data.map((x) => (
@@ -45,14 +48,16 @@ export function QuestsTab({ world, selected }: { world: World; selected?: string
           await quests.reload();
           go(`/w/${world.id}/quests/${nq.id}`);
         }}>Import</Busy>
+        <button className="small" disabled={unsaved} title={unsaved ? "Save the quest first" : "Scenes from another world or a bundle"} onClick={() => setBringing(true)}>Bring in scenes…</button>
       </div>
-      {q ? <QuestEditor key={q.id} world={world} quest={q} onSaved={() => void quests.reload()} /> : <Empty>No quest lines yet.</Empty>}
+      {q ? <QuestEditor key={q.id} world={world} quest={q} onDirty={setUnsaved} onSaved={() => void quests.reload()} /> : <Empty>No quest lines yet.</Empty>}
+      {bringing && <BringIn world={world} kind="scenes" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await quests.reload(); if (b.questId) go(`/w/${world.id}/quests/${b.questId}`); }} />}
       {drafting && <DraftQuest world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await quests.reload(); go(`/w/${world.id}/quests/${id}`); }} />}
     </div>
   );
 }
 
-function QuestEditor({ world, quest, onSaved }: { world: World; quest: QuestLine; onSaved: () => void }) {
+function QuestEditor({ world, quest, onSaved, onDirty }: { world: World; quest: QuestLine; onSaved: () => void; onDirty: (d: boolean) => void }) {
   const [q, setQ] = useState(quest);
   const [sel, setSel] = useState<{ kind: "node" | "edge"; id: string } | null>(null);
   const [linking, setLinking] = useState<string | null>(null);
@@ -62,6 +67,7 @@ function QuestEditor({ world, quest, onSaved }: { world: World; quest: QuestLine
   const rs = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   useEffect(() => setQ(quest), [quest]);
   const dirty = JSON.stringify(q) !== JSON.stringify(quest);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty]);
   const problems = useMemo(() => checkQuest(q), [q]);
   const node = sel?.kind === "node" ? q.nodes.find((n) => n.id === sel.id) : undefined;
   const edge = sel?.kind === "edge" ? q.edges.find((e) => e.id === sel.id) : undefined;
@@ -87,6 +93,8 @@ function QuestEditor({ world, quest, onSaved }: { world: World; quest: QuestLine
     setSel({ kind: "node", id });
   };
 
+  /** What a scene is about, for rewriting one part of it. */
+  const aboutScene = (but: "text" | "dmNotes" | "narrate") => [`Quest: ${q.title}. ${q.summary}`, `Scene: ${node!.title} (${node!.type})`, but !== "text" && node!.text && `What the players find: ${node!.text}`, but !== "dmNotes" && node!.dmNotes && `For the game master only, never to be given away: ${node!.dmNotes}`, but !== "narrate" && node!.onEnter.narrate && `Read aloud at the start: ${node!.onEnter.narrate}`].filter(Boolean).join("\n");
   return (
     <div className="col" style={{ gap: 10, minWidth: 0 }}>
       <div className="row">
@@ -112,10 +120,10 @@ function QuestEditor({ world, quest, onSaved }: { world: World; quest: QuestLine
                 <Field label="Title" className="grow"><input value={node.title} onChange={(e) => setNode({ ...node, title: e.target.value })} /></Field>
                 <Field label="Kind"><select value={node.type} onChange={(e) => setNode({ ...node, type: e.target.value as QuestNodeType })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
               </div>
-              <Field label="What the players experience"><textarea rows={4} value={node.text} onChange={(e) => setNode({ ...node, text: e.target.value })} /></Field>
-              <Field label="DM notes"><textarea rows={3} value={node.dmNotes} onChange={(e) => setNode({ ...node, dmNotes: e.target.value })} /></Field>
+              <Prose kind="scene" label="What the players experience" rows={4} value={node.text} onChange={(v) => setNode({ ...node, text: v })} about={() => aboutScene("text")} />
+              <Prose kind="notes" label="DM notes" value={node.dmNotes} onChange={(v) => setNode({ ...node, dmNotes: v })} about={() => aboutScene("dmNotes")} />
               <h4 style={{ margin: "4px 0 0" }}>When the party gets here</h4>
-              <Field label="Narrator reads aloud"><textarea rows={2} value={node.onEnter.narrate ?? ""} onChange={(e) => setNode({ ...node, onEnter: { ...node.onEnter, narrate: e.target.value || undefined } })} /></Field>
+              <Prose kind="narration" label="Narrator reads aloud" rows={2} value={node.onEnter.narrate ?? ""} onChange={(v) => setNode({ ...node, onEnter: { ...node.onEnter, narrate: v || undefined } })} about={() => aboutScene("narrate")} />
               <div className="grid two">
                 <Field label="Set flags"><ListInput value={node.onEnter.setFlags} onChange={(v) => setNode({ ...node, onEnter: { ...node.onEnter, setFlags: v } })} placeholder="has_key" /></Field>
                 <Field label="Clear flags"><ListInput value={node.onEnter.clearFlags} onChange={(v) => setNode({ ...node, onEnter: { ...node.onEnter, clearFlags: v } })} /></Field>

@@ -19,7 +19,7 @@
     "campaign:check": "node scripts/campaign.ts check",
     "campaign:build": "node scripts/campaign.ts build",
     "campaign:unpack": "node scripts/campaign.ts unpack",
-    "test": "node --test \"packages/engine/test/*.test.ts\" \"packages/server/test/*.test.ts\" \"packages/browser/test/*.test.ts\"",
+    "test": "node --test \"packages/engine/test/*.test.ts\" \"packages/server/test/*.test.ts\" \"packages/web/test/*.test.ts\" \"packages/browser/test/*.test.ts\"",
     "typecheck": "tsc -p packages/engine --noEmit && tsc -p packages/server --noEmit && tsc -p packages/web --noEmit && tsc -p packages/browser --noEmit"
   },
   "engines": {
