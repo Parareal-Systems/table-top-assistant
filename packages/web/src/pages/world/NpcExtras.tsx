@@ -2,6 +2,7 @@
 // and the need that has to be found out and met before they join the party.
 
 import type { Npc, RecruitDef, Ruleset } from "@tta/engine";
+import { Prose, aboutThem } from "../../components/Prose.tsx";
 import { Field, Fold, ListInput } from "../../components/ui.tsx";
 import { FlagInput, Num, Pick, itemOpts } from "./stage.tsx";
 
@@ -19,7 +20,7 @@ export function Topics({ n, flags, up }: P) {
       {list.map((t, i) => (
         <div key={i} className="tstep">
           <div className="row nowrap"><input className="grow" value={t.ask} placeholder="Where is your brother?" aria-label="The question" onChange={(e) => set(i, { ask: e.target.value })} onBlur={() => { if (/^topic(-\d+)?$/.test(t.key) && t.ask.trim()) set(i, { key: keyOf(t.ask, list.filter((_, k) => k !== i).map((x) => x.key)) }); }} /><button className="small ghost" aria-label="Remove" onClick={() => up({ topics: cut(list.filter((_, k) => k !== i)) })}>✕</button></div>
-          <textarea rows={2} value={t.reply} placeholder="Their answer" aria-label="Their answer" onChange={(e) => set(i, { reply: e.target.value })} />
+          <Prose kind="line" rows={2} value={t.reply} placeholder="Their answer" name="Their answer" onChange={(v) => set(i, { reply: v })} about={() => `${aboutThem(n)}\nThis is their answer to the question: ${t.ask || "(not written yet)"}`} />
           <div className="row" style={{ gap: 14 }}>
             {n.recruit && <label className="check small" title="The question that brings their need into the open"><input type="checkbox" checked={!!t.reveals} onChange={(e) => up({ topics: list.map((x, k) => ({ ...x, reveals: k === i ? e.target.checked || undefined : e.target.checked ? undefined : x.reveals })) })} /> Reveals what they need</label>}
             {n.recruit && <label className="row nowrap small" style={{ gap: 4 }} title="Trust needed before it's offered">Needs trust <Num width={52} min={0} value={t.needs} onChange={(v) => set(i, { needs: v || undefined })} /></label>}
@@ -64,17 +65,17 @@ export function Recruit({ n, rs, flags, up }: P) {
             <Field label="Level"><Num width={64} min={1} max={20} value={r.level} onChange={(v) => set({ level: v ?? 1 })} /></Field>
             <Field label="Trust it takes"><Num width={72} min={0} max={12} value={r.trust} onChange={(v) => set({ trust: v ?? 0 })} /></Field>
           </div>
-          <Field label="What they need, and why" hint="Secret. Players only see it once they've found it out."><textarea rows={2} value={r.need} onChange={(e) => set({ need: e.target.value })} placeholder="Her brother drowned last winter, and his whistle was never found." /></Field>
+          <Prose kind="secret" label="What they need, and why" hint="Secret. Players only see it once they've found it out." rows={2} value={r.need} onChange={(v) => set({ need: v })} placeholder="Her brother drowned last winter, and his whistle was never found." about={() => aboutThem(n)} />
           <Field label="The task, once they've told"><input value={r.task} onChange={(e) => set({ task: e.target.value })} placeholder="Find the whistle. It went down in the sea caves." /></Field>
-          <Field label="What they let slip before that" hint="One hint to a line."><textarea rows={3} value={r.hints.join("\n")} onChange={(e) => set({ hints: e.target.value.split("\n") })} onBlur={() => set({ hints: r.hints.map((h) => h.trim()).filter(Boolean) })} /></Field>
+          <Prose kind="hints" label="What they let slip before that" hint="One hint to a line." value={r.hints.join("\n")} onChange={(v) => set({ hints: v.split("\n") })} onBlur={() => set({ hints: r.hints.map((h) => h.trim()).filter(Boolean) })} about={() => `${aboutThem(n)}\nWhat they need, and don't say yet: ${r.need}`} />
           <Field label="Giveaway words" hint="Only used once the need is out, so nobody finds it by guessing."><ListInput value={r.revealWords} onChange={(v) => set({ revealWords: v })} placeholder="brother, whistle" /></Field>
           <div className="grid two">
             <Field label="Met by handing over"><Pick value={r.item} empty="Nothing: a story flag does it" options={itemOpts(rs)} onChange={(v) => set({ item: v || undefined })} /></Field>
             {!r.item && <Field label="Met when"><FlagInput value={r.met} flags={flags} onChange={(v) => set({ met: v })} /></Field>}
             <Field label="Button for doing it"><input value={r.give} onChange={(e) => set({ give: e.target.value })} placeholder="Give her the whistle" /></Field>
           </div>
-          <Field label="What they say to that"><textarea rows={2} value={r.thanks} onChange={(e) => set({ thanks: e.target.value })} /></Field>
-          <Field label="What they say when they join"><textarea rows={2} value={r.joinLine} onChange={(e) => set({ joinLine: e.target.value })} /></Field>
+          <Prose kind="line" label="What they say to that" rows={2} value={r.thanks} onChange={(v) => set({ thanks: v })} about={() => `${aboutThem(n)}\nThe party has just done what they needed: ${r.need} ${r.task}`} />
+          <Prose kind="line" label="What they say when they join" rows={2} value={r.joinLine} onChange={(v) => set({ joinLine: v })} about={() => `${aboutThem(n)}\nThey have just been asked to come along with the party, and say yes.`} />
           {!n.topics?.some((t) => t.reveals) && <div className="small" style={{ color: "var(--warn)" }}>⚠ No topic reveals the need yet. Tick “Reveals what they need” on one of the things to ask them.</div>}
         </>
       )}

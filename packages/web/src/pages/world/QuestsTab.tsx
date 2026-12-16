@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkExpr, checkQuest, type LoreEntry, type MapDoc, type Npc, type QuestEdge, type QuestLine, type QuestNode, type QuestNodeType, type Ruleset, type World } from "@tta/engine";
 import { BringIn } from "../../components/BringIn.tsx";
+import { Prose } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
@@ -92,6 +93,8 @@ function QuestEditor({ world, quest, onSaved, onDirty }: { world: World; quest: 
     setSel({ kind: "node", id });
   };
 
+  /** What a scene is about, for rewriting one part of it. */
+  const aboutScene = (but: "text" | "dmNotes" | "narrate") => [`Quest: ${q.title}. ${q.summary}`, `Scene: ${node!.title} (${node!.type})`, but !== "text" && node!.text && `What the players find: ${node!.text}`, but !== "dmNotes" && node!.dmNotes && `For the game master only, never to be given away: ${node!.dmNotes}`, but !== "narrate" && node!.onEnter.narrate && `Read aloud at the start: ${node!.onEnter.narrate}`].filter(Boolean).join("\n");
   return (
     <div className="col" style={{ gap: 10, minWidth: 0 }}>
       <div className="row">
@@ -117,10 +120,10 @@ function QuestEditor({ world, quest, onSaved, onDirty }: { world: World; quest: 
                 <Field label="Title" className="grow"><input value={node.title} onChange={(e) => setNode({ ...node, title: e.target.value })} /></Field>
                 <Field label="Kind"><select value={node.type} onChange={(e) => setNode({ ...node, type: e.target.value as QuestNodeType })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
               </div>
-              <Field label="What the players experience"><textarea rows={4} value={node.text} onChange={(e) => setNode({ ...node, text: e.target.value })} /></Field>
-              <Field label="DM notes"><textarea rows={3} value={node.dmNotes} onChange={(e) => setNode({ ...node, dmNotes: e.target.value })} /></Field>
+              <Prose kind="scene" label="What the players experience" rows={4} value={node.text} onChange={(v) => setNode({ ...node, text: v })} about={() => aboutScene("text")} />
+              <Prose kind="notes" label="DM notes" value={node.dmNotes} onChange={(v) => setNode({ ...node, dmNotes: v })} about={() => aboutScene("dmNotes")} />
               <h4 style={{ margin: "4px 0 0" }}>When the party gets here</h4>
-              <Field label="Narrator reads aloud"><textarea rows={2} value={node.onEnter.narrate ?? ""} onChange={(e) => setNode({ ...node, onEnter: { ...node.onEnter, narrate: e.target.value || undefined } })} /></Field>
+              <Prose kind="narration" label="Narrator reads aloud" rows={2} value={node.onEnter.narrate ?? ""} onChange={(v) => setNode({ ...node, onEnter: { ...node.onEnter, narrate: v || undefined } })} about={() => aboutScene("narrate")} />
               <div className="grid two">
                 <Field label="Set flags"><ListInput value={node.onEnter.setFlags} onChange={(v) => setNode({ ...node, onEnter: { ...node.onEnter, setFlags: v } })} placeholder="has_key" /></Field>
                 <Field label="Clear flags"><ListInput value={node.onEnter.clearFlags} onChange={(v) => setNode({ ...node, onEnter: { ...node.onEnter, clearFlags: v } })} /></Field>

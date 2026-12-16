@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { QuestLine, World } from "@tta/engine";
 import { ConnectDialog } from "../../components/Connections.tsx";
+import { Prose } from "../../components/Prose.tsx";
 import { Busy, Field, Loading } from "../../components/ui.tsx";
 import { ApiError, assetUrl, get, pickFile, post, saveBundle } from "../../lib/api.ts";
 import { backend } from "../../lib/backend.ts";
@@ -66,7 +67,7 @@ export function CampaignTab({ world }: { world: World }) {
         <p className="muted small" style={{ margin: 0 }}>One file with the maps, people, rules, triggers, player cards and pictures. It shows up on the start page, and friends add it to theirs with “Add a campaign”.</p>
         <Field label="Title"><input value={about.title} onChange={set("title")} /></Field>
         <Field label="Tagline"><input value={about.tagline} onChange={set("tagline")} /></Field>
-        <Field label="What it's about" hint="No spoilers: players read this before they choose it."><textarea rows={3} value={about.blurb} onChange={set("blurb")} /></Field>
+        <Prose kind="blurb" label="What it's about" hint="No spoilers: players read this before they choose it." value={about.blurb} onChange={(v) => setAbout({ ...about, blurb: v })} about={() => `The campaign "${about.title}". ${about.tagline}\nIts quests: ${(quests.data ?? []).map((q) => `${q.title}: ${q.summary}`).join(" ").slice(0, 1200)}`} />
         <div className="row nowrap"><Field label="Kind" className="grow"><input value={about.genre} onChange={set("genre")} placeholder="Gothic mystery" /></Field><Field label="Length" className="grow"><input value={about.length} onChange={set("length")} placeholder="An evening" /></Field></div>
         <Cover world={world} blurb={about.blurb || about.tagline} />
         <div className="row"><Busy className="primary" disabled={!c || !!c.errors.length || !slug(about.title)} onClick={pack}>Pack the campaign</Busy>{!!c?.errors.length && <span className="small muted">Fix what's marked ✕ first.</span>}</div>

@@ -3,6 +3,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { TERRAIN, checkDice, checkExpr, findArea, namesFrom, type FieldSpec, type LoreEntry, type MapDoc, type Names, type Npc, type QuestLine, type Ruleset, type Trigger, type World } from "@tta/engine";
+import { Prose, aboutThem } from "../../components/Prose.tsx";
 import { ListInput, Seg } from "../../components/ui.tsx";
 import { get } from "../../lib/api.ts";
 import { useLoad } from "../../lib/store.ts";
@@ -126,7 +127,10 @@ export function StepInput({ spec, step, st, map, onChange }: { spec: FieldSpec; 
     case "timer": return step.k === "timer" && "seconds" in step ? <Suggest value={s} options={st.timers} onChange={on} placeholder="tide" /> : pick(st.timers.map((t) => ({ key: t, label: t })), st.timers.length ? undefined : "No trigger starts a countdown yet");
     case "flags": return <ListInput value={v as string[]} onChange={(x) => onChange(x.length ? x : undefined)} placeholder="alarm_raised" />;
     case "expr": return <FlagInput value={s} flags={st.flags} onChange={on} />;
-    case "text": return <textarea rows={3} value={s} onChange={(e) => onChange(e.target.value)} />;
+    case "text": {
+      const who = st.npcs.find((n) => n.id === step.npc);
+      return <Prose kind={step.k === "say" ? "line" : "narration"} name={spec.label} value={s} onChange={onChange} about={() => `${who ? `${aboutThem(who)}\n` : ""}${doc ? `It happens here: ${[step.area, doc.name].filter(Boolean).join(", ")}\n` : ""}${step.title ? `A fight breaks out: ${String(step.title)}` : ""}`} />;
+    }
     case "dice": { const bad = s ? checkDice(s) : null; return <><input className="mono" value={s} onChange={(e) => onChange(e.target.value)} style={bad ? { borderColor: "var(--danger)" } : undefined} />{bad && <small style={{ color: "var(--danger)" }}>{bad}</small>}</>; }
     case "number": return <Num value={v as number | undefined} min={spec.min} max={spec.max} onChange={onChange} />;
     case "choice": case "switch": {

@@ -7,7 +7,8 @@ import {
   simulate, validateRuleset, type Character, type LoreEntry, type MapDoc, type Npc, type QuestLine, type Ruleset, type Trigger, type World,
 } from "@tta/engine";
 import { existsSync, readFileSync } from "node:fs";
-import { lorePrompt, questPrompt, talesPrompt, type Llm } from "./adapters/llm.ts";
+import { isTextKind, justText, lorePrompt, questPrompt, rewritePrompt, talesPrompt, type Llm } from "./adapters/llm.ts";
+import { fitTrigger, triggerPrompt } from "./campaign/draft.ts";
 import type { Forge } from "./adapters/forge.ts";
 import type { Parley } from "./adapters/parley.ts";
 import type { Assets, AssetDoc } from "./assets.ts";
@@ -206,6 +207,24 @@ export function buildApi(d: Deps): Router {
     };
   }));
   // ---- building a campaign: triggers, checking, trying out, packing
+  /** A trigger from a sentence. It isn't stored: the editor shows it, with what's still wrong. */
+  r.post("/api/worlds/:id/triggers/draft", H(async (ctx) => {
+    const w = world(ctx.params.id!), b = await body<{ request: string }>(ctx), request = String(b.request ?? "").trim().slice(0, 600);
+    if (!request) throw new HttpError(400, "say what should happen, and when");
+    const stage = { maps: store.list<MapDoc>("map", w.id), npcs: store.list<Npc>("npc", w.id), lore: store.list<LoreEntry>("lore", w.id), quests: store.list<QuestLine>("quest", w.id), rs: doc<Ruleset>("ruleset", w.rulesetId), triggers: w.triggers ?? [] };
+    const id = newId("tr"), write = async (tried?: { answer: string; problems: string[] }) => {
+      const answer = await d.llm.json<unknown>(triggerPrompt(stage, request, tried), { maxTokens: 900, temperature: 0.3 });
+      return { answer: JSON.stringify(answer), ...fitTrigger(answer, stage, id) };
+    };
+    try {
+      let best = await write();
+      if (best.problems.length) { // told what's wrong, it often gets it right
+        const again = await write(best).catch(() => best);
+        if (again.problems.length < best.problems.length) best = again;
+      }
+      return { trigger: best.trigger, problems: best.problems };
+    } catch (e) { throw new HttpError(503, (e as Error).message); }
+  }));
   r.put("/api/worlds/:id/triggers", H(async (ctx) => {
     const w = world(ctx.params.id!), b = await body<{ triggers: Trigger[] }>(ctx);
     if (!Array.isArray(b.triggers) || b.triggers.length > 500 || b.triggers.some((t) => !t || typeof t.id !== "string" || !Array.isArray(t.when) || !Array.isArray(t.do))) throw new HttpError(400, "that isn't a list of triggers");
@@ -410,6 +429,18 @@ export function buildApi(d: Deps): Router {
     w.tales = [...new Set([...(out.tales ?? []).map(String).filter((t) => t.length < 300), ...w.tales])].slice(0, 40);
     store.put("world", w);
     return w;
+  }));
+
+  /** Says a piece of text another way, or writes it. Nothing is stored: whoever asked decides. */
+  r.post("/api/worlds/:id/rewrite", H(async (ctx) => {
+    const w = world(ctx.params.id!), b = await body<{ kind: string; text?: string; about?: string; how?: string }>(ctx);
+    if (!isTextKind(b.kind)) throw new HttpError(400, "no such kind of text");
+    const text = String(b.text ?? "").slice(0, 8000);
+    try {
+      const out = justText(await d.llm.complete(rewritePrompt(worldBrief(store, w), { kind: b.kind, text, about: String(b.about ?? "").slice(0, 2500), how: String(b.how ?? "").slice(0, 400) }), { maxTokens: Math.min(2000, 250 + Math.round(text.length / 2)) }));
+      if (!out) throw new Error("the storyteller had nothing to say. Try again");
+      return { text: out };
+    } catch (e) { throw new HttpError(503, (e as Error).message); }
   }));
 
   // ---------------------------------------------------------------- lore

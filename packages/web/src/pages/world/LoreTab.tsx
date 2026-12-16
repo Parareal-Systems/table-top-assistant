@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LoreEntry, Npc, World } from "@tta/engine";
 import { BringIn } from "../../components/BringIn.tsx";
+import { Prose } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
@@ -77,7 +78,7 @@ function LoreEditor({ entry, npcs, all, onSaved, onDeleted }: { entry: LoreEntry
         <Field label="Who can see it"><Seg value={l.visibility} onChange={(v) => up({ visibility: v })} options={[{ key: "public", label: "Players" }, { key: "dm", label: "DM only" }]} /></Field>
       </div>
       <Field label="Key words" hint="When these come up in a conversation, NPCs who know this entry remember it."><ListInput value={l.keys} onChange={(v) => up({ keys: v })} placeholder="bell, drowned bell, temple" /></Field>
-      <Field label="Text"><textarea rows={12} value={l.body} onChange={(e) => up({ body: e.target.value })} /></Field>
+      <Prose kind="lore" label="Text" rows={12} value={l.body} onChange={(v) => up({ body: v })} about={() => `An entry called "${l.title}" (${l.category}). ${l.visibility === "dm" ? "Only the game master sees it." : "Players can read it."}`} />
       <div className="grid two">
         <Field label="Tags"><ListInput value={l.tags} onChange={(v) => up({ tags: v })} /></Field>
         <Field label="Related entries"><MultiPick options={all.filter((x) => x.id !== l.id).map((x) => ({ id: x.id, label: x.title }))} value={l.links ?? []} onChange={(v) => up({ links: v })} /></Field>

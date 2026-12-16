@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { TERRAIN, type Ruleset, type World } from "@tta/engine";
 import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
+import { Prose, WritingFor } from "../components/Prose.tsx";
 import { Busy, ErrorBox, Field, Loading, Modal, Seg, Tabs } from "../components/ui.tsx";
 import { assetUrl, del, downloadJson, get, pickFile, post, put } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
@@ -48,7 +49,7 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
           {world.error && <ErrorBox error={world.error} retry={world.reload} />}
           {!w && !world.error && <Loading what="world" />}
           {w && (
-            <>
+            <WritingFor value={w.id}>
               <Tabs tabs={TABS.map((t) => ({ key: t.key, label: t.key === "forge" && !pictures ? "Pictures" : t.label }))} value={(TABS.some((t) => t.key === tab) ? tab : "overview") as TabKey} onChange={(k) => go(`/w/${id}/${k}`)} />
               {tab === "overview" && <Overview world={w} onSaved={(nw) => world.setData(nw)} />}
               {tab === "rules" && <RulesTab world={w} onWorld={(nw) => world.setData(nw)} />}
@@ -60,7 +61,7 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
               {tab === "triggers" && <TriggersTab world={w} sub={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "campaign" && <CampaignTab world={w} />}
               {tab === "forge" && <ForgeTab world={w} />}
-            </>
+            </WritingFor>
           )}
         </div>
       </main>
@@ -126,7 +127,7 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
             {rulesets.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </Field>
-        <Field label="Tone and setting" hint={voices ? "The storyteller reads this before writing NPCs, lore, quests and narration." : "What it feels like to be there."}><textarea value={w.tone} onChange={(e) => set("tone", e.target.value)} rows={4} /></Field>
+        <Prose kind="tone" label="Tone and setting" hint={voices ? "The storyteller reads this before writing NPCs, lore, quests and narration." : "What it feels like to be there."} value={w.tone} onChange={(v) => set("tone", v)} rows={4} about={() => `World: ${w.name}. ${w.tagline}`} />
         {pictures && <Field label="Art direction" hint="Added to every texture and portrait prompt in the forge."><input value={w.artDirection} onChange={(e) => set("artDirection", e.target.value)} /></Field>}
         <Field label="World seed" hint="Maps, chests and NPC tables roll from this, so the same seed gives the same world."><input className="mono" value={w.seed} onChange={(e) => set("seed", e.target.value)} /></Field>
         <div className="row">

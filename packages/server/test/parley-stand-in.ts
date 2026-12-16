@@ -14,6 +14,9 @@ export class ParleyStandIn {
   /** What each character was given to speak with, and who was asked to read a line. */
   parts = new Map<number, { voice: string | null; fx: string | null }>();
   read: { text: string; by: number }[] = [];
+  /** What its language model is asked, and what it says, one answer after another. */
+  asked: string[] = [];
+  answers: string[] = [];
   /** The last number it gave out. */
   n = 100;
   /** Tags of each character, as its card says. */
@@ -33,6 +36,7 @@ export class ParleyStandIn {
         if (this.token && req.headers.authorization !== `Bearer ${this.token}`) return say(401, { error: "This needs the token" });
         if (path === "/api/characters") return say(200, { characters: [...this.characters].map(([id, name]) => ({ id, name, tags: this.tags.get(id) ?? [] })) });
         if (path === "/api/scenarios" && req.method === "GET") return say(200, { scenarios: [...this.scenarios].map(([id, name]) => ({ id, name })) });
+        if (path === "/v1/chat/completions") { this.asked.push((JSON.parse(text) as { messages: { content: string }[] }).messages[0]!.content); return say(200, { choices: [{ message: { content: this.answers.shift() ?? "" } }] }); }
         if (path === "/voices") return say(200, this.voices);
         if (path === "/api/models") return say(200, { current: "stand-in", status: "loaded", progress: null });
         if (path === "/api/gpu") return say(200, { held: false, by: null, reason: null });

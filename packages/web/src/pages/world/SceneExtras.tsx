@@ -2,6 +2,7 @@
 // there, and the rolls it offers.
 
 import type { Encounter, MapDoc, NodeCheck, QuestNode, Ruleset } from "@tta/engine";
+import { Prose } from "../../components/Prose.tsx";
 import { Field, Fold, ListInput } from "../../components/ui.tsx";
 import { get } from "../../lib/api.ts";
 import { useLoad } from "../../lib/store.ts";
@@ -15,6 +16,7 @@ export function SceneExtras({ node, rs, flags, onChange }: { node: QuestNode; rs
   const up = (p: Partial<QuestNode>) => onChange({ ...node, ...p });
   const fight = (p: Partial<Encounter>) => up({ encounter: { ...e!, ...p } });
   const check = (i: number, p: Partial<NodeCheck>) => up({ checks: checks.map((c, k) => (k === i ? { ...c, ...p } : c)) });
+  const about = () => `Scene: ${node.title}. ${node.text}`, foes = (x: Encounter) => x.monsters.map((m) => `${m.count} ${rs.bestiary?.find((b) => b.key === m.key)?.name ?? m.key}`).join(", ");
   const skills = [...rs.skills.map((s) => ({ key: s.key, label: s.name })), ...rs.abilities.map((a) => ({ key: a.key, label: a.name, group: "Plain ability" }))];
   return (
     <>
@@ -28,12 +30,12 @@ export function SceneExtras({ node, rs, flags, onChange }: { node: QuestNode; rs
         {!e ? <div style={{ marginTop: 6 }}><button className="small" onClick={() => up({ encounter: { title: node.title, intro: "", monsters: [{ key: rs.bestiary![0]!.key, count: 2, perCompanion: 1 }], xp: 50, victory: "" } })}>＋ Add a fight</button></div> : (
           <div className="col" style={{ marginTop: 8 }}>
             <Field label="Name"><input value={e.title} onChange={(x) => fight({ title: x.target.value })} /></Field>
-            <Field label="How it starts"><textarea rows={2} value={e.intro} onChange={(x) => fight({ intro: x.target.value })} /></Field>
+            <Prose kind="narration" label="How it starts" rows={2} value={e.intro} onChange={(v) => fight({ intro: v })} about={() => `${about()}\nA fight breaks out: ${e.title}, against ${foes(e)}.`} />
             <Field label="Against"><CreatureList value={e.monsters} rs={rs} onChange={(v) => fight({ monsters: v ?? [] })} /></Field>
             <div className="row nowrap"><Field label="They wait at" className="grow"><Pick value={e.at} empty="Near the party" options={places} onChange={(v) => fight({ at: v || undefined })} /></Field><Field label="XP each"><Num width={72} min={0} value={e.xp} onChange={(v) => fight({ xp: v })} /></Field></div>
             <Field label="Won here"><ItemList value={e.items} rs={rs} onChange={(v) => fight({ items: v })} /></Field>
             <Field label="Winning sets"><ListInput value={e.setFlags} onChange={(v) => fight({ setFlags: cut(v) })} placeholder="cellar_clear" /></Field>
-            <Field label="When it's won"><textarea rows={2} value={e.victory} onChange={(x) => fight({ victory: x.target.value })} /></Field>
+            <Prose kind="narration" label="When it's won" rows={2} value={e.victory} onChange={(v) => fight({ victory: v })} about={() => `${about()}\nThe party has just won a fight: ${e.title}, against ${foes(e)}.`} />
             <div><button className="small danger" onClick={() => up({ encounter: undefined })}>Remove the fight</button></div>
           </div>
         )}
@@ -45,10 +47,10 @@ export function SceneExtras({ node, rs, flags, onChange }: { node: QuestNode; rs
             <Field label="What they try"><input value={c.label} onChange={(x) => check(i, { label: x.target.value })} placeholder="Search the shelves" /></Field>
             <div className="row nowrap"><Field label="With" className="grow"><Pick value={c.skill} options={skills} onChange={(v) => check(i, { skill: v })} /></Field><Field label="Difficulty"><Num width={72} min={1} max={40} value={c.dc} onChange={(v) => check(i, { dc: v ?? 10 })} /></Field></div>
             <Field label="Hint before rolling"><input value={c.hint ?? ""} onChange={(x) => check(i, { hint: x.target.value || undefined })} /></Field>
-            <Field label="If it works"><textarea rows={2} value={c.success.text} onChange={(x) => check(i, { success: { ...c.success, text: x.target.value } })} /></Field>
+            <Prose kind="narration" label="If it works" rows={2} value={c.success.text} onChange={(v) => check(i, { success: { ...c.success, text: v } })} about={() => `${about()}\nSomebody tried this, and it worked: ${c.label}`} />
             <div className="row nowrap"><Field label="Sets" className="grow"><ListInput value={c.success.setFlags} onChange={(v) => check(i, { success: { ...c.success, setFlags: cut(v) } })} /></Field><Field label="XP"><Num width={64} min={0} value={c.success.xp} onChange={(v) => check(i, { success: { ...c.success, xp: v } })} /></Field></div>
             <Field label="They find"><ItemList value={c.success.items} rs={rs} onChange={(v) => check(i, { success: { ...c.success, items: v } })} /></Field>
-            <Field label="If it doesn't"><textarea rows={2} value={c.failure.text} onChange={(x) => check(i, { failure: { ...c.failure, text: x.target.value } })} /></Field>
+            <Prose kind="narration" label="If it doesn't" rows={2} value={c.failure.text} onChange={(v) => check(i, { failure: { ...c.failure, text: v } })} about={() => `${about()}\nSomebody tried this, and it didn't work: ${c.label}`} />
             <div className="row nowrap"><Field label="Sets" className="grow"><ListInput value={c.failure.setFlags} onChange={(v) => check(i, { failure: { ...c.failure, setFlags: cut(v) } })} /></Field><Field label="Hurts"><input className="mono" style={{ width: 96 }} value={c.failure.damage ?? ""} placeholder="1d4" onChange={(x) => check(i, { failure: { ...c.failure, damage: x.target.value || undefined } })} /></Field></div>
             <Field label="Only offered when"><FlagInput value={c.when ?? ""} flags={flags} onChange={(v) => check(i, { when: v || undefined })} /></Field>
             <div><button className="small danger" onClick={() => up({ checks: cut(checks.filter((_, k) => k !== i)) })}>Remove the roll</button></div>

@@ -134,6 +134,49 @@ JSON:
  "edges": [{"from": "n1", "to": "n2", "label": "what the players do", "condition": ""}]}`;
 }
 
+/** What a piece of text is for, so a rewrite stays the same kind of thing. */
+const TEXTS = {
+  looks: "what somebody or something looks like. Only what can be seen, concrete enough to paint from: build, face, hair, clothes, what they carry",
+  manner: "what somebody is like to deal with: how they behave, not a list of virtues",
+  talk: "how somebody talks: pace, words, habits. It describes their speech; it isn't a line they say",
+  wants: "what somebody wants, and why",
+  secret: "a secret only the game master knows",
+  line: "words somebody says out loud. Write what comes out of their mouth and nothing else: no quotation marks, no stage directions. It has to sound like a real person talking: contractions, plain words, unfinished thoughts are fine. No proverbs, no metaphors, no speeches",
+  hints: "things somebody lets slip before they trust anybody, one to a line. Keep one to a line. Each is something they'd really say out loud",
+  narration: "what the narrator reads aloud to the players: present tense, only what can be seen, heard and smelled. Never what the players think, feel or do",
+  scene: "what the players find when a scene starts",
+  notes: "notes for the game master: short, practical, nothing for show",
+  lore: "an entry in the setting's lore, concrete enough to use at the table",
+  blurb: "what a campaign is about, for players choosing one. No spoilers",
+  tone: "the tone of a setting: what it feels like to be there",
+  story: "where a hero comes from and why they're here",
+  summary: "a short description that players read",
+} as const;
+export type TextKind = keyof typeof TEXTS;
+export const isTextKind = (k: unknown): k is TextKind => typeof k === "string" && Object.hasOwn(TEXTS, k);
+
+export function rewritePrompt(w: WorldBrief, t: { kind: TextKind; text: string; about?: string; how?: string }): string {
+  const text = t.text.trim(), words = text.split(/\s+/).length;
+  return `You help a game master with the writing for a tabletop game.
+
+${worldBlock(w)}
+${t.about ? `\nWhat this belongs to:\n${t.about}\n` : ""}
+The text is ${TEXTS[t.kind]}.
+${text ? `\nThe text now:\n${text}\n` : "\nThere is no text yet. Write it.\n"}
+${text ? `Rewrite it. ${t.how ? `The game master wants: ${t.how}` : "Make it clearer and more particular, in plain words."}
+Keep every fact, name and number in it, and add no new ones unless you were asked to. ${t.how ? "" : `Keep it about as long as it is (${words} words).`}` : `${t.how ? `The game master wants: ${t.how}\n` : ""}Keep it short: at most 50 words.`}
+Write like a good novelist's notes, not like an advertisement: ordinary words, concrete details, no clichés, no piled-up adjectives.
+
+Answer with the new text only. No heading, no quotation marks around it, no comment.`;
+}
+
+/** Models like to announce and to quote what they were asked for. */
+export function justText(answer: string): string {
+  const t = answer.trim().replace(/^```\w*\n?|\n?```$/g, "").replace(/^(here(?:'s| is| are)\b[^\n]*:|(?:new|rewritten|revised) (?:text|version)\s*:)\s*/i, "").trim();
+  const quoted = /^(["“])([^"“”]*)["”]$/s.exec(t);
+  return (quoted ? quoted[2]! : t).trim();
+}
+
 export function talesPrompt(w: WorldBrief): string {
   return `${worldBlock(w)}
 

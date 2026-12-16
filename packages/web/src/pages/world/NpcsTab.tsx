@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { LoreEntry, Npc, QuestLine, Ruleset, World } from "@tta/engine";
 import { BringIn } from "../../components/BringIn.tsx";
 import { MeshViewer } from "../../components/MeshViewer.tsx";
+import { Prose, aboutThem } from "../../components/Prose.tsx";
 import { Avatar, Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
 import { api, assetUrl, del, get, pickFile, post, put } from "../../lib/api.ts";
 import { audio } from "../../lib/audio.ts";
@@ -174,14 +175,14 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
             <Field label="Faction"><input value={n.faction ?? ""} onChange={(e) => up({ faction: e.target.value })} /></Field>
             <Field label="Towards the party"><Seg value={n.disposition} onChange={(d) => up({ disposition: d })} options={[{ key: "friendly", label: "Friendly" }, { key: "neutral", label: "Neutral" }, { key: "hostile", label: "Hostile" }]} /></Field>
           </div>
-          <Field label="Appearance" hint={pictures ? "Also the prompt for the portrait." : undefined}><textarea rows={3} value={n.appearance} onChange={(e) => up({ appearance: e.target.value })} /></Field>
+          <Prose kind="looks" label="Appearance" hint={pictures ? "Also the prompt for the portrait." : undefined} value={n.appearance} onChange={(v) => up({ appearance: v })} about={() => aboutThem({ ...n, appearance: "" })} />
           <div className="grid two">
-            <Field label="Personality"><textarea rows={3} value={n.personality} onChange={(e) => up({ personality: e.target.value })} /></Field>
-            <Field label="How they talk"><textarea rows={3} value={n.voiceStyle} onChange={(e) => up({ voiceStyle: e.target.value })} /></Field>
-            <Field label="What they want"><textarea rows={3} value={n.motivation} onChange={(e) => up({ motivation: e.target.value })} /></Field>
-            <Field label="Secrets" hint="Only the DM and the NPC know these."><textarea rows={3} value={n.secrets} onChange={(e) => up({ secrets: e.target.value })} /></Field>
+            <Prose kind="manner" label="Personality" value={n.personality} onChange={(v) => up({ personality: v })} about={() => aboutThem({ ...n, personality: "" })} />
+            <Prose kind="talk" label="How they talk" value={n.voiceStyle} onChange={(v) => up({ voiceStyle: v })} about={() => aboutThem({ ...n, voiceStyle: "" })} />
+            <Prose kind="wants" label="What they want" value={n.motivation} onChange={(v) => up({ motivation: v })} about={() => aboutThem({ ...n, motivation: "" })} />
+            <Prose kind="secret" label="Secrets" hint="Only the DM and the NPC know these." value={n.secrets} onChange={(v) => up({ secrets: v })} about={() => aboutThem({ ...n, secrets: "" })} />
           </div>
-          <Field label="First words"><input value={n.greeting} onChange={(e) => up({ greeting: e.target.value })} /></Field>
+          <Prose kind="line" line label="First words" value={n.greeting} onChange={(v) => up({ greeting: v })} about={() => `${aboutThem({ ...n, greeting: "" })}\nThis is what they say to strangers who walk up to them.`} />
           <Field label="Lore they know" hint="Besides everything public. They bring it up when its key words are mentioned.">
             <MultiPick options={(lore.data ?? []).filter((l) => l.visibility === "dm" || n.knows.includes(l.id)).map((l) => ({ id: l.id, label: l.title }))} value={n.knows} onChange={(k) => up({ knows: k })} placeholder="Only common knowledge" />
           </Field>

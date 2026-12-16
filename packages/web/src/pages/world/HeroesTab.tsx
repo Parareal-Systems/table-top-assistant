@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { Character, Ruleset, World } from "@tta/engine";
 import { HeroCard } from "../../components/HeroCard.tsx";
+import { Prose, aboutThem } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, Loading, Modal } from "../../components/ui.tsx";
 import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
@@ -54,8 +55,8 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
           {!hero && <><div className="row nowrap"><Field label="Calling" className="grow"><Pick value={h.classKey} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => v && up({ classKey: v })} /></Field><Field label="Level"><Num width={72} min={1} max={rs.progression?.xp.length ?? 20} value={h.level} onChange={(v) => up({ level: v ?? 1 })} /></Field></div>
             {cls && <p className="muted small" style={{ margin: 0 }}>{cls.summary} Scores, skills and gear start as recommended, and the player can change them.</p>}</>}
           <div className="row nowrap"><Field label="People" className="grow"><input value={h.ancestry} onChange={(e) => up({ ancestry: e.target.value })} placeholder="dwarf" /></Field><Field label="Background" className="grow"><input value={h.background} onChange={(e) => up({ background: e.target.value })} placeholder="ferry pilot" /></Field></div>
-          <Field label="Looks" hint={pictures ? "Their picture is painted from this." : undefined}><textarea rows={3} value={h.appearance} onChange={(e) => up({ appearance: e.target.value })} /></Field>
-          <Field label="Story"><textarea rows={4} value={h.story} onChange={(e) => up({ story: e.target.value })} /></Field>
+          <Prose kind="looks" label="Looks" hint={pictures ? "Their picture is painted from this." : undefined} value={h.appearance} onChange={(v) => up({ appearance: v })} about={() => aboutThem({ ...h, role: cls?.name, appearance: "" })} />
+          <Prose kind="story" label="Story" rows={4} value={h.story} onChange={(v) => up({ story: v })} about={() => aboutThem({ ...h, role: cls?.name, story: "" })} />
         </div>
       </div>
     </Modal>

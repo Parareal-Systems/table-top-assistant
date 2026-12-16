@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { checkDice, type ItemDef, type MonsterAttack, type MonsterDef, type Ruleset, type World } from "@tta/engine";
 import { BringIn } from "../../components/BringIn.tsx";
+import { Prose } from "../../components/Prose.tsx";
 import { Busy, Field, ListInput, Modal } from "../../components/ui.tsx";
 import { assetUrl, pickFile, post } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
@@ -38,7 +39,7 @@ export function Creatures({ rs, set, world, dirty, onWorld, onRules }: { rs: Rul
           <div className="col">
             <div className="card col">
               <div className="row nowrap"><Field label="Name" className="grow"><input value={m.name} onChange={(e) => up({ name: e.target.value })} /></Field><Field label="Colour"><input type="color" value={m.color} onChange={(e) => up({ color: e.target.value })} /></Field></div>
-              <Field label="What it is" hint={pictures ? "Players read this. It's also what the forge paints from." : "Players read this."}><textarea rows={2} value={m.summary} onChange={(e) => up({ summary: e.target.value })} /></Field>
+              <Prose kind="summary" label="What it is" hint={pictures ? "Players read this. It's also what the forge paints from." : "Players read this."} rows={2} value={m.summary} onChange={(v) => up({ summary: v })} about={() => `A creature called ${m.name}. Attacks: ${m.attacks.map((a) => a.name).join(", ") || "none"}.`} />
               <div className="row nowrap">
                 <Field label="Hit points"><Num min={1} value={m.maxHp} onChange={(v) => up({ maxHp: Math.max(1, v ?? 1) })} /></Field><Field label="XP"><Num min={0} value={m.xp} onChange={(v) => up({ xp: v ?? 0 })} /></Field>
                 <Field label="Size in spaces"><Num min={1} max={6} value={m.size ?? 1} onChange={(v) => up({ size: v && v > 1 ? v : undefined })} /></Field><Field label="Attacks a turn"><Num min={1} max={6} value={m.multiattack ?? 1} onChange={(v) => up({ multiattack: v && v > 1 ? v : undefined })} /></Field>
@@ -119,7 +120,7 @@ export function ItemModal({ item, rs, onSave, onClose }: { item: ItemDef; rs: Ru
           <Field label="Icon"><input value={it.icon ?? ""} maxLength={4} style={{ width: 56, textAlign: "center" }} onChange={(e) => up({ icon: e.target.value || undefined })} /></Field>
           <Field label="Name" className="grow"><input value={it.name} onChange={(e) => up({ name: e.target.value })} /></Field><Field label="Key"><input className="mono" value={it.key} onChange={(e) => up({ key: e.target.value })} /></Field>
         </div>
-        <Field label="Description" hint="Shown when somebody hovers over it."><textarea rows={3} value={it.description ?? ""} onChange={(e) => up({ description: e.target.value })} /></Field>
+        <Prose kind="summary" label="Description" hint="Shown when somebody hovers over it." value={it.description ?? ""} onChange={(v) => up({ description: v })} about={() => `An item called ${it.name}.`} />
         <div className="row nowrap">
           <Field label="Rarity" className="grow"><select value={it.rarity ?? ""} onChange={(e) => up({ rarity: e.target.value || undefined })}><option value="" />{rs.rarities.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</select></Field>
           <Field label="Worth" className="grow"><input value={it.value ?? ""} onChange={(e) => up({ value: e.target.value || undefined })} /></Field>
