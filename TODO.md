@@ -86,7 +86,7 @@ Left for later:
 
 - [x] A link to the sample bundles beside "Worlds", since a first visit starts with nothing
 - [ ] Add a sample with one click, instead of downloading it from GitHub and adding the file
-- [ ] Voices, Rewrite and drafted triggers there. Parley refuses web pages from other sites, so this needs a setting in Parley first
+- [ ] Voices, Rewrite and drafted triggers there. Parley refuses web pages from other sites, so it waits for a setting there (noted in Parley's own TODO.md). Then: send the token, and lift the "not from this page" notice in Connections
 - [ ] Paint with a real ComfyUI through the new Connections dialog. So far it was only tried with a stand-in
 
 ## 8. What other DM tools do better
