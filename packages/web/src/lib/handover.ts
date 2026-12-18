@@ -7,6 +7,8 @@
 // address at home, which a request from this page wouldn't.
 
 const HELLO = "tta:hello", BUNDLE = "tta:bundle", THANKS = "tta:thanks", MAX = 300 << 20;
+/** Where this browser keeps the address of somebody's own Table Top Assistant, as it was last time. */
+export const PLAY_AT = "tta.playAt";
 export interface Parcel { title: string; bytes: ArrayBuffer }
 
 /** An address as people type it. */

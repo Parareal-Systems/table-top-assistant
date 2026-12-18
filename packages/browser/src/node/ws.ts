@@ -1,5 +1,5 @@
-// ws, without the network: a table tried out in the page is a pair of sockets
-// that hand each other what they're sent.
+// ws, in a page: a table tried out here is a pair of sockets that hand each other
+// what they're sent, and a line to Parley is the browser's own socket.
 
 type Listener = (...a: never[]) => void;
 
@@ -11,7 +11,16 @@ export class WebSocket {
   other: { take: (data: string) => void; end: (code: number, reason: string) => void } | null = null;
   private on_ = new Map<string, Listener[]>();
 
-  constructor(url?: string) { if (url) throw new Error("There are no voices here: this is the workshop only"); }
+  /** With an address: a line to a server. A page can't send headers with it, so a token goes in the address. */
+  constructor(url?: string, _o?: unknown) {
+    if (!url) return;
+    const real = new globalThis.WebSocket(url);
+    real.onopen = () => { if (this.readyState === 0) { this.readyState = 1; this.emit("open"); } };
+    real.onmessage = (e) => { if (this.readyState === 1) this.emit("message", e.data); };
+    real.onerror = () => { if (this.readyState !== 3) this.emit("error", new Error("the browser got no line to it")); };
+    real.onclose = (e) => { if (this.readyState !== 3) { this.readyState = 3; this.emit("close", e.code, e.reason); } };
+    this.other = { take: (data) => real.send(data), end: () => real.close() };
+  }
   on(what: string, f: Listener): this { this.on_.set(what, [...(this.on_.get(what) ?? []), f]); return this; }
   emit(what: string, ...a: unknown[]): void { for (const f of this.on_.get(what) ?? []) (f as (...a: unknown[]) => void)(...a); }
   send(data: string): void { if (this.readyState === 1) this.other?.take(data); }

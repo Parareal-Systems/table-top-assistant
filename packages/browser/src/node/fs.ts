@@ -1,5 +1,6 @@
 // node:fs, as far as the app uses it: files in memory, and those under /data and
-// /bundles are kept by the browser as well.
+// /bundles are kept by the browser as well. Spoken lines aren't: all that's kept is
+// read again at every start, and they'd soon be most of it.
 
 import { Buffer } from "buffer";
 import { keep, readAll } from "../disk.ts";
@@ -7,7 +8,7 @@ import { dirname, resolve } from "./path.ts";
 
 interface File { data: Uint8Array; at: number }
 const files = new Map<string, File>(), folders = new Set<string>(["/"]);
-const kept = (p: string) => (p.startsWith("/data/") || p.startsWith("/bundles/")) && !p.startsWith("/data/tmp/") && !p.endsWith(".part") && !p.endsWith(".tmp");
+const kept = (p: string) => (p.startsWith("/data/") || p.startsWith("/bundles/")) && !p.startsWith("/data/tmp/") && !p.startsWith("/data/audio/") && !p.endsWith(".part") && !p.endsWith(".tmp");
 
 export async function loadFiles(): Promise<void> {
   for (const [p, f] of await readAll<File>("files")) { files.set(String(p), f); mkdirSync(dirname(String(p))); }

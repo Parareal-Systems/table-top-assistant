@@ -3,9 +3,9 @@
 // that isn't there is left out of the pages (see gear() in lib/session.ts).
 //
 // With a server it's the server that talks to them. Where the app runs inside
-// the page, the browser does: ComfyUI then has to allow this page, and the
-// browser has to allow it the way into your network. Neither says which of the
-// two went wrong, so this tries to find out. Parley turns such pages away.
+// the page, the browser does: Parley and ComfyUI then have to allow this page,
+// and the browser has to allow it the way into your network. None of them says
+// which went wrong, so this tries to find out.
 
 import { useState, type ReactNode } from "react";
 import { get, pickFile, put } from "../lib/api.ts";
@@ -16,47 +16,64 @@ import type { ResourceState } from "../lib/types.ts";
 import { Busy, Dot, Field, Loading, Modal } from "./ui.tsx";
 
 interface Connected {
-  parley: { url: string; token: boolean; given: string; suggest: string; possible: boolean };
+  parley: { url: string; token: boolean; given: string; suggest: string };
   comfy: { url: string; workflow: string | null; given: string; suggest: string; engine: boolean };
 }
 
 /** Addresses a secure page may call without encryption, where the browser allows it at all. */
 const nearby = (host: string) => /^(localhost|\[?::1\]?|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(host) || host.endsWith(".local");
 
-function readAddress(given: string): string {
+function readAddress(given: string, port: string): string {
   const text = given.trim(), full = /^\w+:\/\//.test(text) ? text : `http://${text}`;
-  if (!URL.canParse(full) || !/^https?:/.test(full)) throw new Error("That isn't an address. It looks like http://127.0.0.1:8188");
+  if (!URL.canParse(full) || !/^https?:/.test(full)) throw new Error(`That isn't an address. It looks like http://127.0.0.1:${port}`);
   const u = new URL(full);
-  if (location.protocol === "https:" && u.protocol === "http:" && !nearby(u.hostname)) throw new Error(`Browsers only let a secure page call "${u.hostname}" by its number. Use the machine's address on your network, like http://192.168.1.20:${u.port || 8188}`);
+  if (location.protocol === "https:" && u.protocol === "http:" && !nearby(u.hostname)) throw new Error(`Browsers only let a secure page call "${u.hostname}" by its number. Use the machine's address on your network, like http://192.168.1.20:${u.port || port}`);
   return full.replace(/\/+$/, "");
 }
 
-async function reach(url: string): Promise<void> {
+/** What tells a service apart from anything else at its address, and how it lets a page in. */
+interface Known { name: string; path: string; is: (body: Record<string, unknown>) => boolean; letIn: string }
+const PARLEY: Known = { name: "Parley", path: "/api/models", is: (b) => "current" in b && "status" in b, letIn: `PARLEY_ALLOWED_ORIGINS=${location.origin}` };
+const COMFY: Known = { name: "ComfyUI", path: "/system_stats", is: (b) => Array.isArray(b.devices), letIn: `--enable-cors-header ${location.origin}` };
+
+async function reach(url: string, it: Known, token = ""): Promise<void> {
   // the browser may stop here to ask for permission, so there's time to answer
-  const ask = (init: RequestInit) => fetch(`${url}/system_stats`, { ...init, cache: "no-store", signal: AbortSignal.timeout(60_000) });
-  let why: unknown;
-  try {
-    const r = await ask({});
-    if (r.ok && Array.isArray((await r.json() as { devices?: unknown }).devices)) return;
-    throw new Error(`Something answers at ${url}, but it isn't ComfyUI (HTTP ${r.status})`);
-  } catch (e) { why = e; }
-  if (why instanceof Error && /isn't ComfyUI/.test(why.message)) throw why;
-  const state = await navigator.permissions?.query({ name: "local-network-access" as PermissionName }).then((p) => p.state, () => "");
-  if (state === "denied") throw new Error("The browser doesn't let this page into your network. Allow \"Local network access\" in the site settings beside the address, then try again");
-  if (await ask({ mode: "no-cors" }).then(() => true, () => false)) throw new Error(`ComfyUI is there, but it doesn't let this page in. Start it with --enable-cors-header ${location.origin}`);
-  throw new Error(`Nothing answers at ${url}. Is ComfyUI running? Some browsers also block this kind of call without asking: Chrome and Edge allow it`);
+  const ask = (init: RequestInit) => fetch(`${url}${it.path}`, { ...init, cache: "no-store", signal: AbortSignal.timeout(60_000) });
+  const r = await ask(token ? { headers: { Authorization: `Bearer ${token}` } } : {}).catch(() => null);
+  if (r) {
+    const body = await r.json().catch(() => null) as Record<string, unknown> | null;
+    if (r.ok && body && it.is(body)) return;
+    if (r.status === 401) throw new Error(token ? `${it.name} doesn't accept that token` : `${it.name} asks for a token`);
+    throw new Error(`Something answers at ${url}, but it isn't ${it.name}${typeof body?.error === "string" ? `: ${body.error.slice(0, 200)}` : ` (HTTP ${r.status})`}`);
+  }
+  // newer browsers ask for this machine and for the network apart
+  const own = /^(localhost|\[::1\]|127\.)/.test(new URL(url).hostname), states = await Promise.all(["local-network-access", own ? "loopback-network" : "local-network"].map((name) => navigator.permissions?.query({ name: name as PermissionName }).then((p) => p.state, () => "")));
+  if (states.includes("denied")) throw new Error("The browser doesn't let this page into your network. Allow \"Local network access\" in the site settings beside the address, then try again");
+  if (await ask({ mode: "no-cors" }).then(() => true, () => false)) throw new Error(`${it.name} is there, but it doesn't let this page in. Start it with ${it.letIn}`);
+  throw new Error(`Nothing answers at ${url}. Is ${it.name} running? Some browsers also block this kind of call without asking: Chrome and Edge allow it`);
+}
+
+function LetIn({ it, how }: { it: Known; how: string }) {
+  return (
+    <div className="col small" style={{ gap: 6 }}>
+      <b>It has to let this page in</b>
+      <span>{how}</span>
+      <code style={{ userSelect: "all", overflowWrap: "anywhere" }}>{it.letIn}</code>
+      <span className="muted">Chrome and Edge then ask once whether this page may reach your local network.</span>
+    </div>
+  );
 }
 
 /** In the top bar: what's connected, and the way to change it. */
 export function ConnectChip({ state }: { state: ResourceState | null }) {
-  const [open, setOpen] = useState(false), { voices, pictures } = gear(state), here = backend().here;
+  const [open, setOpen] = useState(false), { voices, pictures } = gear(state);
   const busy = state?.mode === "forge" || !!state?.transition, nothing = !voices && !pictures;
   if (!state) return null;
   return (
     <>
       <button className="small connect" onClick={() => setOpen(true)} title="Voices come from Parley, pictures from ComfyUI. Click to connect either">
-        {nothing ? (here ? "Connect ComfyUI" : "Connect voices or pictures") : <>
-          {!here && <span><Dot tone={voices ? "good" : "off"} /> Voices</span>}
+        {nothing ? "Connect voices or pictures" : <>
+          <span><Dot tone={voices ? "good" : "off"} /> Voices</span>
           <span>{state.transition ? <span className="spinner" /> : <Dot tone={!pictures ? "off" : busy ? "warn" : "good"} />} {busy ? "Painting" : "Pictures"}</span>
         </>}
       </button>
@@ -97,20 +114,26 @@ function Service({ name, what, on, up, children }: { name: string; what: string;
 
 function Voices({ now, again }: { now: Connected["parley"]; again: () => Promise<void> }) {
   const [url, setUrl] = useState(now.url || now.suggest), [token, setToken] = useState(""), res = useSignal(resources), { voices } = gear(res);
-  const p = res?.services.parley;
+  const p = res?.services.parley, here = backend().here;
   return (
-    <Service name="Parley" on={!!now.url} up={voices} what="Voices for the narrator and everybody you meet, and the storyteller, who answers for them and drafts people, lore, quests and triggers. Without it, people speak in the lines you wrote.">
-      {!now.possible ? <p className="small" style={{ margin: 0 }}>Not from this page: Parley turns away pages from other sites. Run the app itself to use it, with Docker or <code>npm start</code>. What you make here opens there.</p> : <>
-        {voices && !p?.voice.breeze && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>{p?.voice.up ? "Its Breeze voices are switched off, so people only write. Switch them on in Parley's settings." : "Its voice service isn't answering, so people only write for now."}</p>}
-        <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8770" spellCheck={false} inputMode="url" /></Field>
-        <Field label="Token" hint="Only if your Parley was set up with one."><input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={now.token ? "The one you gave" : ""} /></Field>
-        <div className="row">
-          {now.url && <Busy onClick={async () => { await change({ parley: { url: "" } }, again); toast("Parley is disconnected", "info"); }}>Disconnect</Busy>}
-          {now.given && <Busy className="ghost" title={now.given} onClick={async () => { await change({ parley: null }, again); toast("Back to the server's own Parley", "good"); }}>Use the server's own</Busy>}
-          <span className="grow" />
-          <Busy className={voices ? "" : "primary"} disabled={!url.trim()} onClick={async () => { await change({ parley: { url, ...(token ? { token } : {}) } }, again); setToken(""); toast("Parley is connected", "good"); }}>{now.url ? "Connect again" : "Connect Parley"}</Busy>
-        </div>
-      </>}
+    <Service name="Parley" on={!!now.url} up={voices} what={here
+      ? "Voices for the narrator and everybody you meet, who then answer in their own words. It's your own copy: this browser talks to it directly, and the address is only kept here. Having the storyteller draft things takes the app itself."
+      : "Voices for the narrator and everybody you meet, and the storyteller, who answers for them and drafts people, lore, quests and triggers. Without it, people speak in the lines you wrote."}>
+      {voices && !p?.voice.breeze && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>{p?.voice.up ? "Its Breeze voices are switched off, so people only write. Switch them on in Parley's settings." : "Its voice service isn't answering, so people only write for now."}</p>}
+      <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8770" spellCheck={false} inputMode="url" /></Field>
+      <Field label="Token" hint="Only if your Parley was set up with one."><input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={now.token ? "The one you gave" : ""} /></Field>
+      {here && <LetIn it={PARLEY} how="Put this line in Parley's .env and start it again:" />}
+      <div className="row">
+        {now.url && <Busy onClick={async () => { await change({ parley: { url: "" } }, again); toast("Parley is disconnected", "info"); }}>Disconnect</Busy>}
+        {now.given && <Busy className="ghost" title={now.given} onClick={async () => { await change({ parley: null }, again); toast("Back to the server's own Parley", "good"); }}>Use the server's own</Busy>}
+        <span className="grow" />
+        <Busy className={voices ? "" : "primary"} disabled={!url.trim()} onClick={async () => {
+          const to = here ? readAddress(url, "8770") : url;
+          // the token given before isn't shown, so this page can't try it: Parley's own answer tells
+          if (here && (token || !now.token || to !== now.url)) await reach(to, PARLEY, token);
+          await change({ parley: { url: to, ...(token ? { token } : {}) } }, again); setToken(""); toast("Parley is connected", "good");
+        }}>{now.url ? "Connect again" : "Connect Parley"}</Busy>
+      </div>
     </Service>
   );
 }
@@ -136,19 +159,14 @@ function Pictures({ now, again }: { now: Connected["comfy"]; again: () => Promis
         </div>
         <small>Only needed if your ComfyUI has other models. Text to image, exported in API format.</small>
       </div>
-      {here && <div className="col small" style={{ gap: 6 }}>
-        <b>It has to let this page in</b>
-        <span>Start ComfyUI with this added to its command:</span>
-        <code style={{ userSelect: "all", overflowWrap: "anywhere" }}>--enable-cors-header {location.origin}</code>
-        <span className="muted">Chrome and Edge then ask once whether this page may reach your local network.</span>
-      </div>}
+      {here && <LetIn it={COMFY} how="Start ComfyUI with this added to its command:" />}
       <div className="row">
         {(now.url || now.engine) && <Busy onClick={async () => { await change({ comfy: { url: "" } }, again); toast("ComfyUI is disconnected", "info"); }}>Disconnect</Busy>}
         {now.given && <Busy className="ghost" title={now.given} onClick={async () => { await change({ comfy: null }, again); toast("Back to the server's own", "good"); }}>Use the server's own</Busy>}
         <span className="grow" />
         <Busy className={pictures ? "" : "primary"} disabled={!url.trim()} onClick={async () => {
-          const to = here ? readAddress(url) : url;
-          if (here) await reach(to);
+          const to = here ? readAddress(url, "8188") : url;
+          if (here) await reach(to, COMFY);
           await change({ comfy: { url: to, ...(flow ? { workflow: flow } : drop ? { workflow: null } : {}) } }, again);
           setFlow(null); setDrop(false);
           toast("ComfyUI is connected", "good");

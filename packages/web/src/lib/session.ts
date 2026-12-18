@@ -5,15 +5,18 @@ import { get } from "./api.ts";
 import { Signal, useSignal } from "./store.ts";
 import type { ResourceState } from "./types.ts";
 
-/** `only`: the server is there to play campaigns, or to make them. `meshes`: its forge can build them. */
-export interface Session { host: boolean; local: boolean; only: "" | "play" | "create"; meshes: boolean }
-const NOBODY: Session = { host: false, local: false, only: "", meshes: false };
+/** `only`: the server is there to play campaigns, or to make them. `meshes`: its forge can build them. `other`: where the one for the other half is. */
+export interface Session { host: boolean; local: boolean; only: "" | "play" | "create"; meshes: boolean; other: string }
+const NOBODY: Session = { host: false, local: false, only: "", meshes: false, other: "" };
 export const session = new Signal<Session & { checked: boolean }>({ ...NOBODY, checked: false });
 export const resources = new Signal<ResourceState | null>(null);
 
-/** What can be offered: voices and the storyteller need Parley, painting needs
- *  ComfyUI. Neither needs the other, so never ask for one to show the other. */
-export const gear = (r: ResourceState | null | undefined) => ({ voices: !!r?.services.parley?.ready, pictures: !!r?.services.forge?.ready });
+/** `other` as this browser opens it: a port alone is one of the machine this page came from. */
+export const otherHalf = (other: string) => (other.startsWith(":") ? `${location.protocol}//${location.hostname}${other}` : other);
+
+/** What can be offered: voices need Parley, drafts its language model as well (which
+ *  a page can't reach), painting needs ComfyUI. Never ask for one to show the other. */
+export const gear = (r: ResourceState | null | undefined) => ({ voices: !!r?.services.parley?.ready, drafts: !!r?.services.parley?.drafts, pictures: !!r?.services.forge?.ready });
 /** What painting would quiet, in words, or "" when ComfyUI is on a machine of its own. */
 export const quiets = (r: ResourceState | null | undefined, now = false) => {
   const s = now ? r?.resting : r?.shares ?? { llm: true, voice: true };

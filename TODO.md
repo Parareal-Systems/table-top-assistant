@@ -81,7 +81,8 @@ Left for later:
 - [x] A picture that ComfyUI doesn't finish is taken off it, and its job says when other work there slows it down
 - [ ] Two programs painting at once on one ComfyUI (a campaign built beside the app) still push each other's models out. Let them take turns
 - [ ] A world's textures in one job, so the models load once instead of once a texture
-- [ ] "new pictures at the table need a ComfyUI" fails when a real ComfyUI answers at 127.0.0.1:8188; and the full test run is flaky (workshop, triggers), each passing alone
+- [x] "new pictures at the table need a ComfyUI" passes when a real ComfyUI answers at 127.0.0.1:8188
+- [ ] The full test run is flaky (workshop, triggers), each passing alone
 - [ ] A tab that was open during an update goes on with the old version until it's reloaded. It should notice and offer to reload
 - [x] Tests talk to a stand-in for Parley, so they never need the real one
 - [x] Only Breeze voices, the narrator's too, with effects for rats, giants, ghosts and radios; every line equally loud
@@ -94,8 +95,11 @@ Left for later:
 - [x] A link to the sample bundles beside "Worlds", since a first visit starts with nothing
 - [x] "Play" asks where: in the browser, or on a Table Top Assistant of your own, which gets the world handed over
 - [x] A link to the project on GitHub in the header
+- [x] Links between playing and building: **Build** and **Play** on the two start pages, and from a table back to its world
 - [ ] Add a sample with one click, instead of downloading it from GitHub and adding the file
-- [ ] Voices, Rewrite and drafted triggers there. Parley refuses web pages from other sites, so it waits for a setting there (noted in Parley's own TODO.md). Then: send the token, and lift the "not from this page" notice in Connections
+- [x] Voices there, through a Parley that names the page in `PARLEY_ALLOWED_ORIGINS`
+- [x] Trying a world out there works again (it called `setImmediate`, which browsers don't have), and a test finds such gaps
+- [ ] Rewrite and drafted triggers there. They ask Parley's language model directly, which lets no page in; see the storyteller in 10
 - [ ] Paint with a real ComfyUI through the new Connections dialog. So far it was only tried with a stand-in
 
 ## 8. What other DM tools do better

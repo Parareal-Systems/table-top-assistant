@@ -8,18 +8,19 @@ import "../../web/src/styles.css";
 import { assemble } from "../../server/src/app.ts";
 import { loadConfig, type Config } from "../../server/src/config.ts";
 import type { Store as ServerStore } from "../../server/src/db";
-import { HttpError } from "../../server/src/http.ts";
+import { HttpError, sendFile } from "../../server/src/http.ts";
 import { flush, openDisk, trouble } from "./disk.ts";
 import { ask, fileOf } from "./local.ts";
 import { Store } from "./node/db.ts";
 import { loadFiles, rmSync } from "./node/fs.ts";
 import { line } from "./node/ws.ts";
 
-/** The workshop only, with no voices: a page may not call a Parley, and mustn't try.
- *  Its ComfyUI is whichever this browser is told about (see connections.ts). */
+/** The workshop only. Its Parley and its ComfyUI are whichever this browser is told
+ *  about (see connections.ts); until then it mustn't call any. It has a name of its
+ *  own, so it never takes a GPU that a server lent for one it lent itself. */
 function settings(): Config {
   const c = loadConfig();
-  return { ...c, page: true, only: "create", dataDir: "/data", bundlesDir: "/bundles", parley: { ...c.parley, enabled: false }, forge: { ...c.forge, mode: "url", comfyUrl: "" } };
+  return { ...c, page: true, only: "create", dataDir: "/data", bundlesDir: "/bundles", parley: { ...c.parley, enabled: false, clientName: "table-top-assistant-page" }, forge: { ...c.forge, mode: "url", comfyUrl: "" } };
 }
 
 export async function start(): Promise<void> {
@@ -36,6 +37,13 @@ export async function start(): Promise<void> {
   app.api.del("/api/campaigns/:key", (ctx) => {
     if (!app.library.keys().includes(ctx.params.key!)) throw new HttpError(404, "no such campaign");
     rmSync(app.library.file(ctx.params.key!));
+  });
+
+  // with a server, main.ts hands these out
+  app.api.get("/media/audio/:file", (ctx) => {
+    const p = app.hub.audioPath(ctx.params.file!);
+    if (!p) throw new HttpError(404, "no such audio");
+    sendFile(ctx.req, ctx.res, p);
   });
 
   // what was still being written when the page goes away

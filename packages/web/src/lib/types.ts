@@ -72,7 +72,7 @@ export interface ResourceState {
   mode: "table" | "forge";
   transition: null | { target: "table" | "forge"; reason: string; steps: Step[]; startedAt: number; estimateSec: number };
   error: string | null;
-  services: { parley: (ParleyStatus & { ready: boolean }) | null; forge: { up: boolean; mock: boolean; ready: boolean; busy?: number; problem?: string | null } | null };
+  services: { parley: (ParleyStatus & { ready: boolean; drafts: boolean }) | null; forge: { up: boolean; mock: boolean; ready: boolean; busy?: number; problem?: string | null } | null };
   /** Which of Parley's two gave up the GPU to the forge, and which would have to. */
   resting: { llm: boolean; voice: boolean };
   shares: { llm: boolean; voice: boolean };

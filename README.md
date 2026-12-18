@@ -19,16 +19,26 @@ kept by your browser and goes nowhere else, so download a bundle of what you wan
 to keep. It starts empty: download one of the [samples](content/bundles) and **Add a
 bundle** to see how it's done, or start from nothing.
 
-It has no voices, and nobody can join you there. For a game with friends, start
-`play` below. **Play** in the workshop then asks where: here in the browser, or on
-your own server. That opens in a new tab, takes the world along, and asks you
-before it adds anything.
+Nobody can join you there. For a game with friends, start `play` below. **Play** in
+a world then asks where: here in the browser, or on your own server. That opens in a
+new tab, takes the world along, and asks you before it adds anything.
 
-It can paint with a ComfyUI of your own (**Connect ComfyUI**, at the top), at
-`http://127.0.0.1:8188` or an address on your network. ComfyUI has to let the page
-in: add `--enable-cors-header` and the page's address to its command. The dialog
-shows the exact line. Use Chrome or Edge for that: they ask once whether the page
-may reach your network, other browsers may just refuse.
+It can use a Parley and a ComfyUI of your own, on your machine or your network
+(**Connect voices or pictures**, at the top). Your browser calls them directly, and
+nothing goes through GitHub. Each has to let the page in first:
+
+| | Address, for example | What to add |
+| --- | --- | --- |
+| Parley, for the voices | `http://127.0.0.1:8770` | `PARLEY_ALLOWED_ORIGINS=https://parareal-systems.github.io` in its `.env` |
+| ComfyUI, for the pictures | `http://127.0.0.1:8188` | `--enable-cors-header https://parareal-systems.github.io` to its command |
+
+That's the address the page ends up at; for a copy of your own, the dialog shows
+the line with yours. Start each again after that. Use Chrome or Edge: they ask once
+whether the page may reach your network, other browsers may just refuse. Give
+machines by number (`http://192.168.1.20:8188`), because browsers don't let a secure
+page call other names without encryption. Parley's language model lets no page in,
+so people answer in their own words there, but **Rewrite** and the drafts need the
+app itself.
 
 ## Start it
 
@@ -113,6 +123,7 @@ Set these on the command line or in a file called `.env`:
 | `TTA_HOST_KEY` | both | A host key of your own, instead of a made-up one |
 | `TTA_HOST_IP` | both | This machine's address on your network, such as `192.168.1.20`. A container can't see it, so it tells the app that a ComfyUI or Parley given by that address is on the same machine as one given as `host.docker.internal`. Only needed when you mix the two |
 | `TTA_PLAY_PORT`, `TTA_CREATE_PORT` | both | Other ports |
+| `TTA_CREATE_URL`, `TTA_PLAY_URL` | `play`, `create` | Where **Build** and **Play**, at the top of the start page, lead: each to the other one. Only needed if that isn't at its port of the same machine. If the other one isn't running, **Build** opens the workshop on GitHub Pages |
 
 Both work without either service: people then write instead of speak, and you
 bring your own pictures. You can also connect them later, in the app.

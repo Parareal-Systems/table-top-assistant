@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Ruleset, World } from "@tta/engine";
-import { REPO, HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
+import { REPO, HostKeyPrompt, OtherHalf, TopBar, WorkshopMode } from "../components/Chrome.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../components/ui.tsx";
 import { ApiError, del, get, pickBinary, pickFile, post, saveBundle, upload } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
@@ -22,7 +22,7 @@ export function Home() {
 
   return (
     <div className="app">
-      <TopBar right={<><a className="btn small" href="#/credits">Credits</a><WorkshopMode /></>} />
+      <TopBar right={<><OtherHalf /><a className="btn small" href="#/credits">Credits</a><WorkshopMode /></>} />
       <main className="page">
         <div className="container">
           <section className="hero">
@@ -229,7 +229,7 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
   const [rulesetId, setRulesetId] = useState("");
   const [tagline, setTagline] = useState("");
   const [tone, setTone] = useState("");
-  const [art, setArt] = useState(""), { voices, pictures } = useGear();
+  const [art, setArt] = useState(""), { drafts, pictures } = useGear();
   if (!campaigns.data || !rulesets.data) return <Modal title="A new world" onClose={onClose}><Loading what="your campaigns" /></Modal>;
   const from = campaigns.data.find((x) => x.key === (on ?? campaigns.data![0]?.key)), copy = !!from && whole === "all";
   const rules = rulesetId || (from ? "" : rulesets.data.find((r) => r.id === "srd5-lite")?.id ?? rulesets.data[0]?.id ?? "");
@@ -257,7 +257,7 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
           </select>
         </Field>}
         <Field label="Tagline"><input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={copy ? from.tagline : "Fog, salt and old bells"} /></Field>
-        <Field label="Tone and setting" hint={`${voices ? "Goes into every NPC and lore entry the storyteller writes." : "What it feels like to be there."}${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
+        <Field label="Tone and setting" hint={`${drafts ? "Goes into every NPC and lore entry the storyteller writes." : "What it feels like to be there."}${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
           <textarea value={tone} onChange={(e) => setTone(e.target.value)} placeholder="Folk-horror coastal fantasy. Small towns, old superstitions, the sea takes what it is owed." />
         </Field>
         {pictures && <Field label="Art direction" hint={`Goes into every texture and portrait the forge paints.${from ? " Left empty, new pictures match the ones it starts with." : ""}`}>

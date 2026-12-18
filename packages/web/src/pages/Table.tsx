@@ -79,7 +79,7 @@ type Side = "log" | "hero" | "dice" | "npcs" | "party" | "story" | "dm";
 function Connected({ room, join, onLeave }: { room: string; join: { name: string; pin?: string; spectator?: boolean }; onLeave: () => void }) {
   const client = useMemo(() => new TableClient({ room, name: join.name, pin: join.pin, spectator: join.spectator, dmKey: localStorage.getItem(`tta.dmKey.${room}`) ?? undefined }), [room]);
   useEffect(() => () => client.close(), [client]);
-  const s = useSignal(client.state), isHost = useSignal(session).host;
+  const s = useSignal(client.state), { host: isHost, only } = useSignal(session);
   const [side, setSide] = useState<Side>("log");
   const [tool, setTool] = useState<Tool>("select");
   const [sel, setSel] = useState<{ kind: "token" | "object"; id: string } | null>(null);
@@ -163,6 +163,7 @@ function Connected({ room, join, onLeave }: { room: string; join: { name: string
         {isHost && !spectator && <ConnectChip state={s.resources} />}
         {(dm || lead) && !spectator && !backend().here && <button className="small" onClick={() => setSaving(true)} title="Writes the whole campaign as it stands to a file next to its package">💾 Save</button>}
         {gear(s.resources).voices && <SoundToggle />}
+        {isHost && only !== "play" && s.world && <a className="btn small" href={`#/w/${s.world.testOf ?? s.world.id}`} title="Open this world in the workshop">🔧 Build</a>}
         <button className="small ghost" onClick={onLeave}>Leave</button>
       </>}>
         <span>/</span><b>{s.world?.name}</b>{!backend().here && <button className="badge accent mono invite" title="Friends join with this code. Click to copy a link." onClick={() => invite(s)}>{s.room.id}</button>}

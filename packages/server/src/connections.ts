@@ -18,8 +18,8 @@ interface Chosen {
 /** What the app may know. The token stays here: it only hears whether there is one. */
 export interface Connections {
   /** `url`: empty when there is none. `given`: what the server was started with, if that isn't
-   *  what's in use. `suggest`: where to look first. `possible`: a page can't call a Parley. */
-  parley: { url: string; token: boolean; given: string; suggest: string; possible: boolean };
+   *  what's in use. `suggest`: where to look first. */
+  parley: { url: string; token: boolean; given: string; suggest: string };
   /** `engine`: painted by the asset engine, from its folder, which is started when it's needed. */
   comfy: { url: string; workflow: string | null; given: string; suggest: string; engine: boolean };
 }
@@ -48,7 +48,7 @@ export class Connecting {
   /** Writes into the settings everybody already holds. */
   private apply(): void {
     const { parley: p, comfy: c } = this.chosen, { parley, forge } = this.given;
-    Object.assign(this.cfg.parley, parley, !p || this.cfg.page ? {} : !p.url ? { enabled: false } : { enabled: true, token: p.token, ...(p.url === parley.url ? {} : parleyAt(p.url)) });
+    Object.assign(this.cfg.parley, parley, !p ? {} : !p.url ? { enabled: false } : { enabled: true, token: p.token, ...(this.cfg.page ? fromPage(p.url) : p.url === parley.url ? {} : parleyAt(p.url)) });
     Object.assign(this.cfg.forge, forge, !c ? {} : { mode: "url", comfyUrl: c.url, urlWorkflow: c.workflow ? this.flow : forge.urlWorkflow });
   }
 
@@ -56,7 +56,7 @@ export class Connecting {
     const { parley, forge } = this.cfg, c = this.chosen, { parley: p, forge: f } = this.given;
     const byUrl = forge.mode === "url", engine = f.mode === "mock" || (f.mode === "comfy" && engineAt(f.repo));
     return {
-      parley: { url: parley.enabled ? parley.url : "", token: parley.enabled && !!parley.token, given: c.parley && p.enabled && (c.parley.url !== p.url) ? p.url : "", suggest: p.url, possible: !this.cfg.page },
+      parley: { url: parley.enabled ? parley.url : "", token: parley.enabled && !!parley.token, given: c.parley && p.enabled && (c.parley.url !== p.url) ? p.url : "", suggest: p.url },
       comfy: {
         url: byUrl ? forge.comfyUrl : "", workflow: c.comfy ? c.comfy.workflow : byUrl && forge.urlWorkflow ? forge.urlWorkflow.split("/").pop()! : null,
         given: !c.comfy ? "" : engine ? "the game asset engine" : f.mode === "url" && f.comfyUrl !== c.comfy.url ? f.comfyUrl : "", suggest: f.comfyUrl || "http://127.0.0.1:8188", engine: !byUrl && engine,
@@ -68,14 +68,14 @@ export class Connecting {
   async change(b: Change): Promise<void> {
     const now = this.chosen;
     if (b.parley !== undefined) {
-      if (this.cfg.page) throw new HttpError(400, "Parley turns away pages from other sites, so this one can't use it");
       if (b.parley === null) delete now.parley;
       else if (!b.parley.url) now.parley = { url: "", token: "" };
       else {
         const url = read(b.parley.url, "Parley", "http://192.168.1.20:8781"), same = url === this.cfg.parley.url;
         // it isn't shown, so saving the same address again without one keeps it
         const token = b.parley.token || (same ? this.cfg.parley.token : "");
-        await findParley(url, token);
+        // the browser has looked already: only it can say why it wasn't let in
+        if (!this.cfg.page) await findParley(url, token);
         now.parley = { url, token };
       }
     }
@@ -84,7 +84,6 @@ export class Connecting {
       else if (!b.comfy.url) now.comfy = { url: "", workflow: now.comfy?.workflow ?? null };
       else {
         const url = read(b.comfy.url, "ComfyUI", "http://192.168.1.20:8188");
-        // the browser has looked already: only it can say why it wasn't let in
         if (!this.cfg.page) await findComfy(url);
         if (b.comfy.workflow) writeFileSync(this.flow, b.comfy.workflow.text);
         now.comfy = { url, workflow: b.comfy.workflow === undefined ? now.comfy?.workflow ?? null : b.comfy.workflow?.name ?? null };
@@ -94,6 +93,10 @@ export class Connecting {
     this.apply();
   }
 }
+
+/** Parley lets the sites it's told about in at its own address, so its voices are
+ *  asked for there. Its language model has no such list: no page gets through. */
+const fromPage = (url: string): Pick<Config["parley"], "url" | "voiceUrl" | "llmUrl"> => ({ url, voiceUrl: `${url}/voice`, llmUrl: "" });
 
 function read(given: string, whose: string, like: string): string {
   try { return address(given.trim(), whose, like); } catch (e) { throw new HttpError(400, (e as Error).message); }

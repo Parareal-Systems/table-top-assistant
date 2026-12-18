@@ -18,7 +18,7 @@ export interface ResourceState {
   error: string | null;
   services: {
     /** `ready`: connected, so whatever needs it can be offered. The two don't need each other. */
-    parley: (ParleyStatus & { ready: boolean }) | null;
+    parley: (ParleyStatus & { ready: boolean; /** Its language model can be asked to write things, too. */ drafts: boolean }) | null;
     forge: { up: boolean; mock: boolean; ready: boolean; busy?: number; problem?: string | null } | null;
   };
   /** Which of Parley's two gave up the GPU to the forge, and so are resting now. */
@@ -94,7 +94,7 @@ export class Resources {
     this.state.shares = shares;
     const talks = this.lately("parley", p.up), paints = this.lately("forge", f.up);
     this.state.services = {
-      parley: { ...p, ready: this.cfg.parley.enabled && talks },
+      parley: { ...p, ready: this.cfg.parley.enabled && talks, drafts: this.cfg.parley.enabled && talks && !!this.cfg.parley.llmUrl },
       // the asset engine is started when it's needed, so its folder is enough
       forge: { up: f.up, mock: this.forge.mock, busy: f.busy, problem, ready: !problem && (!this.forge.byUrl || paints || this.state.mode === "forge") },
     };
@@ -120,7 +120,8 @@ export class Resources {
   /** Which of Parley's two are on ComfyUI's machine. */
   private async sharing(): Promise<{ llm: boolean; voice: boolean }> {
     const p = this.cfg.parley, on = (url: string) => this.forge.sharesGpuWith(url).catch(() => true);
-    if (this.forge.mock || !p.enabled) return { llm: false, voice: false };
+    // Parley lends its GPU to no page, so there's nothing to take turns with
+    if (this.forge.mock || !p.enabled || this.cfg.page) return { llm: false, voice: false };
     const [llm, voice] = await Promise.all([on(p.llmUrl), on(p.voiceUrl)]);
     return { llm, voice };
   }

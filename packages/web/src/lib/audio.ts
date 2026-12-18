@@ -2,7 +2,8 @@
 // Browsers only allow sound after the page has been clicked, so the first
 // click anywhere unlocks it.
 
-import { Signal } from "./store.ts";
+import { backend } from "./backend.ts";
+import { Signal, toast } from "./store.ts";
 
 export interface AudioState { muted: boolean; volume: number; playing: string | null; blocked: boolean; queued: number }
 
@@ -28,7 +29,9 @@ class AudioQueue {
 
   play(url: string, label = ""): void {
     if (this.state.get().muted) return;
-    this.queue.push({ url, label });
+    const at = url.startsWith("blob:") ? url : backend().file(url);
+    if (!at) { toast("That line isn't kept any more"); return; }
+    this.queue.push({ url: at, label });
     this.state.update((s) => ({ ...s, queued: this.queue.length }));
     if (!this.el) this.next();
   }

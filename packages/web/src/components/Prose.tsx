@@ -16,8 +16,8 @@ const SPOKEN: [string, string][] = [["Shorter", "Shorter: as few words as a real
 
 export interface ProseProps { kind: TextKind; value: string; onChange: (v: string) => void; label?: ReactNode; /** For a field without a label of its own. */ name?: string; hint?: ReactNode; /** What else there is to know: whose words they are, what the scene is. */ about?: () => string; rows?: number; /** One line only. */ line?: boolean; placeholder?: string; className?: string; onBlur?: () => void }
 export function Prose({ kind, value, onChange, label, name, hint, about, rows = 3, line, placeholder, className, onBlur }: ProseProps) {
-  const id = useId(), world = useContext(WritingFor), { voices } = useGear(), [open, setOpen] = useState(false);
-  const help = voices && !!world, text = value ?? "";
+  const id = useId(), world = useContext(WritingFor), { drafts } = useGear(), [open, setOpen] = useState(false);
+  const help = drafts && !!world, text = value ?? "";
   const common = { id, value: text, placeholder, onBlur, "aria-label": name };
   const button = help && <button type="button" className={`prose-ask${open ? " on" : ""}`} aria-expanded={open} title="The storyteller says it another way. Nothing changes until you take it" onClick={() => setOpen(!open)}>✨ {text.trim() ? "Rewrite" : "Write it"}</button>;
   return (

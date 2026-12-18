@@ -20,6 +20,7 @@ export class Llm {
   async available(): Promise<{ ok: boolean; reason?: string; model?: string }> {
     const g = this.gate.allowed();
     if (!g.ok) return g;
+    if (!this.parley.cfg.llmUrl) return { ok: false, reason: "only the app itself reaches Parley's language model, not a page" };
     const st = await this.parley.status();
     if (!st.up) return { ok: false, reason: `Parley is not answering (${st.error ?? "down"})` };
     if (st.hold?.held) return { ok: false, reason: `Parley has lent the GPU to ${st.hold.by}` };

@@ -15,6 +15,8 @@
 #   TTA_BUNDLES=~/campaigns                    other bundles to play
 #   TTA_HOST_KEY=something                     a host key of your own
 #   TTA_PLAY_PORT, TTA_CREATE_PORT             other ports
+#   TTA_PLAY_URL, TTA_CREATE_URL               where the two link to each other, if
+#                                              not at those ports of one machine
 #   TTA_UID, TTA_GID                           who owns the mounted files, if not 1000
 #
 # Neither is needed, and both can be connected in the app instead, at the top right.
@@ -47,6 +49,8 @@ services:
       # they are on the same machine
       TTA_HOST_IP: ${TTA_HOST_IP:-}
       TTA_HOST_KEY: ${TTA_HOST_KEY:-}
+      # What "Build" opens
+      TTA_CREATE_URL: ${TTA_CREATE_URL:-:${TTA_CREATE_PORT:-8801}}
     extra_hosts: ["host.docker.internal:host-gateway"]
 
   create:
@@ -70,6 +74,8 @@ services:
       TTA_PARLEY_LLM_URL: ${TTA_PARLEY_LLM_URL:-}
       TTA_PARLEY_TOKEN: ${TTA_PARLEY_TOKEN:-}
       TTA_HOST_KEY: ${TTA_HOST_KEY:-}
+      # What "Play" opens
+      TTA_PLAY_URL: ${TTA_PLAY_URL:-:${TTA_PLAY_PORT:-8800}}
     extra_hosts: ["host.docker.internal:host-gateway"]
 
 volumes:

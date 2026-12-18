@@ -5,4 +5,5 @@ import { Buffer } from "buffer";
 Object.assign(globalThis, {
   Buffer,
   process: { cwd: () => "/", env: {} },
+  setImmediate: (f: (...a: unknown[]) => void, ...a: unknown[]) => setTimeout(f, 0, ...a),
 });

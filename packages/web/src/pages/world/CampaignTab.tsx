@@ -58,7 +58,7 @@ export function CampaignTab({ world }: { world: World }) {
             <div className="row nowrap small" style={{ gap: 6 }}>from <Pick value={scene} empty="the start" options={(quests.data ?? []).flatMap((q) => q.nodes.map((n) => ({ key: n.id, label: n.title, group: (quests.data?.length ?? 0) > 1 ? q.title : undefined })))} onChange={setScene} /></div>
           </div>
           <span className="muted tiny">As the DM you see every trigger go off in the log, and can set any of them off yourself from the DM tab. Starting at a later scene works for the DM.</span>
-          {!backend().here && (!voices || !pictures) && <div className="row small"><span className="grow muted">{voices ? "People speak out loud." : "People answer in writing, with the lines you wrote."} {pictures ? "Players can have their hero painted." : "Heroes keep the pictures they come with."}</span><button className="small" onClick={() => setConnecting(true)}>{voices ? "Connect ComfyUI" : pictures ? "Connect Parley" : "Connect voices or pictures"}</button></div>}
+          {(!voices || !pictures) && <div className="row small"><span className="grow muted">{voices ? "People speak out loud." : "People answer in writing, with the lines you wrote."} {pictures ? "Players can have their hero painted." : "Heroes keep the pictures they come with."}</span><button className="small" onClick={() => setConnecting(true)}>{voices ? "Connect ComfyUI" : pictures ? "Connect Parley" : "Connect voices or pictures"}</button></div>}
           {connecting && <ConnectDialog onClose={() => setConnecting(false)} />}
         </div>
       </div>

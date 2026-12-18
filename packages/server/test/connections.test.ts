@@ -90,6 +90,8 @@ test("in another Parley nobody else's character is overwritten", { timeout: 60_0
 test("new pictures at the table need a ComfyUI", { timeout: 60_000 }, async (t) => {
   const s = await new TestServer().start({ TTA_PARLEY_ENABLED: "0", TTA_FORGE_MODE: "url", TTA_COMFY_URL: "" });
   t.after(() => s.stop());
+  // a real one may be running at the usual address
+  await s.api("/api/connections", { comfy: { url: "" } }, "PUT");
   const { room } = await s.api<{ room: string }>("/api/campaigns/drowned-bell/play", { mode: "solo-player" });
   const ann = await new Bot().join(s.url, room, "Ann"), hero = ann.party.find((c) => c.kind === "pc")!;
   t.after(() => ann.close());
@@ -102,4 +104,15 @@ test("new pictures at the table need a ComfyUI", { timeout: 60_000 }, async (t) 
   await s.api("/api/connections", { comfy: { url: await comfy(t) } }, "PUT");
   assert.equal(await ann.do({ t: "pc.paint", charId: hero.id }), null);
   assert.equal((await s.api<unknown[]>("/api/jobs")).length, 1);
+});
+
+test("each half knows where the other one is", { timeout: 60_000 }, async (t) => {
+  const urls = { TTA_CREATE_URL: ":8801", TTA_PLAY_URL: "play.lan:8800/" }, s = await new TestServer().start({ TTA_ONLY: "play", ...urls }, false);
+  t.after(() => s.stop());
+  const other = async () => (await s.api<{ other: string }>("/api/session")).other;
+  assert.equal(await other(), ":8801");
+  await s.restart({ TTA_ONLY: "create", ...urls });
+  assert.equal(await other(), "http://play.lan:8800");
+  await s.restart(urls);
+  assert.equal(await other(), "", "one that does both has no other half");
 });

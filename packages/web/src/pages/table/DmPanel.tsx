@@ -15,7 +15,7 @@ export function DmPanel({ s, send }: { s: TableState; send: Send }) {
   useEffect(() => setScene(r.scene), [r.scene]);
   const playerLink = `${location.origin}/#/t/${r.id}`;
   const dmLink = `${playerLink}?dm=${r.dmKey ?? ""}`;
-  const { voices, pictures } = gear(s.resources);
+  const { voices, drafts, pictures } = gear(s.resources);
   const queued = s.jobs.filter((j) => j.status === "queued").length;
   const copy = (t: string, what: string) => { void navigator.clipboard?.writeText(t).then(() => toast(`${what} copied`, "good"), () => prompt(`Copy the ${what.toLowerCase()}:`, t)); };
   return (
@@ -24,11 +24,11 @@ export function DmPanel({ s, send }: { s: TableState; send: Send }) {
         <h4 style={{ margin: 0 }}>Narrate</h4>
         <textarea rows={3} value={narr} onChange={(e) => setNarr(e.target.value)} placeholder="The torches gutter as a cold wind rises from the stairs below…" />
         <div className="row nowrap">
-          {voices && <Seg value={exact} onChange={setExact} options={[{ key: "exact", label: "Read it" }, { key: "embellish", label: "Embellish" }]} />}
+          {drafts && <Seg value={exact} onChange={setExact} options={[{ key: "exact", label: "Read it" }, { key: "embellish", label: "Embellish" }]} />}
           <span className="grow" />
-          <button className="primary small" disabled={!narr.trim()} onClick={() => { send({ t: "narrate", text: narr, exact: !voices || exact === "exact" }); setNarr(""); }}>Narrate</button>
+          <button className="primary small" disabled={!narr.trim()} onClick={() => { send({ t: "narrate", text: narr, exact: !drafts || exact === "exact" }); setNarr(""); }}>Narrate</button>
         </div>
-        <div className="muted tiny">{voices ? "The narrator voice reads it to everyone. “Embellish” lets the storyteller turn notes into prose first." : "Everybody sees it, word for word."}</div>
+        <div className="muted tiny">{!voices ? "Everybody sees it, word for word." : `The narrator voice reads it to everyone.${drafts ? " “Embellish” lets the storyteller turn notes into prose first." : ""}`}</div>
       </div>
 
       <div className="card col" style={{ gap: 8 }}>

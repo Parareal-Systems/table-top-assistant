@@ -23,7 +23,7 @@ type Voices = { voices: Voice[]; effects: { id: string; label: string }[]; narra
 export function NpcsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
   const [creating, setCreating] = useState(false), [bringing, setBringing] = useState(false);
-  const [q, setQ] = useState(""), { voices } = useGear();
+  const [q, setQ] = useState(""), { voices, drafts } = useGear();
   if (!npcs.data) return <Loading what="NPCs" />;
   const current = npcs.data.find((n) => n.id === selected);
   if (current) return <NpcEditor key={current.id} world={world} npc={current} onChanged={() => void npcs.reload()} onBack={() => go(`/w/${world.id}/npcs`)} />;
@@ -36,7 +36,7 @@ export function NpcsTab({ world, selected, onWorld }: { world: World; selected?:
         <button title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
         <button className="primary" onClick={() => setCreating(true)}>New NPC</button>
       </div>
-      {!npcs.data.length && <Empty>No NPCs yet. {voices ? "The storyteller can draft one from a few words, or roll one from the tables instantly." : "Roll one from the tables to start with, then make them yours."}</Empty>}
+      {!npcs.data.length && <Empty>No NPCs yet. {drafts ? "The storyteller can draft one from a few words, or roll one from the tables instantly." : "Roll one from the tables to start with, then make them yours."}</Empty>}
       <div className="grid cards">
         {shown.map((n) => (
           <a key={n.id} className="card hover row nowrap" href={`#/w/${world.id}/npcs/${n.id}`} style={{ color: "inherit", textDecoration: "none", alignItems: "flex-start" }}>
@@ -65,7 +65,7 @@ export function NpcsTab({ world, selected, onWorld }: { world: World; selected?:
 function NewNpc({ world, onClose, onCreated }: { world: World; onClose: () => void; onCreated: (id: string) => void }) {
   const [hints, setHints] = useState("");
   const [draft, setDraft] = useState<Partial<Npc> | null>(null);
-  const [source, setSource] = useState(""), { voices } = useGear();
+  const [source, setSource] = useState(""), { voices, drafts } = useGear();
   const make = async (useLlm: boolean) => {
     const r = await post<{ npc: Partial<Npc>; source: string; note?: string }>(`/api/worlds/${world.id}/npcs/draft`, { hints, useLlm });
     setDraft(r.npc);
@@ -75,11 +75,11 @@ function NewNpc({ world, onClose, onCreated }: { world: World; onClose: () => vo
     <Modal title="A new NPC" onClose={onClose} wide footer={<>
       <button onClick={onClose}>Cancel</button>
       <Busy onClick={() => make(false)}>Roll from tables</Busy>
-      {voices && <Busy onClick={() => make(true)}>✨ Draft with the storyteller</Busy>}
+      {drafts && <Busy onClick={() => make(true)}>✨ Draft with the storyteller</Busy>}
       {draft && <Busy className="primary" onClick={async () => onCreated((await post<Npc>(`/api/worlds/${world.id}/npcs`, draft)).id)}>Keep</Busy>}
     </>}>
       <div className="col">
-        {voices ? <Field label="A few words about them" hint="Optional. The storyteller takes 15 to 40 seconds and needs table mode; the tables are instant.">
+        {drafts ? <Field label="A few words about them" hint="Optional. The storyteller takes 15 to 40 seconds and needs table mode; the tables are instant.">
           <input autoFocus value={hints} onChange={(e) => setHints(e.target.value)} placeholder="a lighthouse keeper who has seen something in the fog" />
         </Field> : !draft && <p className="muted small" style={{ margin: 0 }}>Rolls a name, a trade, looks, a manner and a secret. Roll again until you like somebody; you can change everything after.</p>}
         {draft && (

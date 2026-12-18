@@ -75,7 +75,7 @@ export function buildApi(d: Deps): Router {
   r.get("/api/session", (ctx) => {
     let ok = ctx.local;
     try { host(ctx); ok = true; } catch { /* not host */ }
-    return { host: ok, local: ctx.local, only: d.cfg.only, meshes: !d.forge.byUrl };
+    return { host: ok, local: ctx.local, only: d.cfg.only, meshes: !d.forge.byUrl, other: d.cfg.only === "play" ? d.cfg.createUrl : d.cfg.only === "create" ? d.cfg.playUrl : "" };
   });
   r.get("/api/status", H(() => ({ resources: d.resources.state, jobs: d.jobs.list(), forgeMode: d.cfg.forge.mode, parleyUrl: d.cfg.parley.url })));
   r.get("/api/connections", H(() => d.connections.view()));

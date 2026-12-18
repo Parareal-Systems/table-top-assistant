@@ -5,8 +5,8 @@ import { Prose, WritingFor } from "../components/Prose.tsx";
 import { Busy, ErrorBox, Field, Loading, Modal, Seg, Tabs } from "../components/ui.tsx";
 import { api, assetUrl, del, downloadJson, errorText, get, pickFile, post, put, saveBlob } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
-import { addressOf, handOver } from "../lib/handover.ts";
-import { session, useGear } from "../lib/session.ts";
+import { addressOf, handOver, PLAY_AT } from "../lib/handover.ts";
+import { otherHalf, session, useGear } from "../lib/session.ts";
 import { go, toast, useLoad, useSignal } from "../lib/store.ts";
 import type { Job, RoomListing } from "../lib/types.ts";
 import { modeName, openAsDm } from "./Home.tsx";
@@ -71,9 +71,6 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
   );
 }
 
-/** Where somebody's own Table Top Assistant is, as it was last time. */
-const ELSEWHERE = "tta.playAt";
-
 /** A workshop isn't where a game with friends is at home, so it asks first. */
 function PlayDialog({ world, onClose }: { world: World; onClose: () => void }) {
   const workshop = backend().here || session.get().only === "create";
@@ -84,14 +81,14 @@ function PlayDialog({ world, onClose }: { world: World; onClose: () => void }) {
     <Modal title="Where do you want to play?" onClose={onClose}>
       <div className="col" style={{ paddingBottom: 10 }}>
         <button className="play-where" autoFocus onClick={() => setWhere("there")}><span>🏠</span><span><b>On another Table Top Assistant</b><small>One that's running on your computer or network. Friends can join, and with Parley connected people speak. It opens in a new tab and takes this world along.</small></span></button>
-        <button className="play-where" onClick={() => setWhere("here")}><span>{backend().here ? "🌐" : "🔧"}</span><span><b>{backend().here ? "Here, in this browser" : "Here, in the workshop"}</b><small>{backend().here ? "Nothing to install. Just you: nobody can join, and people answer in writing." : "The table opens on the server you're building on."}</small></span></button>
+        <button className="play-where" onClick={() => setWhere("here")}><span>{backend().here ? "🌐" : "🔧"}</span><span><b>{backend().here ? "Here, in this browser" : "Here, in the workshop"}</b><small>{backend().here ? "Nothing to install. Just you: nobody can join. People answer in writing, or out loud with a Parley connected." : "The table opens on the server you're building on."}</small></span></button>
       </div>
     </Modal>
   );
 }
 
 function PlayThere({ world, onClose, onBack }: { world: World; onClose: () => void; onBack: () => void }) {
-  const [at, setAt] = useState(localStorage.getItem(ELSEWHERE) ?? (backend().here ? "http://127.0.0.1:8800" : `${location.protocol}//${location.hostname}:8800`));
+  const [at, setAt] = useState(localStorage.getItem(PLAY_AT) ?? (backend().here ? "http://127.0.0.1:8800" : otherHalf(session.get().other || ":8800")));
   const [state, setState] = useState<"" | "waiting" | "late" | "asked" | "taken">(""), stop = useRef<(() => void) | undefined>(undefined);
   // packed before the click, because only a click may open a tab
   const bundle = useLoad(async () => (await api<Response>(`/api/worlds/${world.id}/bundle`, { raw: true })).arrayBuffer(), [world.id]);
@@ -100,7 +97,7 @@ function PlayThere({ world, onClose, onBack }: { world: World; onClose: () => vo
   const to = addressOf(at), own = !!to && to.href === new URL("./", location.href).href;
   const open = () => {
     stop.current?.();
-    localStorage.setItem(ELSEWHERE, at.trim());
+    localStorage.setItem(PLAY_AT, at.trim());
     try { stop.current = handOver(to!, { title: world.name, bytes: bundle.data! }, { asked: () => setState("asked"), taken: () => setState("taken") }); setState("waiting"); } catch (e) { toast(errorText(e), "error", 8000); }
   };
   const keep = <button className="small" disabled={!bundle.data} onClick={() => saveBlob(`${slug(world.name) || "world"}.campaign`, new Blob([bundle.data!]))}>Download the bundle</button>;
@@ -167,7 +164,7 @@ function PlayHere({ world, onClose, onBack }: { world: World; onClose: () => voi
 function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => void }) {
   const [w, setW] = useState(world);
   const rulesets = useLoad(() => get<Pick<Ruleset, "id" | "name">[]>("/api/rulesets"), []);
-  const dirty = JSON.stringify(w) !== JSON.stringify(world), { voices, pictures } = useGear();
+  const dirty = JSON.stringify(w) !== JSON.stringify(world), { drafts, pictures } = useGear();
   const set = <K extends keyof World>(k: K, v: World[K]) => setW({ ...w, [k]: v });
   return (
     <div className="grid two" style={{ alignItems: "start" }}>
@@ -180,7 +177,7 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
             {rulesets.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </Field>
-        <Prose kind="tone" label="Tone and setting" hint={voices ? "The storyteller reads this before writing NPCs, lore, quests and narration." : "What it feels like to be there."} value={w.tone} onChange={(v) => set("tone", v)} rows={4} about={() => `World: ${w.name}. ${w.tagline}`} />
+        <Prose kind="tone" label="Tone and setting" hint={drafts ? "The storyteller reads this before writing NPCs, lore, quests and narration." : "What it feels like to be there."} value={w.tone} onChange={(v) => set("tone", v)} rows={4} about={() => `World: ${w.name}. ${w.tagline}`} />
         {pictures && <Field label="Art direction" hint="Added to every texture and portrait prompt in the forge."><input value={w.artDirection} onChange={(e) => set("artDirection", e.target.value)} /></Field>}
         <Field label="World seed" hint="Maps, chests and NPC tables roll from this, so the same seed gives the same world."><input className="mono" value={w.seed} onChange={(e) => set("seed", e.target.value)} /></Field>
         <div className="row">
@@ -241,13 +238,13 @@ function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => voi
 }
 
 function Tales({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
-  const [text, setText] = useState(world.tales.join("\n")), { voices, pictures } = useGear();
+  const [text, setText] = useState(world.tales.join("\n")), { drafts, pictures } = useGear();
   return (
     <div className="card col">
       <div className="row"><h3 className="grow" style={{ margin: 0 }}>Loading-screen tales</h3>
-        {voices && <Busy className="small" onClick={async () => { const nw = await post<World>(`/api/worlds/${world.id}/tales`); onWorld(nw); setText(nw.tales.join("\n")); }}>Write more</Busy>}
+        {drafts && <Busy className="small" onClick={async () => { const nw = await post<World>(`/api/worlds/${world.id}/tales`); onWorld(nw); setText(nw.tales.join("\n")); }}>Write more</Busy>}
       </div>
-      <p className="muted small" style={{ margin: 0 }}>Rumours and sayings shown while everybody waits. One per line.{voices && pictures && " The storyteller writes new ones before every switch to the forge."}</p>
+      <p className="muted small" style={{ margin: 0 }}>Rumours and sayings shown while everybody waits. One per line.{drafts && pictures && " The storyteller writes new ones before every switch to the forge."}</p>
       <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} />
       <div><Busy className="small" disabled={text === world.tales.join("\n")} onClick={async () => onWorld(await put<World>(`/api/worlds/${world.id}`, { tales: text.split("\n").map((t) => t.trim()).filter(Boolean) }))}>Save tales</Busy></div>
     </div>

@@ -23,7 +23,7 @@ const NODE_W = 200, NODE_H = 74;
 
 export function QuestsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false), { voices } = useGear();
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false), { drafts } = useGear();
   useEffect(() => { if (!selected && quests.data?.length) go(`/w/${world.id}/quests/${quests.data[0].id}`); }, [selected, quests.data]);
   if (!quests.data) return <Loading what="quests" />;
   const q = quests.data.find((x) => x.id === selected);
@@ -32,7 +32,7 @@ export function QuestsTab({ world, selected, onWorld }: { world: World; selected
       <div className="col">
         <div className="row nowrap">
           <Busy className="primary grow" onClick={async () => { const nq = await post<QuestLine>(`/api/worlds/${world.id}/quests`, { title: "New quest line" }); await quests.reload(); go(`/w/${world.id}/quests/${nq.id}`); }}>New quest</Busy>
-          {voices && <button onClick={() => setDrafting(true)} title="Have the storyteller draft a branching quest">✨ Draft</button>}
+          {drafts && <button onClick={() => setDrafting(true)} title="Have the storyteller draft a branching quest">✨ Draft</button>}
         </div>
         <div className="panel list" style={{ padding: 6 }}>
           {quests.data.map((x) => (

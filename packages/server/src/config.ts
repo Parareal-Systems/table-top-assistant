@@ -21,13 +21,16 @@ export interface Config {
   resourceControl: "dm" | "host";
   /** Which half of the app the start page shows: playing campaigns, making them, or both. */
   only: "" | "play" | "create";
-  /** The app runs in a browser page, without a server: no Parley lets it in. */
+  /** Where the other half is, for the link to it: an address, or ":8801" for a port of whatever machine the page was opened from. */
+  playUrl: string;
+  createUrl: string;
+  /** The app runs in a browser page, without a server: it's the browser that calls Parley and ComfyUI. */
   page?: boolean;
   parley: {
     enabled: boolean;
     url: string;
     voiceUrl: string;
-    /** The OpenAI-compatible LLM endpoint Parley manages (llama.cpp router). */
+    /** The OpenAI-compatible LLM endpoint Parley manages (llama.cpp router). Empty: out of reach, so nothing is drafted. */
     llmUrl: string;
     token: string;
     /** Who reads the story out loud. Only Breeze voices are used. */
@@ -84,6 +87,8 @@ const DEFAULTS: Config = {
   bundlesDir: resolve(ROOT, "content/bundles"),
   resourceControl: "dm",
   only: "",
+  playUrl: "",
+  createUrl: "",
   parley: {
     enabled: true,
     url: "http://127.0.0.1:8770",
@@ -149,6 +154,9 @@ export function loadConfig(): Config {
   if (env.TTA_HOST_KEY) cfg.hostKey = env.TTA_HOST_KEY;
   if (env.TTA_BUNDLES_DIR) cfg.bundlesDir = resolve(env.TTA_BUNDLES_DIR);
   if (env.TTA_ONLY === "play" || env.TTA_ONLY === "create") cfg.only = env.TTA_ONLY;
+  const half = (v: string, like: string) => (/^:\d+$/.test(v) ? v : address(v, "the other half", like));
+  if (env.TTA_PLAY_URL) cfg.playUrl = half(env.TTA_PLAY_URL, "http://192.168.1.20:8800");
+  if (env.TTA_CREATE_URL) cfg.createUrl = half(env.TTA_CREATE_URL, "http://192.168.1.20:8801");
   if (env.TTA_PARLEY_URL) Object.assign(cfg.parley, parleyAt(env.TTA_PARLEY_URL));
   if (env.TTA_PARLEY_VOICE_URL) cfg.parley.voiceUrl = env.TTA_PARLEY_VOICE_URL;
   if (env.TTA_PARLEY_LLM_URL) cfg.parley.llmUrl = env.TTA_PARLEY_LLM_URL;

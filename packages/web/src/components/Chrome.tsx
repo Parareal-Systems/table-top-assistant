@@ -3,13 +3,17 @@
 import { useState, type ReactNode } from "react";
 import { hostKey, post } from "../lib/api.ts";
 import { audio } from "../lib/audio.ts";
-import { gear, quiets, refreshResources, refreshSession, resources, session } from "../lib/session.ts";
-import { toast, toastError, useSignal } from "../lib/store.ts";
+import { backend } from "../lib/backend.ts";
+import { addressOf, PLAY_AT } from "../lib/handover.ts";
+import { gear, otherHalf, quiets, refreshResources, refreshSession, resources, session } from "../lib/session.ts";
+import { toast, toastError, useLoad, useSignal } from "../lib/store.ts";
 import type { ResourceState } from "../lib/types.ts";
 import { ConnectChip } from "./Connections.tsx";
 import { Busy, Dot, Modal } from "./ui.tsx";
 
 export const REPO = "https://github.com/Xander-Rudolph/table-top-assistant";
+/** The workshop that runs in a browser page (packages/browser). */
+const WORKSHOP = "https://xander-rudolph.github.io/table-top-assistant/";
 
 export function TopBar({ children, right }: { children?: ReactNode; right?: ReactNode }) {
   return (
@@ -23,6 +27,19 @@ export function TopBar({ children, right }: { children?: ReactNode; right?: Reac
       </a>
     </header>
   );
+}
+
+/** From playing to building, and back, where each is an app of its own. If the
+ *  other one isn't running, the workshop on GitHub Pages is always there to build,
+ *  and to play there's how to start it. */
+export function OtherHalf() {
+  const { only, other } = useSignal(session), here = backend().here, play = only === "play";
+  const at = addressOf(here ? localStorage.getItem(PLAY_AT) ?? "" : otherHalf(other))?.href ?? "";
+  // a page on GitHub would have to ask for the way into the network first, only to look
+  const up = useLoad(async () => !!at && (here || await fetch(`${at}api/health`, { mode: "no-cors", signal: AbortSignal.timeout(4000) }).then(() => true, () => false)), [at, here]);
+  if (!only || up.data === undefined) return null;
+  const title = play ? (up.data ? "Make campaigns, in the workshop" : "Make campaigns, in the workshop on GitHub Pages") : up.data ? "Play campaigns, alone or with friends" : "How to start your own table, to play with friends";
+  return <a className="btn small" href={up.data ? at : play ? WORKSHOP : `${REPO}#start-it`} {...(up.data ? {} : { target: "_blank", rel: "noreferrer" })} title={title}>{play ? "🔧 Build" : "▶ Play"}</a>;
 }
 
 /** Whose turn it is on the GPU. With only voices or only pictures, or the two on different machines, there are no turns to take. */

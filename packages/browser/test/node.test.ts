@@ -5,12 +5,19 @@ import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import * as path from "node:path";
 import { test } from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
 import * as zlib from "node:zlib";
+import { Llm } from "../../server/src/adapters/llm.ts";
+import { Parley } from "../../server/src/adapters/parley.ts";
+import { loadConfig } from "../../server/src/config.ts";
+import { Connecting } from "../../server/src/connections.ts";
+import type { Store as ServerStore } from "../../server/src/db.ts";
+import { ParleyStandIn } from "../../server/test/parley-stand-in.ts";
 import { createHash } from "../src/node/crypto.ts";
 import { Store } from "../src/node/db.ts";
 import * as fs from "../src/node/fs.ts";
 import * as mine from "../src/node/path.ts";
-import { line } from "../src/node/ws.ts";
+import { line, WebSocket } from "../src/node/ws.ts";
 import { crc32, deflateRawSync, inflateRawSync } from "../src/node/zlib.ts";
 
 test("hashes and zips come out as Node makes them", () => {
@@ -79,4 +86,60 @@ test("a line in the page carries things in order, and both ends hear it close", 
   assert.equal(code, 4000);
   assert.deepEqual(heard.filter((x) => x !== "gone"), ["hello", "bye", "re: hello", "re: bye"].sort((a, b) => heard.indexOf(a) - heard.indexOf(b)));
   assert.ok(heard.includes("gone") && heard.indexOf("re: hello") < heard.indexOf("re: bye"));
+});
+
+test("a line to Parley is the browser's own socket, the way ws has it", async (t) => {
+  const p = new ParleyStandIn();
+  await p.start("127.0.0.2");
+  t.after(() => p.stop());
+  const ws = new WebSocket(`${p.url.replace("http", "ws")}/ws?token=x`, { headers: { Authorization: "Bearer x" } }), heard: string[] = [];
+  ws.send("too early: nobody hears it");
+  const said = new Promise<void>((ok) => ws.on("message", (raw: string) => { heard.push((JSON.parse(String(raw)) as { type: string }).type); ok(); }));
+  await new Promise<void>((ok) => ws.on("open", ok));
+  assert.equal(ws.readyState, WebSocket.OPEN);
+  ws.send(JSON.stringify({ type: "hello", protocol: 2 }));
+  await said;
+  assert.deepEqual(heard, ["welcome"]);
+
+  // closed from here it says so once, and closed from there as well
+  let closed = 0;
+  ws.on("close", () => closed++);
+  ws.close();
+  await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(closed, 1);
+  const second = new WebSocket(`${p.url.replace("http", "ws")}/ws`);
+  await new Promise<void>((ok) => second.on("open", ok));
+  const over = new Promise<void>((ok) => second.on("close", () => ok()));
+  p.stop();
+  await over;
+  assert.equal(second.readyState, 3);
+
+  const nobody = new WebSocket("ws://127.0.0.1:9/ws"), wrong = await new Promise<Error>((ok) => nobody.on("error", ok));
+  assert.match(wrong.message, /no line/);
+});
+
+test("a page asks Parley for its voices at Parley's own address, and for no drafts", async () => {
+  const store = await Store.open(), cfg = { ...loadConfig(), page: true as const };
+  cfg.parley = { ...cfg.parley, enabled: false };
+  const c = new Connecting(cfg, store as unknown as ServerStore);
+  assert.equal(c.view().parley.url, "");
+  for (const url of ["http://192.168.1.20", "http://127.0.0.1:8770", "http://192.168.1.20:8781"]) {
+    await c.change({ parley: { url, token: "open sesame" } });
+    assert.deepEqual([cfg.parley.enabled, cfg.parley.url, cfg.parley.voiceUrl, cfg.parley.llmUrl], [true, url, `${url}/voice`, ""]);
+  }
+  assert.ok(!JSON.stringify(c.view()).includes("sesame"));
+  const can = await new Llm(new Parley(cfg.parley), { allowed: () => ({ ok: true }) }).available();
+  assert.ok(!can.ok && /not a page/.test(can.reason!));
+  await c.change({ parley: { url: "" } });
+  assert.equal(cfg.parley.enabled, false);
+});
+
+test("nothing the app calls is missing from a page", () => {
+  const given = readFileSync(new URL("../src/globals.ts", import.meta.url), "utf8"), src = new URL("../../server/src/", import.meta.url);
+  const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts") && f !== "main.ts");
+  for (const name of ["setImmediate", "Buffer", "process"]) {
+    const used = files.filter((f) => new RegExp(`(?<![.\\w])${name}\\b`).test(readFileSync(new URL(f, src), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "")));
+    if (used.length) assert.match(given, new RegExp(`^\\s*${name}\\b`, "m"), `${name}, in ${used.join(", ")}`);
+  }
+  for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, src), "utf8"), /\.unref\(|\bclearImmediate\b|\b__dirname\b/, f);
 });

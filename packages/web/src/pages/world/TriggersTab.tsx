@@ -33,7 +33,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
   const saved = useMemo(() => world.triggers ?? [], [world]);
   const [list, setList] = useState<Trigger[]>(saved);
   const [sel, setSel] = useState<string | null>(saved[0]?.id ?? null);
-  const [adding, setAdding] = useState(false), [bringing, setBringing] = useState(false), [again, setAgain] = useState(0), { voices } = useGear();
+  const [adding, setAdding] = useState(false), [bringing, setBringing] = useState(false), [again, setAgain] = useState(0), { drafts } = useGear();
   const [q, setQ] = useState("");
   const st = useStage(world, list, again);
   useEffect(() => setList(saved), [saved]);
@@ -92,7 +92,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
           <div className="modal wide" role="dialog" aria-modal="true" aria-label="A new trigger">
             <div className="modal-head"><h2 className="grow">A new trigger{blank.area ? ` for ${blank.area}` : ""}</h2><button className="ghost icon" aria-label="Close" onClick={() => setAdding(false)}>✕</button></div>
             <div className="modal-body col" style={{ gap: 14 }}>
-              {voices && <FromWords world={world} area={blank.area} onMade={(t) => { setList([...list, t]); setSel(t.id); setAdding(false); }} />}
+              {drafts && <FromWords world={world} area={blank.area} onMade={(t) => { setList([...list, t]); setSel(t.id); setAdding(false); }} />}
               <div className="grid" style={{ gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
               {RECIPES.map((r) => <button key={r.key} className="recipe" onClick={() => add(r.make(st, blank))}><b>{r.name}</b><span className="muted small">{r.about}</span></button>)}
               <button className="recipe" onClick={() => add({ when: blank.area ? [{ k: "area", map: blank.map, area: blank.area, who: "any" }] : [], do: [] })}><b>Empty</b><span className="muted small">Choose the conditions and actions yourself.</span></button>

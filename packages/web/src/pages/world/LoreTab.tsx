@@ -19,7 +19,7 @@ export function LoreTab({ world, selected, onWorld }: { world: World; selected?:
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
-  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), { voices } = useGear();
+  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), { drafts } = useGear();
   const list = useMemo(() => (lore.data ?? []).filter((l) => (!cat || l.category === cat) && (!q || `${l.title} ${l.keys.join(" ")} ${l.body}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)), [lore.data, q, cat]);
   const current = lore.data?.find((l) => l.id === selected);
   const open = (id: string) => go(`/w/${world.id}/lore/${id}`);
@@ -29,7 +29,7 @@ export function LoreTab({ world, selected, onWorld }: { world: World; selected?:
       <div className="col">
         <div className="row nowrap">
           <Busy className="primary grow" onClick={async () => { const l = await post<LoreEntry>(`/api/worlds/${world.id}/lore`, { title: "New entry" }); await lore.reload(); open(l.id); }}>New entry</Busy>
-          {voices && <button onClick={() => setDrafting(true)} title="Have the storyteller write one">✨ Draft</button>}
+          {drafts && <button onClick={() => setDrafting(true)} title="Have the storyteller write one">✨ Draft</button>}
         </div>
         <input placeholder="Search lore" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{LORE_CATEGORIES.map((c) => <option key={c} value={c}>{cap(c)}</option>)}</select>
