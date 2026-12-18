@@ -1,6 +1,6 @@
 // Generated and uploaded files: textures, portraits, meshes, cached NPC audio.
 
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { MIME } from "./http.ts";
 import { newId, type Store } from "./db.ts";
@@ -34,6 +34,9 @@ export class Assets {
 
   path(a: AssetDoc): string { return join(this.dir, a.file); }
   get(id: string): AssetDoc | undefined { return this.store.get<AssetDoc>("asset", id); }
+
+  /** A picture as bytes, with what it was painted from. Nothing when its file is gone. */
+  read(a: AssetDoc): { data: Buffer; ext: string; prompt?: string } | undefined { return existsSync(this.path(a)) ? { data: readFileSync(this.path(a)), ext: extname(a.file), prompt: a.prompt } : undefined; }
 
   addFile(src: string, meta: Omit<AssetDoc, "id" | "file" | "mime" | "updated">): AssetDoc {
     const id = newId("as");

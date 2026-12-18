@@ -69,7 +69,7 @@ export function exportWorld(store: Store, assets: Assets, world: World, o: Expor
       key: npcKey.get(n.id)!, name: n.name, role: n.role, ancestry: n.ancestry, appearance: n.appearance, personality: n.personality, voiceStyle: n.voiceStyle, motivation: n.motivation, secrets: n.secrets, greeting: n.greeting, disposition: n.disposition,
       ...drop({ faction: n.faction, location: n.location, casting: n.casting, voice: isShared(n.voice) ? n.voice : undefined, fx: n.fx || undefined, shop: n.shop?.length ? n.shop : undefined, topics: n.topics?.length ? n.topics : undefined, recruit: n.recruit, knows: n.knows.filter((x) => loreKey.has(x)).map(to(loreKey)) }),
     })),
-    heroes: heroes.map((h): CampaignHero => ({ key: heroKey.get(h.id)!, color: h.color ?? "#4c8fa8", name: h.name, classKey: h.classKey, ancestry: h.ancestry, background: h.background, appearance: h.appearance, story: h.story, document: fresh(h) })),
+    heroes: heroes.map((h): CampaignHero => ({ key: heroKey.get(h.id)!, color: h.color ?? "#4c8fa8", name: h.name, classKey: h.classKey, ancestry: h.ancestry, background: h.background, appearance: h.appearance, story: h.story, document: freshHero(h) })),
     quest: {
       title: quest?.title ?? title, summary: quest?.summary ?? world.tagline,
       nodes: (quest?.nodes ?? []).map((n) => ({
@@ -108,7 +108,7 @@ export function cleanMap(m: MapDoc, npc: (id: string) => string): MapDoc {
 }
 
 /** A hero as they set out, without what belongs to one table. */
-function fresh(h: Character): Character {
+export function freshHero(h: Character): Character {
   const { draft: _d, looks: _l, ...c } = structuredClone(h);
   return { ...c, inParty: false, playedBy: undefined, sprite: undefined, token: undefined, dead: false, used: {}, conditions: [], effects: [], deathSaves: { success: 0, fail: 0 } };
 }
@@ -118,7 +118,7 @@ export function freshCopy(b: { world: World; npcs?: Npc[]; quests?: QuestLine[];
   return {
     ...b, world: { ...b.world, flags: [], story: freshStory() }, npcs: b.npcs?.map((n) => ({ ...n, bond: undefined })),
     quests: b.quests?.map((q) => ({ ...q, state: { current: [], visited: [], status: "draft" as const } })), maps: b.maps?.map((m) => cleanMap(m, (x) => x)).map((m, i) => ({ ...m, id: b.maps![i]!.id })),
-    characters: b.characters?.filter((c) => c.kind === "pc" && !c.draft).map((c) => ({ ...fresh(c), sprite: c.sprite, token: c.token })),
+    characters: b.characters?.filter((c) => c.kind === "pc" && !c.draft).map((c) => ({ ...freshHero(c), sprite: c.sprite, token: c.token })),
   };
 }
 

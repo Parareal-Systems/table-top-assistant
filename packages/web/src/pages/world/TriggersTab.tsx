@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DO_STEPS, TERRAIN, WHEN_STEPS, blankStep, checkTriggers, sayTrigger, type StepSpec, type Trigger, type TriggerDo, type TriggerWhen, type World } from "@tta/engine";
-import { BringIn } from "../../components/BringIn.tsx";
+import { SaveOne, Share } from "../../components/Share.tsx";
 import { Busy, Field, Loading, Seg } from "../../components/ui.tsx";
 import { post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
@@ -33,7 +33,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
   const saved = useMemo(() => world.triggers ?? [], [world]);
   const [list, setList] = useState<Trigger[]>(saved);
   const [sel, setSel] = useState<string | null>(saved[0]?.id ?? null);
-  const [adding, setAdding] = useState(false), [bringing, setBringing] = useState(false), [again, setAgain] = useState(0), { drafts } = useGear();
+  const [adding, setAdding] = useState(false), [again, setAgain] = useState(0), { drafts } = useGear();
   const [q, setQ] = useState("");
   const st = useStage(world, list, again);
   useEffect(() => setList(saved), [saved]);
@@ -56,7 +56,7 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
     <div className="col" style={{ gap: 12 }}>
       <div className="row">
         <button className="primary" onClick={() => setAdding(true)}>New trigger</button>
-        <button disabled={dirty} title={dirty ? "Save the triggers first" : "From another world or a bundle"} onClick={() => setBringing(true)}>Bring in…</button>
+        <Share world={world} kind="triggers" dirty={dirty && "Save the triggers first"} onDone={(b) => { onWorld(b.world); setAgain(again + 1); if (b.made.triggers) setSel(b.made.triggers[0]!); }} />
         <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 220 }} />
         <span className="muted small grow">Triggers run by themselves at the table, with or without a DM. Each looks at how things stand, and goes off when its conditions turn true.</span>
         <Busy className="primary" disabled={!dirty} onClick={save}>Save</Busy>
@@ -81,12 +81,11 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
             );
           })}
         </div>
-        {cur ? <Editor key={cur.id} t={cur} st={st} problems={bad?.get(cur.id)} onChange={up}
+        {cur ? <Editor key={cur.id} world={world} dirty={dirty} t={cur} st={st} problems={bad?.get(cur.id)} onChange={up}
           onCopy={() => { const c = { ...structuredClone(cur), id: newId(), name: `${cur.name} (copy)` }; const i = list.indexOf(cur); setList([...list.slice(0, i + 1), c, ...list.slice(i + 1)]); setSel(c.id); }}
           onMove={(by) => { const i = list.indexOf(cur), n = [...list]; n.splice(i, 1); n.splice(Math.max(0, i + by), 0, cur); setList(n); }}
           onDelete={() => { setList(list.filter((x) => x.id !== cur.id)); setSel(list.find((x) => x.id !== cur.id)?.id ?? null); }} /> : <div className="card muted">Choose a trigger, or make a new one.</div>}
       </div>
-      {bringing && <BringIn world={world} kind="triggers" onClose={() => setBringing(false)} onDone={(b) => { onWorld(b.world); setAgain(again + 1); if (b.made.triggers) setSel(b.made.triggers[0]!); }} />}
       {adding && (
         <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setAdding(false); }}>
           <div className="modal wide" role="dialog" aria-modal="true" aria-label="A new trigger">
@@ -121,7 +120,7 @@ function FromWords({ world, area, onMade }: { world: World; area: string; onMade
   );
 }
 
-function Editor({ t, st, problems, onChange, onCopy, onMove, onDelete }: { t: Trigger; st: Stage; problems?: { errors: string[]; warnings: string[] }; onChange: (t: Trigger) => void; onCopy: () => void; onMove: (by: number) => void; onDelete: () => void }) {
+function Editor({ world, dirty, t, st, problems, onChange, onCopy, onMove, onDelete }: { world: World; dirty: boolean; t: Trigger; st: Stage; problems?: { errors: string[]; warnings: string[] }; onChange: (t: Trigger) => void; onCopy: () => void; onMove: (by: number) => void; onDelete: () => void }) {
   const s = sayTrigger(t, st.names), map = t.map ?? st.maps[0]?.id;
   return (
     <div className="col" style={{ gap: 12 }}>
@@ -130,7 +129,7 @@ function Editor({ t, st, problems, onChange, onCopy, onMove, onDelete }: { t: Tr
           <Field label="Name (only you see it)" className="grow"><input value={t.name} onChange={(e) => onChange({ ...t, name: e.target.value })} /></Field>
           <div className="row nowrap" style={{ alignSelf: "flex-end", gap: 4 }}>
             <button className="small ghost" title="Earlier in the list" onClick={() => onMove(-1)}>↑</button><button className="small ghost" title="Later in the list" onClick={() => onMove(1)}>↓</button>
-            <button className="small" onClick={onCopy}>Copy</button><button className="small danger" onClick={onDelete}>Delete</button>
+            <SaveOne small world={world} kind="triggers" ids={[t.id]} dirty={dirty && "Save the triggers first"} /><button className="small" onClick={onCopy}>Copy</button><button className="small danger" onClick={onDelete}>Delete</button>
           </div>
         </div>
         <div className="row" style={{ gap: 16 }}>

@@ -21,7 +21,8 @@ import { worldBrief, type NpcService } from "./npcs.ts";
 import type { Resources } from "./resources.ts";
 import type { Hub } from "./rooms.ts";
 import { borrowArt, campaignRules, copyCampaign, installCampaign } from "./campaign/install.ts";
-import { bring, bundleGoods, plan, shelf, worldGoods, type Goods, type Want } from "./campaign/bring.ts";
+import { bare, bring, bundleGoods, plan, shelf, worldGoods, type Goods, type Want } from "./campaign/bring.ts";
+import { PARTS_EXT, packParts, readParts } from "./campaign/parts.ts";
 import { heroSubject } from "./campaign/folder.ts";
 import { exportWorld, freshCopy, type ExportOptions } from "./campaign/export.ts";
 import { PACKAGE_EXT, baseRules, openPackage, packCampaign, type Campaign, type Library } from "./campaign/library.ts";
@@ -295,21 +296,48 @@ export function buildApi(d: Deps): Router {
     return { worldId: copy.id, room: room.id, mode: room.mode, dmKey: room.dmKey };
   }));
 
-  // ---- taking single things from another world or a bundle
+  // ---- taking single things from another world, a bundle or a file, and writing them to one
   const goods = (id: string): Goods => { const w = world(id); for (const m of store.list<MapDoc>("map", w.id)) hub.flushMap(m.id); return asked(() => worldGoods(store, d.assets, w)); };
-  const source = (to: string, from: { world?: string | null; campaign?: string | null } | undefined): Goods => {
+  /** Files that somebody is choosing from. They're sent once, and forgotten after a while. */
+  const opened = new Map<string, { goods: Goods; at: number }>();
+  const source = (to: string, from: { world?: string | null; campaign?: string | null; file?: string | null } | undefined): Goods => {
+    if (from?.file) {
+      const f = opened.get(from.file);
+      if (!f) throw new HttpError(410, "That file has been put away again. Choose it once more");
+      f.at = Date.now();
+      return f.goods;
+    }
     if (from?.campaign) return asked(() => bundleGoods(store, campaign(from.campaign!)));
     if (!from?.world || from.world === to) throw new HttpError(400, "choose where to take it from");
     return goods(from.world);
   };
-  r.get("/api/worlds/:id/bring", H((ctx) => shelf(source(ctx.params.id!, { world: ctx.query.get("world"), campaign: ctx.query.get("campaign") }), goods(ctx.params.id!))));
+  r.get("/api/worlds/:id/bring", H((ctx) => shelf(source(ctx.params.id!, { world: ctx.query.get("world"), campaign: ctx.query.get("campaign"), file: ctx.query.get("file") }), goods(ctx.params.id!))));
+  /** The raw bytes of a file with parts, a bundle, or one of the older exports. Nothing is brought in yet. */
+  r.post("/api/worlds/:id/bring/file", H(async (ctx) => {
+    const to = goods(ctx.params.id!), bytes = await readRaw(ctx.req, 300 << 20), from = asked(() => readParts(store, d.assets, bytes, ctx.query.get("name") ?? "", to));
+    for (const [k, f] of [...opened].sort((a, b) => a[1].at - b[1].at)) if (Date.now() - f.at > 60 * 60_000 || opened.size >= 4) opened.delete(k);
+    const file = newId("fl");
+    opened.set(file, { goods: from, at: Date.now() });
+    return { file, shelf: shelf(from, to) };
+  }));
+  /** What there is here to write to a file. */
+  r.get("/api/worlds/:id/parts", H((ctx) => { const g = goods(ctx.params.id!); return shelf(g, bare(g)); }));
+  /** A file with what was picked, and whatever it needs. With `dry` it only says what that is. */
+  r.post("/api/worlds/:id/parts", H(async (ctx) => {
+    const b = await body<Want & { dry?: boolean }>(ctx), g = goods(ctx.params.id!), want: Want = { pick: b.pick ?? {}, without: b.without };
+    if (b.dry) return asked(() => plan(g, bare(g), want));
+    const zip = asked(() => packParts(g, want)), p = plan(g, bare(g), want), name = slug(p.picked.length === 1 ? p.picked[0]!.name : `${g.name} parts`) || "parts";
+    ctx.res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": zip.length, "Cache-Control": "no-store", "Content-Disposition": `attachment; filename="${name}${PARTS_EXT}"` });
+    ctx.res.end(zip);
+  }));
   /** With `dry` it only says what would come along. */
   r.post("/api/worlds/:id/bring", H(async (ctx) => {
-    const b = await body<Want & { from?: { world?: string; campaign?: string }; dry?: boolean }>(ctx), id = ctx.params.id!, from = source(id, b?.from), to = goods(id), want: Want = { pick: b.pick ?? {}, without: b.without, questId: b.questId };
+    const b = await body<Want & { from?: { world?: string; campaign?: string; file?: string }; dry?: boolean }>(ctx), id = ctx.params.id!, from = source(id, b?.from), to = goods(id), want: Want = { pick: b.pick ?? {}, without: b.without, questId: b.questId };
     if (b.dry) return asked(() => plan(from, to, want));
     const rules = to.world.rulesetId, shared = BUILTIN_RULESETS.some((x) => x.id === rules) || store.list<World>("world").some((w) => w.id !== id && w.testOf !== id && w.rulesetId === rules);
     const out = asked(() => bring(store, d.assets, from, to, want, shared));
     hub.worldChanged(id, ["world", "ruleset", "lore", "npcs", "quests"]);
+    for (const room of hub.openRooms()) if (room.worldId === id && out.made.heroes) hub.play.sendParty(room);
     return out;
   }));
 

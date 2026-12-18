@@ -4,14 +4,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkExpr, checkQuest, type LoreEntry, type MapDoc, type Npc, type QuestEdge, type QuestLine, type QuestNode, type QuestNodeType, type Ruleset, type World } from "@tta/engine";
-import { BringIn } from "../../components/BringIn.tsx";
+import { SaveOne, Share } from "../../components/Share.tsx";
 import { Prose } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick } from "../../components/ui.tsx";
-import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { del, get, post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import type { MapSummary } from "../../lib/types.ts";
-import { slug } from "../World.tsx";
 import { SceneExtras } from "./SceneExtras.tsx";
 import { flagsOf } from "./stage.tsx";
 
@@ -23,7 +22,7 @@ const NODE_W = 200, NODE_H = 74;
 
 export function QuestsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), [unsaved, setUnsaved] = useState(false), { drafts } = useGear();
+  const [drafting, setDrafting] = useState(false), [unsaved, setUnsaved] = useState(false), { drafts } = useGear();
   useEffect(() => { if (!selected && quests.data?.length) go(`/w/${world.id}/quests/${quests.data[0].id}`); }, [selected, quests.data]);
   if (!quests.data) return <Loading what="quests" />;
   const q = quests.data.find((x) => x.id === selected);
@@ -41,17 +40,9 @@ export function QuestsTab({ world, selected, onWorld }: { world: World; selected
             </div>
           ))}
         </div>
-        <Busy className="small" onClick={async () => {
-          const f = await pickFile(".json,application/json");
-          if (!f) return;
-          const nq = await post<QuestLine>(`/api/worlds/${world.id}/quests`, JSON.parse(f.data));
-          await quests.reload();
-          go(`/w/${world.id}/quests/${nq.id}`);
-        }}>Import</Busy>
-        <button className="small" disabled={unsaved} title={unsaved ? "Save the quest first" : "Scenes from another world or a bundle"} onClick={() => setBringing(true)}>Bring in scenes…</button>
+        <div className="row" style={{ gap: 6 }}><Share small world={world} kind="scenes" dirty={unsaved && "Save the quest first"} onDone={async (b) => { onWorld(b.world); await quests.reload(); if (b.questId) go(`/w/${world.id}/quests/${b.questId}`); }} /></div>
       </div>
       {q ? <QuestEditor key={q.id} world={world} quest={q} onDirty={setUnsaved} onSaved={() => void quests.reload()} /> : <Empty>No quest lines yet.</Empty>}
-      {bringing && <BringIn world={world} kind="scenes" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await quests.reload(); if (b.questId) go(`/w/${world.id}/quests/${b.questId}`); }} />}
       {drafting && <DraftQuest world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await quests.reload(); go(`/w/${world.id}/quests/${id}`); }} />}
     </div>
   );
@@ -104,7 +95,7 @@ function QuestEditor({ world, quest, onSaved, onDirty }: { world: World; quest: 
         <button onClick={addNode}>Add scene</button>
         <Busy className="primary" disabled={!dirty} onClick={async () => { await put(`/api/quests/${q.id}`, q); onSaved(); toast("Quest saved", "good"); }}>Save</Busy>
         {dirty && <button onClick={() => setQ(quest)}>Undo</button>}
-        <button onClick={() => downloadJson(`${slug(q.title)}.quest.json`, q)}>Export</button>
+        <SaveOne world={world} kind="scenes" ids={q.nodes.map((n) => n.id)} dirty={dirty && "Save the quest first"} />
         {q.state.status !== "draft" && <button onClick={() => setQ({ ...q, state: { current: [], visited: [], status: "draft" } })} title="Forget the party's progress">Reset progress</button>}
         <Busy className="danger" onClick={async () => { if (!confirm(`Delete "${q.title}"?`)) return; await del(`/api/quests/${q.id}`); onSaved(); go(`/w/${world.id}/quests`); }}>Delete</Busy>
       </div>

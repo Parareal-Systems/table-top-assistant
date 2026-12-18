@@ -19,7 +19,7 @@ export function App() {
   useInterval(() => void refreshResources(), onTable || !s.host ? null : res?.transition ? 1500 : 10000);
 
   let page;
-  if (route[0] === "w" && route[1]) page = <WorldPage id={route[1]} tab={route[2] ?? "overview"} sub={route[3]} />;
+  if (route[0] === "w" && route[1]) page = <WorldPage key={route[1]} id={route[1]} tab={route[2] ?? "overview"} sub={route[3]} />;
   else if (onTable && route[1]) page = <TablePage code={route[1]} />;
   else if (route[0] === "credits") page = <Credits />;
   else if (route[0] === "arrive") page = <Arrive />;

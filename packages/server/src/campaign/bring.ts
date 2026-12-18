@@ -1,31 +1,44 @@
-// Brings single things into a world from another world or from a bundle: people,
-// maps, creatures, scenes, triggers and lore. What they can't do without comes
-// along (a map's creatures, what somebody knows, the items in a shop), unless
-// this world has something of that name already. `plan` says what would happen,
-// and `bring` does it.
+// Brings single things into a world from another world, a bundle or a file:
+// people, heroes, maps, scenes, triggers, lore, ground, and any part of the
+// rules. What they can't do without comes along (a map's creatures, what
+// somebody knows, the items in a shop), unless this world has something of that
+// name already. `plan` says what would happen, and `bring` does it. parts.ts
+// writes the same things to a file, and reads them back.
 
-import { existsSync, readFileSync } from "node:fs";
-import { extname } from "node:path";
-import { DO_STEPS, TERRAIN, WHEN_STEPS, itemDef, namesFrom, sayTrigger, validateRuleset, type LootTable, type LoreEntry, type MapDoc, type MonsterDef, type Npc, type QuestLine, type QuestNode, type Ruleset, type StepSpec, type Trigger, type TriggerDo, type TriggerWhen, type World } from "@tta/engine";
+import { DO_STEPS, TERRAIN, WHEN_STEPS, itemDef, namesFrom, sayTrigger, validateRuleset, type Character, type LootTable, type LoreEntry, type MapDoc, type MonsterDef, type Npc, type QuestLine, type QuestNode, type Ruleset, type StepSpec, type Trigger, type TriggerDo, type TriggerWhen, type World } from "@tta/engine";
 import type { Assets } from "../assets.ts";
 import { newId, type Store } from "../db.ts";
 import { MIME } from "../http.ts";
-import { cleanMap } from "./export.ts";
+import { cleanMap, freshHero } from "./export.ts";
 import { layOut } from "./install.ts";
 import { baseRules, type Campaign } from "./library.ts";
 
-export const KINDS = ["people", "maps", "creatures", "scenes", "triggers", "lore"] as const;
+export const KINDS = ["ruleset", "people", "heroes", "maps", "scenes", "triggers", "lore", "creatures", "items", "tables", "callings", "powers", "conditions", "texts", "ground"] as const;
 export type Kind = (typeof KINDS)[number];
+
+/** Kinds that are lists in the rules, each entry on its own. (Creatures are too, but they have pictures.) */
+const PARTS = { items: "items", tables: "lootTables", callings: "classes", powers: "powers", conditions: "conditions", texts: "rules" } as const;
+type Part = keyof typeof PARTS;
+interface Entry { key?: string; id?: string; name?: string; title?: string; summary?: string; description?: string; tagline?: string; body?: string }
+const isPart = (k: Kind): k is Part => k in PARTS;
+const entries = (rs: Ruleset, k: Part): Entry[] => (rs[PARTS[k]] ?? []) as Entry[];
+const idOf = (x: Entry) => x.key ?? x.id ?? "", nameOf = (x: Entry) => x.name ?? x.title ?? idOf(x);
+/** What's full of numbers only means something in rules built on the same ones. Words do anywhere. */
+const BOUND = new Set<Kind>(["creatures", "heroes", "items", "tables", "callings", "powers"]);
 
 /** A world laid out for taking things from, or for putting them in. */
 export interface Goods {
-  name: string; world: World; rs: Ruleset; maps: MapDoc[]; npcs: Npc[]; lore: LoreEntry[]; quests: QuestLine[];
+  name: string; world: World; rs: Ruleset; maps: MapDoc[]; npcs: Npc[]; lore: LoreEntry[]; quests: QuestLine[]; heroes: Character[];
+  /** The built-in rules these are based on, if that can't be told from what's left of them. */
+  base?: string;
+  /** Only some of the rules are here, so they can't take the place of others. */
+  partial?: boolean;
   picture: (ref: string) => { data: Buffer; ext: string; prompt?: string } | undefined;
   /** Where the workshop finds that picture. A bundle's are sent along, because
    *  their names could be guessed, and what's in a story is nobody else's business. */
   url: (ref: string) => string | undefined;
 }
-export interface Want { pick: Partial<Record<Kind, string[]>>; /** What else would come along, but is to stay: "maps:mp12". */ without?: string[]; /** The quest that scenes go into. */ questId?: string }
+export interface Want { pick: Partial<Record<Kind, string[]>>; /** What else would come along, but is to stay: "maps:mp12". */ without?: string[]; /** The quest that scenes go into, or "new" for one of their own. */ questId?: string }
 export interface Line { kind: Kind; id: string; name: string; /** "for The Mill" */ why?: string; off?: boolean }
 export interface Plan {
   picked: Line[];
@@ -43,8 +56,8 @@ export function worldGoods(store: Store, assets: Assets, w: World): Goods {
   const rs = store.get<Ruleset>("ruleset", w.rulesetId);
   if (!rs) throw new Error(`${w.name} has no rule set`);
   return {
-    name: w.name, world: w, rs, maps: store.list("map", w.id), npcs: store.list("npc", w.id), lore: store.list("lore", w.id), quests: store.list("quest", w.id),
-    picture: (id) => { const a = assets.get(id); return a && existsSync(assets.path(a)) ? { data: readFileSync(assets.path(a)), ext: extname(a.file), prompt: a.prompt } : undefined; },
+    name: w.name, world: w, rs, maps: store.list("map", w.id), npcs: store.list("npc", w.id), lore: store.list("lore", w.id), quests: store.list("quest", w.id), heroes: store.list<Character>("character", w.id).filter((c) => c.kind === "pc" && !c.draft),
+    picture: (id) => { const a = assets.get(id); return a && assets.read(a); },
     url: (id) => `/api/assets/${id}/file`,
   };
 }
@@ -53,14 +66,17 @@ export function bundleGoods(store: Store, c: Campaign): Goods {
   const rs = c.ruleset ?? store.get<Ruleset>("ruleset", c.data.rulesetId);
   if (!rs) throw new Error(`the rule set "${c.data.rulesetId}" is missing`);
   const d = layOut(c, rs, c.key, (n) => (c.picture(n) ? n : undefined), (_kind, key) => key);
-  return { name: c.data.title, world: d.world, rs, maps: d.maps, npcs: d.npcs, lore: d.lore, quests: [d.quest], picture: c.picture, url: (n) => { const p = c.picture(n); return p && p.data.length < 200_000 ? `data:${MIME[p.ext]};base64,${p.data.toString("base64")}` : undefined; } };
+  return { name: c.data.title, world: d.world, rs, maps: d.maps, npcs: d.npcs, lore: d.lore, quests: [d.quest], heroes: d.heroes.map((h, i) => ({ ...h, id: c.data.heroes[i]!.key })), picture: c.picture, url: (n) => { const p = c.picture(n); return p && p.data.length < 200_000 ? `data:${MIME[p.ext]};base64,${p.data.toString("base64")}` : undefined; } };
 }
 
 const same = (a: string | undefined, b: string | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 const sameDef = (a: MonsterDef, b: MonsterDef) => JSON.stringify({ ...a, art: 0 }) === JSON.stringify({ ...b, art: 0 });
 const list = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x.at(-1)}`);
 const scenesOf = (g: Goods): QuestNode[] => g.quests.flatMap((q) => q.nodes);
-const alike = (a: Goods, b: Goods) => baseRules(a.rs).id === baseRules(b.rs).id;
+export const baseOf = (g: Goods) => g.base ?? baseRules(g.rs).id;
+const alike = (a: Goods, b: Goods) => baseOf(a) === baseOf(b);
+const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const ground = (key: string) => TERRAIN.find((t) => t.key === key)?.name ?? key;
 
 /** One thing by its kind and id, with the name people know it by. */
 function thing(g: Goods, kind: Kind, id: string): { name: string } | undefined {
@@ -71,6 +87,10 @@ function thing(g: Goods, kind: Kind, id: string): { name: string } | undefined {
     case "triggers": return g.world.triggers?.find((x) => x.id === id);
     case "scenes": { const n = scenesOf(g).find((x) => x.id === id); return n && { name: n.title }; }
     case "lore": { const l = g.lore.find((x) => x.id === id); return l && { name: l.title }; }
+    case "heroes": return g.heroes.find((x) => x.id === id);
+    case "ground": return g.world.textures[id] ? { name: ground(id) } : undefined;
+    case "ruleset": return id === "all" && !g.partial ? { name: g.rs.name } : undefined;
+    default: { const x = entries(g.rs, kind).find((e) => idOf(e) === id); return x && { name: nameOf(x) }; }
   }
 }
 /** The one here that goes by the same name (creatures: by the same key). */
@@ -82,6 +102,10 @@ function twin(to: Goods, kind: Kind, id: string, name: string): string | undefin
     case "triggers": return to.world.triggers?.find((x) => same(x.name, name))?.id;
     case "scenes": return scenesOf(to).find((x) => same(x.title, name))?.id;
     case "lore": return to.lore.find((x) => same(x.title, name))?.id;
+    case "heroes": return to.heroes.find((x) => same(x.name, name))?.id;
+    case "ground": return to.world.textures[id] ? id : undefined;
+    case "ruleset": return undefined;
+    default: return entries(to.rs, kind).some((x) => idOf(x) === id) ? id : undefined;
   }
 }
 
@@ -92,6 +116,7 @@ export function shelf(from: Goods, to: Goods): Shelf {
   const names = namesFrom({ maps: from.maps, npcs: from.npcs, lore: from.lore, quests: from.quests, triggers: from.world.triggers ?? [], rs: from.rs, terrain: TERRAIN });
   const pic = (ref?: string) => (ref ? from.url(ref) : undefined), have = (kind: Kind, id: string, name: string) => !!twin(to, kind, id, name), art = from.world.art?.monsters ?? {};
   const by = <T extends { name: string }>(l: T[]) => l.sort((a, b) => a.name.localeCompare(b.name));
+  const part = (k: Part) => by(entries(from.rs, k).map((x) => ({ id: idOf(x), name: nameOf(x), about: x.summary ?? x.description ?? x.tagline ?? x.body ?? "", here: entries(to.rs, k).some((y) => equal(x, y)) })));
   return {
     name: from.name, rules: from.rs.name, alike: alike(from, to),
     goods: {
@@ -101,6 +126,10 @@ export function shelf(from: Goods, to: Goods): Shelf {
       scenes: from.quests.flatMap((q) => q.nodes.map((n) => ({ id: n.id, name: n.title, about: from.quests.length > 1 ? `${q.title}: ${n.text}` : n.text, here: have("scenes", n.id, n.title) }))),
       triggers: (from.world.triggers ?? []).map((t) => ({ id: t.id, name: t.name, about: sayTrigger(t, names).when, here: have("triggers", t.id, t.name) })),
       lore: by(from.lore.map((l) => ({ id: l.id, name: l.title, about: l.body, here: have("lore", l.id, l.title) }))),
+      heroes: by(from.heroes.map((h) => ({ id: h.id, name: h.name, about: [h.ancestry, from.rs.classes?.find((c) => c.key === h.classKey)?.name ?? h.classKey].filter(Boolean).join(", "), pic: pic(h.token ?? h.sprite), here: have("heroes", h.id, h.name) }))),
+      ground: by(Object.keys(from.world.textures).filter((k) => from.picture(from.world.textures[k]!)).map((k) => ({ id: k, name: ground(k), about: "", pic: pic(from.world.textures[k]), here: have("ground", k, "") }))),
+      items: part("items"), tables: part("tables"), callings: part("callings"), powers: part("powers"), conditions: part("conditions"), texts: part("texts"),
+      ruleset: from.partial ? [] : [{ id: "all", name: from.rs.name, about: `All of it, instead of the rules here: ${from.rs.description}`, here: from.rs.id === to.rs.id || equal({ ...from.rs, id: 0, name: 0, updated: 0 }, { ...to.rs, id: 0, name: 0, updated: 0 }) }],
     },
   };
 }
@@ -108,7 +137,8 @@ export function shelf(from: Goods, to: Goods): Shelf {
 // ------------------------------------------------------------------ what comes along
 
 /** The plan, and for `bring` what each reference turns into. */
-function work(from: Goods, to: Goods, want: Want): Plan & { take: Map<string, Line>; use: Map<string, string>; newItems: Map<string, Ruleset["items"][number]>; newTables: Map<string, LootTable> } {
+export function work(from: Goods, given: Goods, want: Want): Plan & { take: Map<string, Line>; use: Map<string, string>; newItems: Map<string, Ruleset["items"][number]>; newTables: Map<string, LootTable> } {
+  const to = want.pick?.ruleset?.length ? { ...given, rs: from.rs, base: from.base } : given; // everything else is looked at by the rules it will have
   const out: Plan = { picked: [], along: [], here: [], items: [], tables: [], notes: [] }, fits = alike(from, to);
   const take = new Map<string, Line>(), use = new Map<string, string>(), newItems = new Map<string, Ruleset["items"][number]>(), newTables = new Map<string, LootTable>(), without = new Set(want.without ?? []), notes = new Set<string>(), lost = new Map<readonly [one: string, more: string], Set<string>>();
   const queue: [Kind, string][] = [];
@@ -120,8 +150,9 @@ function work(from: Goods, to: Goods, want: Want): Plan & { take: Map<string, Li
   for (const kind of KINDS) for (const id of new Set(want.pick?.[kind] ?? [])) {
     const x = thing(from, kind, id);
     if (!x) throw new Error(`${from.name} has no such thing any more. Choose again`);
-    if (kind === "creatures" && !fits) { lose(x.name, OTHER); continue; }
+    if (BOUND.has(kind) && !fits) { lose(x.name, OTHER); continue; }
     const line = { kind, id, name: x.name };
+    if (isPart(kind) && entries(to.rs, kind).some((y) => equal(y, entries(from.rs, kind).find((e) => idOf(e) === id)))) { use.set(`${kind}:${id}`, id); out.here.push(line); continue; }
     const old = kind === "creatures" && to.rs.bestiary?.find((b) => b.key === id);
     if (old && sameDef(old, from.rs.bestiary!.find((b) => b.key === id)!)) { use.set(`${kind}:${id}`, id); out.here.push(line); continue; }
     take.set(`${kind}:${id}`, line);
@@ -135,7 +166,7 @@ function work(from: Goods, to: Goods, want: Want): Plan & { take: Map<string, Li
     if (!x) return;
     const line: Line = { kind, id, name: x.name, why }, have = twin(to, kind, id, x.name);
     if (have) { use.set(key, have); out.here.push(line); return; }
-    if (kind === "creatures" && !fits) { lose(x.name, OTHER); return; }
+    if (BOUND.has(kind) && !fits) { lose(x.name, OTHER); return; }
     if (kind === "scenes") { notes.add(`The trigger "${why}" needs the scene "${x.name}". Take that too, or the trigger comes switched off until you choose another scene for it.`); return; }
     if (without.has(key)) { if (!out.along.some((l) => l.kind === kind && l.id === id)) out.along.push({ ...line, off: true }); return; }
     take.set(key, line);
@@ -143,12 +174,12 @@ function work(from: Goods, to: Goods, want: Want): Plan & { take: Map<string, Li
     queue.push([kind, id]);
   };
   const item = (key: string | undefined) => {
-    if (!key || newItems.has(key) || itemDef(to.rs, { key, name: key })) return;
+    if (!key || newItems.has(key) || take.has(`items:${key}`) || itemDef(to.rs, { key, name: key })) return;
     const def = itemDef(from.rs, { key, name: key });
     if (def && fits) newItems.set(key, def); else if (def) lose(def.name, OTHER);
   };
   const table = (key: string | undefined) => {
-    if (!key || newTables.has(key) || to.rs.lootTables.some((t) => t.key === key)) return;
+    if (!key || newTables.has(key) || take.has(`tables:${key}`) || to.rs.lootTables.some((t) => t.key === key)) return;
     const t = from.rs.lootTables.find((x) => x.key === key);
     if (!t) return;
     if (!fits) { lose(`the loot table "${t.name}"`, OTHER); return; }
@@ -172,8 +203,17 @@ function work(from: Goods, to: Goods, want: Want): Plan & { take: Map<string, Li
       const n = from.npcs.find((x) => x.id === id)!;
       for (const l of from.lore) if (n.knows.includes(l.id) || l.knownBy?.includes(n.id)) need("lore", l.id, n.name);
       for (const s of n.shop ?? []) if (to.rs.currency.some((c) => c.key === s.currency)) item(s.item); else lose(n.name, MONEY);
-      if (n.recruit && !to.rs.classes?.some((c) => c.key === n.recruit!.classKey)) notes.add(`${n.name} can't join the party here: these rules have no calling "${n.recruit.classKey}".`); else item(n.recruit?.item);
+      if (n.recruit && fits) need("callings", n.recruit.classKey, n.name);
+      if (n.recruit && !to.rs.classes?.some((c) => c.key === n.recruit!.classKey) && !take.has(`callings:${n.recruit.classKey}`)) notes.add(`${n.name} can't join the party here: these rules have no calling "${n.recruit.classKey}".`); else item(n.recruit?.item);
     }
+    if (kind === "heroes") { const h = from.heroes.find((x) => x.id === id)!; need("callings", h.classKey, h.name); for (const i of h.inventory) item(i.key); for (const p of h.powers) need("powers", p, h.name); }
+    if (kind === "callings") {
+      const c = from.rs.classes!.find((x) => x.key === id)!, steps = c.levels.flatMap((l) => l.choices ?? []);
+      for (const k of c.kit) item(k.item);
+      for (const p of [...c.levels.flatMap((l) => l.features ?? []), ...steps.flatMap((x) => x.options ?? [])].flatMap((f) => f.powers ?? [])) need("powers", p, c.name);
+      for (const x of steps) if (x.kind === "power") for (const p of x.from ?? []) need("powers", p, c.name);
+    }
+    if (kind === "tables") { const t = from.rs.lootTables.find((x) => x.key === id)!; for (const e of t.entries) { item(e.item); table(e.table); } }
     if (kind === "maps") {
       const m = from.maps.find((x) => x.id === id)!;
       for (const t of m.tokens) { if (t.charId) continue; if (t.npcId) need("people", t.npcId, m.name); else if (t.monster) need("creatures", t.monster, m.name); }
@@ -216,6 +256,9 @@ function work(from: Goods, to: Goods, want: Want): Plan & { take: Map<string, Li
 
 export function plan(from: Goods, to: Goods, want: Want): Plan { const { picked, along, here, items, tables, notes } = work(from, to, want); return { picked, along, here, items, tables, notes }; }
 
+/** The same world with nothing in it: what `work` finds missing there is all that something needs. */
+export const bare = (g: Goods): Goods => ({ ...g, base: baseOf(g), maps: [], npcs: [], lore: [], quests: [], heroes: [], world: { ...g.world, textures: {}, triggers: [], art: { monsters: {} } }, rs: { ...g.rs, id: "", bestiary: [], items: [], lootTables: [], classes: [], powers: [], conditions: [], rules: [] } });
+
 const rolls = (rs: Ruleset, skill: string) => [...rs.skills, ...rs.abilities, ...rs.stats].some((x) => x.key === skill);
 /** Every filled-in field of a trigger's conditions and actions, with its type. */
 function each(t: Trigger, f: (type: string, value: unknown) => void): void {
@@ -227,14 +270,17 @@ function each(t: Trigger, f: (type: string, value: unknown) => void): void {
 
 export interface Brought { world: World; made: Partial<Record<Kind, string[]>>; questId?: string; plan: Plan; /** The world plays by a copy of its rules now, because others use the same ones. */ ownRules: boolean }
 
-export function bring(store: Store, assets: Assets, from: Goods, to: Goods, want: Want, shared: boolean): Brought {
-  const p = work(from, to, want), taken = (kind: Kind) => [...p.take.values()].filter((l) => l.kind === kind), worldId = to.world.id;
+export function bring(store: Store, assets: Assets, from: Goods, given: Goods, want: Want, shared: boolean): Brought {
+  const whole = !!want.pick?.ruleset?.length, to = whole ? { ...given, rs: from.rs, base: from.base } : given;
+  const p = work(from, given, want), taken = (kind: Kind) => [...p.take.values()].filter((l) => l.kind === kind), worldId = to.world.id;
   if (!p.take.size && !p.here.length) throw new Error(p.notes[0] ?? "Choose something first");
-  const made: Brought["made"] = {}, ids = new Map(p.use), PREFIX = { people: "np", maps: "mp", scenes: "qn", triggers: "tr", lore: "lo", creatures: "" };
-  const world = structuredClone(to.world), rs = structuredClone(to.rs), madeUp = new Set((rs.bestiary ?? []).map((b) => b.key));
+  const made: Brought["made"] = {}, ids = new Map(p.use), PREFIX: Partial<Record<Kind, string>> = { people: "np", heroes: "ch", maps: "mp", scenes: "qn", triggers: "tr", lore: "lo" };
+  const world = structuredClone(to.world), rs = structuredClone(to.rs), madeUp = new Set([...(rs.bestiary ?? []).map((b) => `creatures:${b.key}`), ...(Object.keys(PARTS) as Part[]).flatMap((k) => entries(rs, k).map((x) => `${k}:${idOf(x)}`))]);
   for (const [key, l] of p.take) {
-    let id = newId(PREFIX[l.kind]);
-    if (l.kind === "creatures") { id = l.id; for (let i = 2; madeUp.has(id); i++) id = `${l.id}-${i}`; madeUp.add(id); }
+    const prefix = PREFIX[l.kind];
+    let id = prefix ? newId(prefix) : l.id;
+    // in the rules things go by their keys: a different one under a key that's taken gets another
+    if (!prefix) { for (let i = 2; madeUp.has(`${l.kind}:${id}`); i++) id = `${l.id}-${i}`; madeUp.add(`${l.kind}:${id}`); }
     ids.set(key, id);
     (made[l.kind] ??= []).push(id);
   }
@@ -254,12 +300,26 @@ export function bring(store: Store, assets: Assets, from: Goods, to: Goods, want
   rs.bestiary = [...(rs.bestiary ?? []), ...creatures];
   rs.items.push(...structuredClone([...p.newItems.values()]));
   rs.lootTables.push(...structuredClone([...p.newTables.values()]));
+  let parts = 0;
+  for (const kind of Object.keys(PARTS) as Part[]) for (const l of taken(kind)) {
+    const x = structuredClone(entries(from.rs, kind).find((e) => idOf(e) === l.id)!), id = ref(kind, l.id)!;
+    if (id !== l.id) { if (x.title) x.title += ` (${from.name})`; else x.name = `${nameOf(x)} (${from.name})`; }
+    if (x.key) x.key = id; else x.id = id;
+    ((rs as unknown as Record<string, Entry[]>)[PARTS[kind]] ??= []).push(x);
+    parts++;
+  }
+  const grown = creatures.length + p.newItems.size + p.newTables.size + parts > 0;
   let ownRules = false;
-  if (creatures.length || p.newItems.size || p.newTables.size) {
+  if (whole) {
+    ownRules = true;
+    rs.id = `${rs.id.replace(/-[a-z0-9]{8,}$/, "")}-${Date.now().toString(36)}`;
+    world.rulesetId = rs.id;
+  }
+  if (grown || whole) {
     const v = validateRuleset(rs);
     if (!v.ok) throw new Error(`These rules can't take that in: ${v.errors.slice(0, 3).join("; ")}`);
     if (rs.license === "CC-BY-4.0" && !/modified/i.test(rs.attribution ?? "")) rs.attribution = `${rs.attribution ?? ""} Modified with Table Top Assistant.`.trim();
-    if (shared) { ownRules = true; rs.id = `${rs.id}-${Date.now().toString(36)}`; rs.name = `${rs.name.replace(/ \(.*\)$/, "")} (${world.name})`; world.rulesetId = rs.id; }
+    if (shared && !whole) { ownRules = true; rs.id = `${rs.id}-${Date.now().toString(36)}`; rs.name = `${rs.name.replace(/ \(.*\)$/, "")} (${world.name})`; world.rulesetId = rs.id; }
   }
   for (const l of [...taken("creatures"), ...p.here.filter((x) => x.kind === "creatures")]) {
     const key = ref("creatures", l.id)!, art = from.world.art?.monsters[l.id], have = world.art?.monsters[key];
@@ -268,16 +328,23 @@ export function bring(store: Store, assets: Assets, from: Goods, to: Goods, want
   }
 
   // ---- lore and people
-  const docs: { lore: LoreEntry[]; npc: Npc[]; map: MapDoc[] } = { lore: [], npc: [], map: [] };
+  const docs: { lore: LoreEntry[]; npc: Npc[]; map: MapDoc[]; character: Character[] } = { lore: [], npc: [], map: [], character: [] };
   for (const l of taken("lore")) { const x = from.lore.find((k) => k.id === l.id)!; docs.lore.push({ ...structuredClone(x), id: ref("lore", x.id)!, worldId, knownBy: refs("people", x.knownBy), links: refs("lore", x.links), updated: 0 }); }
   for (const l of taken("people")) {
     const { mesh: _m, parleyId: _p, parleyScenarioId: _s, bond: _b, ...n } = structuredClone(from.npcs.find((k) => k.id === l.id)!);
     const shop = n.shop?.filter((s) => hasItem(s.item) && rs.currency.some((c) => c.key === s.currency)), sprite = pic(n.sprite ?? n.portrait, n.name);
     docs.npc.push({
       ...n, id: ref("people", n.id)!, worldId, known: false, knows: [...new Set([...refs("lore", n.knows), ...from.lore.filter((x) => x.knownBy?.includes(n.id)).flatMap((x) => ref("lore", x.id) ?? [])])],
-      shop: shop?.length ? shop : undefined, recruit: n.recruit && rs.classes?.some((c) => c.key === n.recruit!.classKey) ? n.recruit : undefined, sprite, portrait: pic(n.portrait, n.name) ?? sprite, token: pic(n.token, `${n.name} (token)`), updated: 0,
+      shop: shop?.length ? shop : undefined, recruit: n.recruit && rs.classes?.some((c) => c.key === n.recruit!.classKey) ? { ...n.recruit, classKey: ref("callings", n.recruit.classKey) ?? n.recruit.classKey } : undefined, sprite, portrait: pic(n.portrait, n.name) ?? sprite, token: pic(n.token, `${n.name} (token)`), updated: 0,
     });
   }
+
+  for (const l of taken("heroes")) {
+    const h = freshHero(from.heroes.find((k) => k.id === l.id)!), src = from.heroes.find((k) => k.id === l.id)!;
+    docs.character.push({ ...h, id: ref("heroes", l.id)!, worldId, rulesetId: rs.id, classKey: ref("callings", h.classKey) ?? h.classKey, powers: h.powers.map((x) => ref("powers", x) ?? x), sprite: pic(src.sprite, h.name), token: pic(src.token, `${h.name} (token)`), created: Date.now(), updated: 0 });
+  }
+  // whoever was here already plays on by the new rules, if those know their calling
+  if (whole) for (const h of given.heroes) if (rs.classes?.some((c) => c.key === h.classKey)) docs.character.push({ ...h, rulesetId: rs.id }); else p.notes.push(`${h.name} has a calling that these rules don't know ("${h.classKey}"): give them another one on the Heroes tab.`);
 
   // ---- maps, with who stands on them and the ground they're painted with
   const person = (id: string) => docs.npc.find((n) => n.id === id) ?? to.npcs.find((n) => n.id === id);
@@ -290,11 +357,13 @@ export function bring(store: Store, assets: Assets, from: Goods, to: Goods, want
     for (const t of m.terrain) if (ground.has(t.code) && !world.textures[t.key]) { const id = pic(from.world.textures[t.key], t.name, "texture", t.key); if (id) world.textures[t.key] = id; }
   }
 
+  for (const l of taken("ground")) { const id = pic(from.world.textures[l.id], l.name, "texture", l.id); if (id) world.textures[l.id] = id; }
+
   // ---- scenes, below what the quest has already
   let quest: QuestLine | undefined;
   const scenes = taken("scenes");
   if (scenes.length) {
-    const first = from.quests.find((q) => q.nodes.some((n) => n.id === scenes[0]!.id))!, into = to.quests.find((q) => q.id === want.questId) ?? to.quests.find((q) => q.state.status === "active") ?? to.quests[0];
+    const first = from.quests.find((q) => q.nodes.some((n) => n.id === scenes[0]!.id))!, into = want.questId === "new" ? undefined : to.quests.find((q) => q.id === want.questId) ?? to.quests.find((q) => q.state.status === "active") ?? to.quests[0];
     quest = into ? structuredClone(into) : { id: newId("qs"), worldId, title: first.title, summary: first.summary, nodes: [], edges: [], state: { current: [], visited: [], status: "draft" }, updated: 0 };
     const nodes = scenesOf(from).filter((n) => p.take.has(`scenes:${n.id}`)), begun = quest.nodes.some((n) => n.type === "start");
     const dx = 80 - Math.min(...nodes.map((n) => n.x)), dy = (quest.nodes.length ? Math.max(...quest.nodes.map((n) => n.y)) + 190 : 80) - Math.min(...nodes.map((n) => n.y));
@@ -343,10 +412,11 @@ export function bring(store: Store, assets: Assets, from: Goods, to: Goods, want
   if (triggers.length) world.triggers = [...(world.triggers ?? []), ...triggers];
 
   // everything fits together, so now it's kept
-  if (creatures.length || p.newItems.size || p.newTables.size) store.put("ruleset", rs as Ruleset & { updated?: number });
+  if (grown || whole) store.put("ruleset", rs as Ruleset & { updated?: number });
   for (const x of docs.lore) store.put("lore", x);
   for (const x of docs.npc) store.put("npc", x);
   for (const x of docs.map) store.put("map", x);
+  for (const x of docs.character) store.put("character", x);
   if (quest) store.put("quest", quest);
   store.put("world", world);
   const { picked, along, here, items, tables, notes } = p;

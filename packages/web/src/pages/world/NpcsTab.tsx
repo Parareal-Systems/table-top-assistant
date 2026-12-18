@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import type { LoreEntry, Npc, QuestLine, Ruleset, World } from "@tta/engine";
-import { BringIn } from "../../components/BringIn.tsx";
+import { SaveOne, Share } from "../../components/Share.tsx";
 import { MeshViewer } from "../../components/MeshViewer.tsx";
 import { Prose, aboutThem } from "../../components/Prose.tsx";
 import { Avatar, Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
@@ -22,7 +22,7 @@ type Voices = { voices: Voice[]; effects: { id: string; label: string }[]; narra
 
 export function NpcsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
-  const [creating, setCreating] = useState(false), [bringing, setBringing] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [q, setQ] = useState(""), { voices, drafts } = useGear();
   if (!npcs.data) return <Loading what="NPCs" />;
   const current = npcs.data.find((n) => n.id === selected);
@@ -33,7 +33,7 @@ export function NpcsTab({ world, selected, onWorld }: { world: World; selected?:
       <div className="row">
         <input placeholder="Search NPCs" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
         <span className="grow" />
-        <button title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
+        <Share world={world} kind="people" onDone={async (b) => { onWorld(b.world); await npcs.reload(); }} />
         <button className="primary" onClick={() => setCreating(true)}>New NPC</button>
       </div>
       {!npcs.data.length && <Empty>No NPCs yet. {drafts ? "The storyteller can draft one from a few words, or roll one from the tables instantly." : "Roll one from the tables to start with, then make them yours."}</Empty>}
@@ -56,7 +56,6 @@ export function NpcsTab({ world, selected, onWorld }: { world: World; selected?:
           </a>
         ))}
       </div>
-      {bringing && <BringIn world={world} kind="people" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await npcs.reload(); }} />}
       {creating && <NewNpc world={world} onClose={() => setCreating(false)} onCreated={async (id) => { setCreating(false); await npcs.reload(); go(`/w/${world.id}/npcs/${id}`); }} />}
     </div>
   );
@@ -124,6 +123,7 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
         <span className="grow" />
         <Busy className="primary" disabled={!dirty} onClick={save}>Save</Busy>
         {dirty && <button onClick={() => setN(npc)}>Undo</button>}
+        <SaveOne world={world} kind="people" ids={[npc.id]} dirty={dirty && "Save them first"} />
       </div>
       <div className="grid" style={{ gridTemplateColumns: "minmax(260px, 340px) 1fr", gap: 16, alignItems: "start" }}>
         <div className="col">

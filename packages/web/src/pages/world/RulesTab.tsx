@@ -5,23 +5,27 @@
 import { ItemName } from "../../components/Tip.tsx";
 import { useEffect, useMemo, useState } from "react";
 import {
-  RESOLVER_KINDS, checkDice, checkLootTables, entryOdds, exportRuleset, randomSeed, resolve, rollLoot, rollNamed, simulate, validateRuleset,
+  RESOLVER_KINDS, checkDice, checkLootTables, entryOdds, randomSeed, resolve, rollLoot, rollNamed, simulate, validateRuleset,
   type ItemDef, type LootEntry, type LootResult, type LootTable, type ResolutionDef, type Ruleset, type World,
 } from "@tta/engine";
-import { ResolutionForm, RollView, Steps, sampleInput } from "../../components/Resolve.tsx";
+import { Share, type Kind } from "../../components/Share.tsx";
+import { ResolutionForm, Steps, sampleInput } from "../../components/Resolve.tsx";
 import { Busy, Field, ListInput, Loading, Tabs } from "../../components/ui.tsx";
-import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { del, get, post, put } from "../../lib/api.ts";
 import { toast, toastError, useLoad } from "../../lib/store.ts";
 import { Creatures, ItemModal } from "./Creatures.tsx";
 import { GridPick } from "./stage.tsx";
 
 type Section = "basics" | "dice" | "resolutions" | "loot" | "creatures" | "items" | "conditions" | "rules" | "json";
 
+/** What each section is about, as the kind of thing to bring in or save. */
+const SHARED: Partial<Record<Section, Kind>> = { creatures: "creatures", loot: "tables", items: "items", conditions: "conditions", rules: "texts" };
+
 export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
   const list = useLoad(() => get<{ id: string; name: string; builtin: boolean; style: string }[]>("/api/rulesets"), [world.rulesetId]);
   const loaded = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   const [rs, setRs] = useState<Ruleset | null>(null);
-  const [section, setSection] = useState<Section>("basics");
+  const [section, setSection] = useState<Section>("basics"), [fresh, setFresh] = useState<string>();
   useEffect(() => { if (loaded.data) setRs(structuredClone(loaded.data)); }, [loaded.data]);
   if (!rs || !loaded.data) return <Loading what="rules" />;
   const builtin = list.data?.find((x) => x.id === rs.id)?.builtin;
@@ -52,14 +56,12 @@ export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World)
             await list.reload();
             toast("This world now uses your copy", "good");
           }}>Copy as house rules</Busy>
-          <button onClick={() => downloadJson(`${rs.id}.ruleset.json`, exportRuleset(rs))}>Export</button>
-          <Busy onClick={async () => {
-            const f = await pickFile(".json,application/json");
-            if (!f) return;
-            const r = await post<Ruleset>("/api/rulesets", JSON.parse(f.data));
-            await list.reload();
-            if (confirm(`Imported "${r.name}". Use it for this world now?`)) await switchRuleset(r.id);
-          }}>Import</Busy>
+          <Share world={world} kind={SHARED[section] ?? "ruleset"} dirty={dirty && "Save the rules first"} onDone={async (b) => {
+            const made = SHARED[section] === "creatures" ? b.made.creatures?.[0] : undefined;
+            onWorld(b.world);
+            await Promise.all([list.reload(), b.world.rulesetId === world.rulesetId ? loaded.reload() : undefined]);
+            if (made) setFresh(made);
+          }} />
           {builtin ? <Busy className="ghost" onClick={async () => { if (!confirm("Put this rule set back the way it shipped? Your edits to it are lost.")) return; loaded.setData(await post<Ruleset>(`/api/rulesets/${rs.id}/reset`)); }}>Reset</Busy>
             : <Busy className="danger" onClick={async () => { await del(`/api/rulesets/${rs.id}`); toast("Deleted"); await list.reload(); }}>Delete</Busy>}
         </div>
@@ -79,7 +81,7 @@ export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World)
       {section === "dice" && <Dice rs={rs} set={setRs} />}
       {section === "resolutions" && <Resolutions rs={rs} set={setRs} />}
       {section === "loot" && <Loot rs={rs} set={setRs} />}
-      {section === "creatures" && <Creatures rs={rs} set={setRs} world={world} dirty={dirty} onWorld={onWorld} onRules={loaded.reload} />}
+      {section === "creatures" && <Creatures key={fresh} start={fresh} rs={rs} set={setRs} world={world} dirty={dirty} onWorld={onWorld} />}
       {section === "items" && <Items rs={rs} set={setRs} />}
       {section === "conditions" && <Conditions rs={rs} set={setRs} />}
       {section === "rules" && <RulesText rs={rs} set={setRs} />}

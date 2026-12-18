@@ -3,6 +3,7 @@
 // model loads only once.
 
 import type { World } from "@tta/engine";
+import { Share } from "../../components/Share.tsx";
 import { MeshViewer } from "../../components/MeshViewer.tsx";
 import { Busy, Empty, Field, Loading } from "../../components/ui.tsx";
 import { assetUrl, del, get, post } from "../../lib/api.ts";
@@ -13,7 +14,7 @@ import { timeAgo, toast, useInterval, useLoad, useSignal } from "../../lib/store
 import type { AssetDoc, Job } from "../../lib/types.ts";
 import { useState } from "react";
 
-export function ForgeTab({ world }: { world: World }) {
+export function ForgeTab({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
   const jobs = useLoad(() => get<Job[]>("/api/jobs"), []);
   const assets = useLoad(() => get<AssetDoc[]>(`/api/worlds/${world.id}/assets`), [world.id]);
   const res = useSignal(resources);
@@ -66,7 +67,7 @@ export function ForgeTab({ world }: { world: World }) {
         </div>}
       </div>}
       <div className="card col">
-        <h3 style={{ margin: 0 }}>Library</h3>
+        <div className="row"><h3 className="grow" style={{ margin: 0 }}>Library</h3><Share small world={world} kind="ground" onDone={async (b) => { onWorld(b.world); await assets.reload(); }} /></div>
         {!assets.data.length && <Empty>{pictures ? "Nothing forged yet." : "No pictures yet."}</Empty>}
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 10 }}>
           {assets.data.sort((a, b) => b.updated - a.updated).map((a) => (

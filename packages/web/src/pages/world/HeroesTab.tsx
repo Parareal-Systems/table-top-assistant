@@ -5,14 +5,14 @@ import { useState } from "react";
 import type { Character, Ruleset, World } from "@tta/engine";
 import { HeroCard } from "../../components/HeroCard.tsx";
 import { Prose, aboutThem } from "../../components/Prose.tsx";
+import { SaveOne, Share } from "../../components/Share.tsx";
 import { Busy, Empty, Field, Loading, Modal } from "../../components/ui.tsx";
-import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { del, get, pickFile, post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
 import { toast, useLoad } from "../../lib/store.ts";
-import { slug } from "../World.tsx";
 import { Num, Pick } from "./stage.tsx";
 
-export function HeroesTab({ world }: { world: World }) {
+export function HeroesTab({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
   const all = useLoad(() => get<Character[]>(`/api/worlds/${world.id}/characters`), [world.id]), rs = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   const [open, setOpen] = useState<Character | "new" | null>(null);
   if (!all.data || !rs.data) return <Loading what="heroes" />;
@@ -22,9 +22,8 @@ export function HeroesTab({ world }: { world: World }) {
     <div className="col" style={{ gap: 14 }}>
       <div className="row">
         <button className="primary" onClick={() => setOpen("new")}>New hero</button>
-        <Busy onClick={async () => { const f = await pickFile(".json,application/json"); if (!f) return; await post(`/api/worlds/${world.id}/party`, JSON.parse(f.data)); await all.reload(); toast("Player cards loaded", "good"); }}>Load player cards</Busy>
-        <Busy disabled={!heroes.length} onClick={async () => downloadJson(`${slug(world.name)}.party.json`, await get(`/api/worlds/${world.id}/party`))}>Save them as a file</Busy>
-        <span className="muted small grow">Players choose from these when they sit down, change them, or make their own. The file holds every level, skill and item.</span>
+        <Share world={world} kind="heroes" onDone={async (b) => { onWorld(b.world); await all.reload(); }} />
+        <span className="muted small grow">Players choose from these when they sit down, change them, or make their own. In a file they keep every level, skill and item.</span>
       </div>
       {!heroes.length && <Empty>No ready-made heroes yet. Without any, everybody makes their own at the table.</Empty>}
       <div className="row" style={{ gap: 16, alignItems: "stretch" }}>{heroes.map((c) => <div key={c.id} style={{ width: 230 }}><HeroCard ch={c} rs={rules} onClick={() => setOpen(c)} /></div>)}</div>
@@ -39,6 +38,7 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
   return (
     <Modal title={hero ? hero.name : "A new hero"} wide onClose={onClose} footer={<>
       {hero && <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${hero.name}, with everything they carry?`)) return; await del(`/api/characters/${hero.id}`); await onChanged(null); }}>Delete</Busy>}
+      {hero && <SaveOne world={world} kind="heroes" ids={[hero.id]} dirty={!!dirty && "Save them first"} />}
       <span className="grow" /><button onClick={onClose}>Close</button>
       <Busy className="primary" disabled={!h.name.trim() || (!!hero && !dirty)} onClick={async () => { const c = hero ? await put<Character>(`/api/characters/${hero.id}`, h) : await post<Character>(`/api/worlds/${world.id}/characters`, h); toast(hero ? "Saved" : `${c.name} is ready`, "good"); await onChanged(c); }}>{hero ? "Save" : "Make them"}</Busy>
     </>}>

@@ -201,7 +201,7 @@ changes later, the start page offers to start again from it. Work through the ta
 - **NPCs**: write one, roll one, or have the storyteller draft one. Give them
   things to talk about, a shop, or a need that makes them join the party once
   it's met. **Send to Parley** makes them a character with a voice.
-- **Heroes**: ready-made player cards, or load a party file.
+- **Heroes**: ready-made player cards. A party file opens under **Bring in…**.
 - **Quests**: scenes and the choices between them, with fights and rolls.
 - **Triggers**: "when all of this is true, do that", as in the old map editors.
   Ambushes, reinforcements, countdowns, secret doors, rewards. With Parley
@@ -210,9 +210,15 @@ changes later, the start page offers to start again from it. Work through the ta
 - **✨ Rewrite**, beside most writing fields when Parley is connected: its
   storyteller says it shorter, plainer or the way you ask, or writes it when the
   field is empty. You see it first, and take it or leave it.
-- **Bring in…**, on most tabs: take single people, maps, creatures, scenes,
-  triggers or lore from another world or a bundle. You see first what has to come
-  along, such as a map's creatures or the items in somebody's shop.
+- **Bring in…** and **Save to a file…**, on every tab: take single people, heroes,
+  maps, scenes, triggers, lore, ground, or any part of the rules from another
+  world, a bundle or a file, or write them to one. You see first what has to come
+  along, such as a map's creatures or the items in somebody's shop. Its pictures
+  always do. What's open on its own has **Save to a file** too. Such a `.parts` file
+  works in any world, here or at a friend's. Bundles open the same way, and so do
+  the exports of older versions: maps, quests, lore, rules, party files and worlds.
+  What's full of numbers (creatures, items, callings, heroes) only fits worlds with
+  the same kind of rules, unless you take all the rules along.
 - **Try & pack**: finds mistakes, plays a throwaway copy, and packs it all into
   one file.
 

@@ -4,13 +4,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { LoreEntry, Npc, World } from "@tta/engine";
-import { BringIn } from "../../components/BringIn.tsx";
+import { SaveOne, Share } from "../../components/Share.tsx";
 import { Prose } from "../../components/Prose.tsx";
 import { Busy, Empty, Field, ListInput, Loading, Modal, MultiPick, Seg } from "../../components/ui.tsx";
-import { del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { del, get, post, put } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
-import { slug } from "../World.tsx";
 
 export const LORE_CATEGORIES: LoreEntry["category"][] = ["place", "faction", "person", "history", "item", "creature", "religion", "custom"];
 
@@ -19,7 +18,7 @@ export function LoreTab({ world, selected, onWorld }: { world: World; selected?:
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
-  const [drafting, setDrafting] = useState(false), [bringing, setBringing] = useState(false), { drafts } = useGear();
+  const [drafting, setDrafting] = useState(false), { drafts } = useGear();
   const list = useMemo(() => (lore.data ?? []).filter((l) => (!cat || l.category === cat) && (!q || `${l.title} ${l.keys.join(" ")} ${l.body}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)), [lore.data, q, cat]);
   const current = lore.data?.find((l) => l.id === selected);
   const open = (id: string) => go(`/w/${world.id}/lore/${id}`);
@@ -43,26 +42,17 @@ export function LoreTab({ world, selected, onWorld }: { world: World; selected?:
           {!list.length && <div className="muted small" style={{ padding: 10 }}>Nothing matches.</div>}
         </div>
         <div className="row">
-          <button className="small" onClick={() => downloadJson(`${slug(world.name)}.lore.json`, { entries: lore.data })}>Export</button>
-          <Busy className="small" onClick={async () => {
-            const f = await pickFile(".json,application/json");
-            if (!f) return;
-            const r = await post<{ imported: number }>(`/api/worlds/${world.id}/lore/import`, JSON.parse(f.data));
-            toast(`Imported ${r.imported} entries`, "good");
-            await lore.reload();
-          }}>Import</Busy>
-          <button className="small" title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
+          <Share small world={world} kind="lore" onDone={async (b) => { onWorld(b.world); await lore.reload(); if (b.made.lore) open(b.made.lore[0]!); }} />
         </div>
       </div>
-      {current ? <LoreEditor key={current.id} entry={current} npcs={npcs.data ?? []} all={lore.data} onSaved={() => void lore.reload()} onDeleted={async () => { await lore.reload(); go(`/w/${world.id}/lore`); }} />
+      {current ? <LoreEditor key={current.id} world={world} entry={current} npcs={npcs.data ?? []} all={lore.data} onSaved={() => void lore.reload()} onDeleted={async () => { await lore.reload(); go(`/w/${world.id}/lore`); }} />
         : <Empty>Pick an entry, or start a new one. Lore marked public is visible to players; NPCs remember entries when their key words come up.</Empty>}
-      {bringing && <BringIn world={world} kind="lore" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await lore.reload(); if (b.made.lore) open(b.made.lore[0]!); }} />}
       {drafting && <DraftLore world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await lore.reload(); open(id); }} />}
     </div>
   );
 }
 
-function LoreEditor({ entry, npcs, all, onSaved, onDeleted }: { entry: LoreEntry; npcs: Npc[]; all: LoreEntry[]; onSaved: () => void; onDeleted: () => void }) {
+function LoreEditor({ world, entry, npcs, all, onSaved, onDeleted }: { world: World; entry: LoreEntry; npcs: Npc[]; all: LoreEntry[]; onSaved: () => void; onDeleted: () => void }) {
   const [l, setL] = useState(entry);
   useEffect(() => setL(entry), [entry]);
   const dirty = JSON.stringify(l) !== JSON.stringify(entry);
@@ -96,6 +86,7 @@ function LoreEditor({ entry, npcs, all, onSaved, onDeleted }: { entry: LoreEntry
         <Busy className="primary" disabled={!dirty} onClick={save}>Save</Busy>
         {dirty && <button onClick={() => setL(entry)}>Undo</button>}
         <span className="grow" />
+        <SaveOne world={world} kind="lore" ids={[entry.id]} dirty={dirty && "Save it first"} />
         <Busy className="danger" onClick={async () => { if (!confirm(`Delete "${l.title}"?`)) return; await del(`/api/lore/${l.id}`); onDeleted(); }}>Delete</Busy>
       </div>
     </div>

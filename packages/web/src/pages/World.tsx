@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TERRAIN, type Ruleset, type World } from "@tta/engine";
 import { HostKeyPrompt, TopBar, WorkshopMode } from "../components/Chrome.tsx";
 import { Prose, WritingFor } from "../components/Prose.tsx";
+import { Share } from "../components/Share.tsx";
 import { Busy, ErrorBox, Field, Loading, Modal, Seg, Tabs } from "../components/ui.tsx";
 import { api, assetUrl, del, downloadJson, errorText, get, pickFile, post, put, saveBlob } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
@@ -56,12 +57,12 @@ export function WorldPage({ id, tab, sub }: { id: string; tab: string; sub?: str
               {tab === "rules" && <RulesTab world={w} onWorld={(nw) => world.setData(nw)} />}
               {tab === "lore" && <LoreTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "npcs" && <NpcsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
-              {tab === "heroes" && <HeroesTab world={w} />}
+              {tab === "heroes" && <HeroesTab world={w} onWorld={(nw) => world.setData(nw)} />}
               {tab === "maps" && <MapsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "quests" && <QuestsTab world={w} selected={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "triggers" && <TriggersTab world={w} sub={sub} onWorld={(nw) => world.setData(nw)} />}
               {tab === "campaign" && <CampaignTab world={w} />}
-              {tab === "forge" && <ForgeTab world={w} />}
+              {tab === "forge" && <ForgeTab world={w} onWorld={(nw) => world.setData(nw)} />}
             </WritingFor>
           )}
         </div>
@@ -184,12 +185,16 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
           <Busy className="primary" disabled={!dirty} onClick={async () => { const nw = await put<World>(`/api/worlds/${w.id}`, w); onSaved(nw); setW(nw); toast("Saved", "good"); }}>Save</Busy>
           {dirty && <button onClick={() => setW(world)}>Undo changes</button>}
           <span className="grow" />
-          <Busy onClick={async () => downloadJson(`${slug(world.name)}.world.json`, await get(`/api/worlds/${world.id}/export`))}>Export</Busy>
+          <Busy title="The whole world as one file, for “Import world” on the start page. Pictures stay here: pack a bundle to send those too" onClick={async () => downloadJson(`${slug(world.name)}.world.json`, await get(`/api/worlds/${world.id}/export`))}>Export all</Busy>
           <Busy className="danger" onClick={async () => {
             if (prompt(`This deletes ${world.name} with all its maps, NPCs, lore and quests. Type the world's name to confirm.`) !== world.name) return;
             await del(`/api/worlds/${world.id}`);
             go("/");
           }}>Delete</Busy>
+        </div>
+        <div className="row" style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+          <span className="muted small grow">Take parts of it along, or get some from elsewhere:</span>
+          <Share small world={world} kind="people" dirty={dirty && "Save the world first"} onDone={(b) => { onSaved(b.world); setW(b.world); }} />
         </div>
       </div>
       <div className="col">
@@ -210,6 +215,7 @@ function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => voi
     <div className="card">
       <div className="row" style={{ marginBottom: 8 }}>
         <h3 className="grow" style={{ margin: 0 }}>Terrain textures</h3>
+        <Share small world={world} kind="ground" onDone={(b) => onWorld(b.world)} />
         {pictures && <Busy className="small" onClick={async () => { const j = await post<Job[]>(`/api/worlds/${world.id}/textures`, { all: true }); toast(j.length ? `${j.length} textures queued for the forge` : "Every terrain on your maps already has a texture", "good"); await jobs.reload(); }}>Forge all missing</Busy>}
       </div>
       <p className="muted small">{pictures ? "Maps use the colour patterns until the forge paints a seamless texture for a terrain. Textures follow the art direction." : "Maps use colour patterns. Upload a picture that tiles to use that instead."}</p>

@@ -3,20 +3,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MAP_KINDS, findArea, placeUnits, rollLoot, type MapDoc, type MapObject, type MapObjectType, type Npc, type Room, type Ruleset, type Token, type World } from "@tta/engine";
-import { BringIn } from "../../components/BringIn.tsx";
+import { SaveOne, Share } from "../../components/Share.tsx";
 import { MapCanvas, type Tool } from "../../map/MapCanvas.tsx";
 import { Busy, Empty, Field, Loading, Modal, Seg } from "../../components/ui.tsx";
-import { assetUrl, del, downloadJson, get, pickFile, post, put } from "../../lib/api.ts";
+import { assetUrl, del, get, post, put } from "../../lib/api.ts";
 import { useHistory, writing } from "../../lib/history.ts";
 import { go, toast, useLoad } from "../../lib/store.ts";
 import type { MapSummary } from "../../lib/types.ts";
 import { LootView } from "./RulesTab.tsx";
-import { slug } from "../World.tsx";
 import { GridPick, Pick, Suggest, creatureOpts } from "./stage.tsx";
 
 export function MapsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const maps = useLoad(() => get<MapSummary[]>(`/api/worlds/${world.id}/maps`), [world.id]);
-  const [creating, setCreating] = useState(false), [bringing, setBringing] = useState(false);
+  const [creating, setCreating] = useState(false);
   useEffect(() => { if (!selected && maps.data?.length) go(`/w/${world.id}/maps/${maps.data[0].id}`); }, [selected, maps.data]);
   if (!maps.data) return <Loading what="maps" />;
   return (
@@ -30,18 +29,10 @@ export function MapsTab({ world, selected, onWorld }: { world: World; selected?:
             </div>
           ))}
         </div>
-        <Busy className="small" onClick={async () => {
-          const f = await pickFile(".json,application/json");
-          if (!f) return;
-          const m = await post<MapDoc>(`/api/worlds/${world.id}/maps/import`, JSON.parse(f.data));
-          await maps.reload();
-          go(`/w/${world.id}/maps/${m.id}`);
-        }}>Import a map</Busy>
-        <button className="small" title="From another world or a bundle" onClick={() => setBringing(true)}>Bring in…</button>
+        <div className="row" style={{ gap: 6 }}><Share small world={world} kind="maps" onDone={async (b) => { onWorld(b.world); await maps.reload(); if (b.made.maps) go(`/w/${world.id}/maps/${b.made.maps[0]}`); }} /></div>
       </div>
       {selected ? <MapEditor key={selected} world={world} onWorld={onWorld} id={selected} onListChanged={() => void maps.reload()} /> : <Empty>No maps yet.</Empty>}
       {creating && <NewMap world={world} onClose={() => setCreating(false)} onCreated={async (id) => { setCreating(false); await maps.reload(); go(`/w/${world.id}/maps/${id}`); }} />}
-      {bringing && <BringIn world={world} kind="maps" onClose={() => setBringing(false)} onDone={async (b) => { onWorld(b.world); await maps.reload(); if (b.made.maps) go(`/w/${world.id}/maps/${b.made.maps[0]}`); }} />}
     </div>
   );
 }
@@ -197,7 +188,7 @@ function MapEditor({ world, id, onListChanged, onWorld }: { world: World; id: st
         </div>
         {dirty && <button title="Back to the map as it was last saved" onClick={() => { setM(copyOf(loaded.data!), true); setArea(null); }}>Undo all</button>}
         <button onClick={() => setRegen(true)}>Regenerate</button>
-        <button onClick={() => downloadJson(`${slug(m.name)}.map.json`, m)}>Export</button>
+        <SaveOne world={world} kind="maps" ids={[m.id]} dirty={dirty && "Save the map first"} />
         <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${m.name}?`)) return; await del(`/api/maps/${m.id}`); onListChanged(); go(`/w/${world.id}/maps`); }}>Delete</Busy>
       </div>
       <div className="row">
