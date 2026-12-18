@@ -15,10 +15,16 @@ import { isBreeze, level } from "../voices.ts";
 
 export interface ParleyCfg { enabled: boolean; url: string; voiceUrl: string; llmUrl: string; token: string; narratorVoice: string; clientName: string }
 
+/** `status`: "loaded", "loading", "failed" or "none". `items`: all it has. Hosted ones run at a company, so they always count as loaded. */
+export interface ParleyModel {
+  current: string | null; status: string; progress: number | null; error?: string | null; selected?: string | null;
+  items?: { id: string; status: string; size_gb?: number | null; hosted?: boolean; provider?: string }[];
+}
+
 export interface ParleyStatus {
   up: boolean;
   error?: string;
-  model: { current: string | null; status: string; progress: number | null; selected?: string | null } | null;
+  model: ParleyModel | null;
   hold: { held: boolean; by: string | null; reason: string | null } | null;
   voice: { up: boolean; held?: boolean; breeze?: boolean };
 }
@@ -69,7 +75,7 @@ export class Parley {
     if (!this.cfg.enabled) return { up: false, error: "no Parley is connected", model: null, hold: null, voice: { up: false } };
     try {
       const [models, hold] = await Promise.all([
-        this.rest<{ current: string | null; status: string; progress: number | null; selected?: string | null }>("/api/models", { timeoutMs: 3000 }),
+        this.rest<ParleyModel>("/api/models", { timeoutMs: 3000 }),
         this.rest<{ held: boolean; by: string | null; reason: string | null }>("/api/gpu", { timeoutMs: 3000 }).catch(() => null),
       ]);
       let voiceUp = false, breeze = false;
@@ -95,6 +101,11 @@ export class Parley {
     this.controlConn?.close();
     this.controlConn = this.voicesCache = null;
     this.heard = 0;
+  }
+
+  /** Puts one of its models in use, for everybody on this Parley. It answers right away: loading goes on behind it. */
+  selectModel(model: string): Promise<ParleyModel> {
+    return this.rest<ParleyModel>("/api/models/select", { method: "POST", body: { model }, timeoutMs: 30000 });
   }
 
   // ---------------------------------------------------------------- GPU lending

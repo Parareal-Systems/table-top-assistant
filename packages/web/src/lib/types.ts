@@ -62,9 +62,13 @@ export interface RoomView {
 
 export type StepState = "pending" | "running" | "done" | "failed" | "skipped";
 export interface Step { key: string; label: string; state: StepState; detail?: string; progress?: number | null }
+export interface ParleyModel {
+  current: string | null; status: string; progress: number | null; error?: string | null; selected?: string | null;
+  items?: { id: string; status: string; size_gb?: number | null; hosted?: boolean; provider?: string }[];
+}
 export interface ParleyStatus {
   up: boolean; error?: string;
-  model: { current: string | null; status: string; progress: number | null; selected?: string | null } | null;
+  model: ParleyModel | null;
   hold: { held: boolean; by: string | null; reason: string | null } | null;
   voice: { up: boolean; held?: boolean; breeze?: boolean };
 }

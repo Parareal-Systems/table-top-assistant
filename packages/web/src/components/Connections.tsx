@@ -7,12 +7,12 @@
 // and the browser has to allow it the way into your network. None of them says
 // which went wrong, so this tries to find out.
 
-import { useState, type ReactNode } from "react";
-import { get, pickFile, put } from "../lib/api.ts";
+import { useEffect, useState, type ReactNode } from "react";
+import { get, pickFile, post, put } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
-import { gear, refreshResources, refreshSession, resources } from "../lib/session.ts";
-import { toast, useLoad, useSignal } from "../lib/store.ts";
-import type { ResourceState } from "../lib/types.ts";
+import { brain, gear, refreshResources, refreshSession, resources } from "../lib/session.ts";
+import { toast, useInterval, useLoad, useSignal } from "../lib/store.ts";
+import type { ParleyModel, ResourceState } from "../lib/types.ts";
 import { Busy, Dot, Field, Loading, Modal } from "./ui.tsx";
 
 interface Connected {
@@ -67,13 +67,13 @@ function LetIn({ it, how }: { it: Known; how: string }) {
 /** In the top bar: what's connected, and the way to change it. */
 export function ConnectChip({ state }: { state: ResourceState | null }) {
   const [open, setOpen] = useState(false), { voices, pictures } = gear(state);
-  const busy = state?.mode === "forge" || !!state?.transition, nothing = !voices && !pictures;
+  const busy = state?.mode === "forge" || !!state?.transition, nothing = !voices && !pictures, mind = brain(state);
   if (!state) return null;
   return (
     <>
       <button className="small connect" onClick={() => setOpen(true)} title="Voices come from Parley, pictures from ComfyUI. Click to connect either">
         {nothing ? "Connect voices or pictures" : <>
-          <span><Dot tone={voices ? "good" : "off"} /> Voices</span>
+          <span title={mind === "none" ? "Parley has no language model loaded, so nobody can answer. Click to pick one" : undefined}>{mind === "loading" ? <span className="spinner" /> : <Dot tone={!voices ? "off" : mind === "none" ? "warn" : "good"} />} {mind === "none" ? "Pick a model" : mind === "loading" ? "Loading model" : "Voices"}</span>
           <span>{state.transition ? <span className="spinner" /> : <Dot tone={!pictures ? "off" : busy ? "warn" : "good"} />} {busy ? "Painting" : "Pictures"}</span>
         </>}
       </button>
@@ -83,7 +83,10 @@ export function ConnectChip({ state }: { state: ResourceState | null }) {
 }
 
 export function ConnectDialog({ onClose }: { onClose: () => void }) {
-  const now = useLoad(() => get<Connected>("/api/connections"), []);
+  const now = useLoad(() => get<Connected>("/api/connections"), []), res = useSignal(resources);
+  // a table hears how things stand over its socket, this dialog doesn't
+  useEffect(() => void refreshResources(), []);
+  useInterval(() => void refreshResources(), brain(res) === "loading" ? 1500 : 10000);
   return (
     <Modal title="Connections" onClose={onClose} footer={<button onClick={onClose}>Done</button>}>
       {!now.data ? <Loading what="the connections" /> : (
@@ -114,12 +117,13 @@ function Service({ name, what, on, up, children }: { name: string; what: string;
 
 function Voices({ now, again }: { now: Connected["parley"]; again: () => Promise<void> }) {
   const [url, setUrl] = useState(now.url || now.suggest), [token, setToken] = useState(""), res = useSignal(resources), { voices } = gear(res);
-  const p = res?.services.parley, here = backend().here;
+  const p = res?.services.parley, here = backend().here, mind = brain(res);
   return (
     <Service name="Parley" on={!!now.url} up={voices} what={here
       ? "Voices for the narrator and everybody you meet, who then answer in their own words. It's your own copy: this browser talks to it directly, and the address is only kept here. Having the storyteller draft things takes the app itself."
       : "Voices for the narrator and everybody you meet, and the storyteller, who answers for them and drafts people, lore, quests and triggers. Without it, people speak in the lines you wrote."}>
       {voices && !p?.voice.breeze && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>{p?.voice.up ? "Its Breeze voices are switched off, so people only write. Switch them on in Parley's settings." : "Its voice service isn't answering, so people only write for now."}</p>}
+      {mind && p?.model && <Model key={now.url} m={p.model} mind={mind} />}
       <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8770" spellCheck={false} inputMode="url" /></Field>
       <Field label="Token" hint="Only if your Parley was set up with one."><input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={now.token ? "The one you gave" : ""} /></Field>
       {here && <LetIn it={PARLEY} how="Put this line in Parley's .env and start it again:" />}
@@ -135,6 +139,31 @@ function Voices({ now, again }: { now: Connected["parley"]; again: () => Promise
         }}>{now.url ? "Connect again" : "Connect Parley"}</Busy>
       </div>
     </Service>
+  );
+}
+
+/** Parley's language model. Whatever it has loaded is what's used; only with none loaded does somebody have to pick. */
+function Model({ m, mind }: { m: ParleyModel; mind: "ready" | "loading" | "none" }) {
+  const items = m.items ?? [], [pick, setPick] = useState(""), want = pick || (mind === "none" ? "" : m.current ?? "");
+  useEffect(() => { if (m.status === "loaded" && m.current === pick) setPick(""); }, [m.status, m.current]);
+  const other = !!want && mind !== "loading" && (mind === "none" || want !== m.current);
+  const name = (i: (typeof items)[number]) => `${i.id}${i.size_gb ? ` · ${i.size_gb.toFixed(1)} GB` : ""}${i.hosted ? ` · online${i.provider ? `, ${i.provider}` : ""}` : i.status === "loaded" ? " · loaded" : i.status === "failed" ? " · didn't load" : ""}`;
+  return (
+    <div className="col" style={{ gap: 8 }}>
+      {mind === "none" && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>No language model is loaded, so nobody can answer.{items.length ? " Pick one to load." : " Parley has none to pick from: put one in its models folder."}</p>}
+      {mind === "none" && m.error && <p className="tiny muted" style={{ margin: 0, overflowWrap: "anywhere" }}>{m.error}</p>}
+      {items.length > 0 && <div>
+        <div className="row nowrap" style={{ alignItems: "flex-end" }}>
+          <Field label="Language model" className="grow"><select value={want} disabled={mind === "loading"} onChange={(e) => setPick(e.target.value)}>
+            {!want && <option value="">Choose a model…</option>}
+            {want && !items.some((i) => i.id === want) && <option value={want}>{want}</option>}
+            {items.map((i) => <option key={i.id} value={i.id}>{name(i)}</option>)}
+          </select></Field>
+          <Busy className={other ? "primary" : ""} disabled={!other} onClick={async () => { resources.set(await post<ResourceState>("/api/parley/model", { model: want })); }}>Load</Busy>
+        </div>
+        <small className="muted">{mind === "loading" ? <><span className="spinner" /> Loading{m.progress ? `, ${Math.round(m.progress * 100)}%` : "…"}</> : other ? "Everybody who uses this Parley gets it. Loading takes a moment." : mind === "ready" ? "What's loaded is what's used." : ""}</small>
+      </div>}
+    </div>
   );
 }
 

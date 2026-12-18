@@ -86,6 +86,12 @@ back what it lent first. Only another ComfyUI waits until the picture being
 painted is done. If the storyteller won't load again after painting, the table
 comes back anyway and says so.
 
+The storyteller is whatever language model Parley has loaded: the app never swaps it
+by itself. When none is loaded, or the one Parley was set to didn't load, the button
+at the top says **Pick a model** and Connections lists what Parley has. **Load** puts
+one in use, or changes it at any other time, for everybody on that Parley. Models
+that run at a company are in the list too, and are only used when you pick them.
+
 Copy `tta.config.example.json` to `tta.config.local.json` and change what's
 different on your machine. `voiceStop` and `voiceStart` are only needed when
 Parley's voice service refuses to lend out the GPU, as it does in Kubernetes.

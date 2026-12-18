@@ -116,3 +116,34 @@ test("each half knows where the other one is", { timeout: 60_000 }, async (t) =>
   await s.restart(urls);
   assert.equal(await other(), "", "one that does both has no other half");
 });
+
+test("the model that's loaded is used, and without one somebody picks", { timeout: 60_000 }, async (t) => {
+  const s = await new TestServer().start({ TTA_PARLEY_ENABLED: "auto", TTA_PARLEY_URL: "", TTA_FORGE_MODE: "mock" }, false), p = await parley(t, "127.0.0.9");
+  t.after(() => s.stop());
+  const model = (r: ResourceState) => r.services.parley!.model!, now = async () => model((await s.api<{ resources: ResourceState }>("/api/status")).resources), again = async () => model(await s.api<ResourceState>("/api/resources/refresh", {}));
+  const load = async (id: unknown) => model(await s.api<ResourceState>("/api/parley/model", { model: id }));
+  const until = async (status: string) => { for (let i = 0; i < 60; i++) { const m = await now(); if (m.status === status) return m; await new Promise((ok) => setTimeout(ok, 200)); } throw new Error(`never ${status}`); };
+
+  // it was told to use one that won't load, while another is loaded
+  p.model = { current: "big", status: "failed", progress: null, error: "no room", items: [{ id: "cloud:x", status: "loaded", hosted: true, provider: "Cloud" }, { id: "big", status: "failed" }, { id: "small", status: "loaded" }] };
+  await s.api("/api/connections", { parley: { url: p.url } }, "PUT");
+  assert.deepEqual([(await now()).current, (await now()).status, p.picked], ["small", "loaded", ["small"]]);
+  await again();
+  assert.deepEqual(p.picked, ["small"], "what's loaded is left alone");
+
+  // none is: the list is there to pick from, and nothing is picked by itself, least of all one that costs money
+  p.model = { current: "big", status: "failed", progress: null, error: "no room", items: [{ id: "cloud:x", status: "loaded", hosted: true, provider: "Cloud" }, { id: "big", status: "failed" }, { id: "small", status: "unloaded" }] };
+  const m = await again();
+  assert.deepEqual([m.status, m.error, m.items!.length, p.picked.length], ["failed", "no room", 3, 1]);
+  assert.match((await s.api<{ reason: string }>("/api/llm/status")).reason, /no language model loaded/);
+
+  // picking one loads it, and everybody sees it arrive without asking Parley again
+  assert.equal((await load("small")).status, "loading");
+  assert.equal((await until("loaded")).current, "small");
+  p.broken.add("big");
+  await load("big");
+  assert.match((await until("failed")).error!, /could not load/);
+
+  await assert.rejects(load("nowhere"), /There is no model/);
+  await assert.rejects(load(""), /which model/);
+});

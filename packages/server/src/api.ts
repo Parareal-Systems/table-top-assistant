@@ -94,6 +94,13 @@ export function buildApi(d: Deps): Router {
     await d.resources.moved();
     return d.connections.view();
   }));
+  r.post("/api/parley/model", H(async (ctx) => {
+    const { model } = await body<{ model?: unknown }>(ctx);
+    if (typeof model !== "string" || !model.trim()) throw new HttpError(400, "Say which model");
+    try { await d.resources.loadModel(model.trim()); }
+    catch (e) { const s = (e as { status?: number }).status ?? 0; throw new HttpError(s >= 400 && s < 500 && s !== 401 ? s : 502, (e as Error).message); }
+    return d.resources.state;
+  }));
   r.post("/api/resources/refresh", H(async () => { await d.resources.refresh(); return d.resources.state; }));
   r.post("/api/resources/mode", H(async (ctx) => {
     const b = await body<{ mode: string }>(ctx);

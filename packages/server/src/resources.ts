@@ -90,7 +90,7 @@ export class Resources {
   }
 
   async refresh(): Promise<void> {
-    const [p, f, shares] = await Promise.all([this.parley.status(), this.forge.health(), this.sharing()]), problem = this.forge.problem();
+    const [p, f, shares] = await Promise.all([this.parley.status().then((s) => this.adopt(s)), this.forge.health(), this.sharing()]), problem = this.forge.problem();
     this.state.shares = shares;
     const talks = this.lately("parley", p.up), paints = this.lately("forge", f.up);
     this.state.services = {
@@ -100,6 +100,31 @@ export class Resources {
     };
     this.state.checkedAt = Date.now();
     this.emit();
+    this.follow();
+  }
+
+  /** Parley may have a model loaded and not be using it, because the one it was
+   *  told to use didn't load. Then that's the one: it costs no waiting. Hosted
+   *  ones are always there, but they cost money, so only a person picks those. */
+  private async adopt(p: ParleyStatus): Promise<ParleyStatus> {
+    const m = p.model, there = m?.items?.find((i) => i.status === "loaded" && !i.hosted);
+    if (!m || !there || p.hold?.held || m.status === "loaded" || m.status === "loading") return p;
+    return this.parley.selectModel(there.id).then((model) => ({ ...p, model }), () => p);
+  }
+
+  /** While a model loads, everybody sees how far it is. */
+  private next: NodeJS.Timeout | null = null;
+  private over = false;
+  private follow(): void {
+    if (this.next) clearTimeout(this.next);
+    this.next = !this.over && this.state.services.parley?.model?.status === "loading" && !this.state.transition ? setTimeout(() => void this.refresh(), 1500) : null;
+  }
+
+  async loadModel(model: string): Promise<void> {
+    const p = this.state.services.parley;
+    if (this.busy || this.state.resting.llm || p?.hold?.held) throw Object.assign(new Error("The graphics card is lent out for painting. Load a model when that's done"), { status: 409 });
+    await this.parley.selectModel(model);
+    await this.refresh();
   }
 
   /** Gives the storyteller and the voices back what they lent the forge, as far
@@ -299,8 +324,10 @@ export class Resources {
   }
 
   stop(): void {
+    this.over = true;
     this.stopRenewing();
     if (this.poll) clearInterval(this.poll);
+    if (this.next) clearTimeout(this.next);
   }
 }
 

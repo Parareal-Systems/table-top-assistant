@@ -17,6 +17,11 @@ export const otherHalf = (other: string) => (other.startsWith(":") ? `${location
 /** What can be offered: voices need Parley, drafts its language model as well (which
  *  a page can't reach), painting needs ComfyUI. Never ask for one to show the other. */
 export const gear = (r: ResourceState | null | undefined) => ({ voices: !!r?.services.parley?.ready, drafts: !!r?.services.parley?.drafts, pictures: !!r?.services.forge?.ready });
+/** Whether Parley has a language model to answer with: without one, nobody does. "" when it isn't connected or lent it out. */
+export const brain = (r: ResourceState | null | undefined): "" | "ready" | "loading" | "none" => {
+  const p = r?.services.parley, m = p?.model;
+  return !p?.ready || !m || p.hold?.held || r!.resting.llm ? "" : m.status === "loaded" ? "ready" : m.status === "loading" ? "loading" : "none";
+};
 /** What painting would quiet, in words, or "" when ComfyUI is on a machine of its own. */
 export const quiets = (r: ResourceState | null | undefined, now = false) => {
   const s = now ? r?.resting : r?.shares ?? { llm: true, voice: true };

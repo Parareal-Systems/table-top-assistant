@@ -68,7 +68,7 @@ server.listen(cfg.port, cfg.host, () => {
   console.log(`Host key (for the workshop from other machines): ${cfg.hostKey ? "the one you set" : hostKey}`);
   console.log(`Campaigns: ${library.keys().join(", ") || "none yet"} (in ${cfg.bundlesDir})`);
   const p = resources.state.services.parley;
-  console.log(`Parley: ${!cfg.parley.enabled ? "not connected" : p?.up ? `up, model ${p.model?.current ?? "none"} (${p.model?.status})` : `not reachable at ${cfg.parley.url}`}`);
+  console.log(`Parley: ${!cfg.parley.enabled ? "not connected" : p?.up ? p.model?.status === "loaded" || p.model?.status === "loading" ? `up, model ${p.model.current} (${p.model.status})` : "up, but no language model is loaded. Pick one in the app, under Voices" : `not reachable at ${cfg.parley.url}`}`);
   console.log(`Forge: ${cfg.only === "play" && cfg.forge.mode !== "url" ? "not connected, pictures come with the bundles" : cfg.forge.mode === "mock" ? "mock (placeholder art)" : cfg.forge.mode === "url" ? `ComfyUI at ${cfg.forge.comfyUrl}, ${resources.state.services.forge?.up ? "up" : "not answering yet"}` : forge.problem() ?? `asset engine at ${cfg.forge.repo}`}`);
 });
 

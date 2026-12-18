@@ -3,6 +3,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
+import type { ParleyModel } from "../src/adapters/parley.ts";
 
 /** Parley, as far as this app uses it. */
 export class ParleyStandIn {
@@ -19,6 +20,17 @@ export class ParleyStandIn {
   answers: string[] = [];
   /** What each character in a chat is called by the app. */
   targets: string[] = [];
+  /** Its language models. One that's picked loads for as many questions as `slow`, and one in `broken` never does. */
+  model: ParleyModel = { current: "stand-in", status: "loaded", progress: null, error: null, items: [{ id: "stand-in", status: "loaded", size_gb: 5.3 }] };
+  slow = 1;
+  broken = new Set<string>();
+  picked: string[] = [];
+  private left = 0;
+  private models(): ParleyModel {
+    const m = this.model, it = m.items!.find((i) => i.id === m.current);
+    if (m.status === "loading" && it && --this.left < 0) { const bad = this.broken.has(it.id); it.status = m.status = bad ? "failed" : "loaded"; m.progress = null; m.error = bad ? `could not load '${it.id}'` : null; }
+    return m;
+  }
   /** The last number it gave out. */
   n = 100;
   /** Tags of each character, as its card says. */
@@ -40,7 +52,15 @@ export class ParleyStandIn {
         if (path === "/api/scenarios" && req.method === "GET") return say(200, { scenarios: [...this.scenarios].map(([id, name]) => ({ id, name })) });
         if (path === "/v1/chat/completions") { this.asked.push((JSON.parse(text) as { messages: { content: string }[] }).messages[0]!.content); return say(200, { choices: [{ message: { content: this.answers.shift() ?? "" } }] }); }
         if (path === "/voices") return say(200, this.voices);
-        if (path === "/api/models") return say(200, { current: "stand-in", status: "loaded", progress: null });
+        if (path === "/api/models") return say(200, this.models());
+        if (path === "/api/models/select") {
+          const id = (JSON.parse(text) as { model: string }).model, m = this.model, it = m.items!.find((i) => i.id === id);
+          if (!it) return say(404, { error: `There is no model '${id}'.`, code: "not_found" });
+          this.picked.push(id);
+          if (it.status !== "loaded") { for (const i of m.items!) if (!i.hosted) i.status = "unloaded"; it.status = "loading"; this.left = this.slow; }
+          Object.assign(m, { current: id, status: it.status, progress: null, error: null });
+          return say(200, m);
+        }
         if (path === "/api/gpu") return say(200, { held: false, by: null, reason: null });
         if (path === "/api/scenarios" && req.method === "POST") { const id = ++this.n; this.scenarios.set(id, (JSON.parse(text) as { name: string }).name); return say(200, { id }); }
         if (one) {

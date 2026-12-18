@@ -24,7 +24,8 @@ export class Llm {
     const st = await this.parley.status();
     if (!st.up) return { ok: false, reason: `Parley is not answering (${st.error ?? "down"})` };
     if (st.hold?.held) return { ok: false, reason: `Parley has lent the GPU to ${st.hold.by}` };
-    if (!st.model?.current || st.model.status !== "loaded") return { ok: false, reason: `Parley's model is ${st.model?.status ?? "missing"}` };
+    if (st.model?.status === "loading") return { ok: false, reason: `Parley is still loading ${st.model.current ?? "its language model"}. Try again in a moment` };
+    if (!st.model?.current || st.model.status !== "loaded") return { ok: false, reason: "Parley has no language model loaded. Pick one under Voices, at the top right" };
     return { ok: true, model: st.model.current };
   }
 
