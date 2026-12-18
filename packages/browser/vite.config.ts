@@ -15,6 +15,7 @@ export default defineConfig({
   resolve: {
     alias: [
       ...node,
+      { find: /^node:dns\/promises$/, replacement: here("./src/node/dns.ts") },
       { find: /^ws$/, replacement: here("./src/node/ws.ts") },
       { find: /^sharp$/, replacement: here("./src/node/sharp.ts") },
       { find: /^(\.\.?\/)+db\.ts$/, replacement: here("./src/node/db.ts") },
