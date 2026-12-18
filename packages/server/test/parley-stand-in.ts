@@ -17,6 +17,8 @@ export class ParleyStandIn {
   /** What its language model is asked, and what it says, one answer after another. */
   asked: string[] = [];
   answers: string[] = [];
+  /** What each character in a chat is called by the app. */
+  targets: string[] = [];
   /** The last number it gave out. */
   n = 100;
   /** Tags of each character, as its card says. */
@@ -61,12 +63,12 @@ export class ParleyStandIn {
       send({ type: "reply.chunk", message_id, index: 0, text, audio: `/audio/${message_id}.wav`, duration: 0.1 });
       send({ type: "reply.end", message_id, text, speaker: "them" });
     };
-    if (f.type === "hello") send({ type: "welcome" });
+    if (f.type === "hello") send(f.protocol === 2 ? { type: "welcome", protocol: 2 } : { type: "error", code: "unsupported_protocol", text: `This server speaks Parley protocol 2; the client asked for ${String(f.protocol)}.`, ref: "hello" });
     if (f.type === "tts") { this.read.push({ text: String(f.text), by: Number(f.character_id) }); send({ type: "tts.audio", ref: f.ref, audio: `/audio/${++this.n}.wav`, duration: 0.1, text: f.text }); }
     if (f.type === "character.create") { const id = ++this.n, { name, tags, voice } = f.fields as { name: string; tags?: string[]; voice: { voice: string | null; fx: string | null } }; this.characters.set(id, name); this.tags.set(id, tags ?? []); this.parts.set(id, voice); send({ type: "character", character: { id, name } }); }
     if (f.type === "character.update" && this.characters.has(Number(f.id))) this.parts.set(Number(f.id), (f.fields as { voice: { voice: string | null; fx: string | null } }).voice);
     if (f.type === "character.update") send(this.characters.has(Number(f.id)) ? { type: "character", character: { id: f.id, name: this.characters.get(Number(f.id)) } } : { type: "error", code: "not_found", text: `There is no character ${String(f.id)}.`, ref: "character.update" });
-    if (f.type === "session.start") { send({ type: "session.started", chat_id: ++this.n }); if (f.chat_id === "new") line("greeting", "The first line of the card."); }
+    if (f.type === "session.start") { this.targets.push(...(f.bindings as { target?: string }[]).map((b) => b.target ?? "")); send({ type: "session.started", chat_id: ++this.n }); if (f.chat_id === "new") line("greeting", "The first line of the card."); }
     if (f.type === "say") line("reply", "That's a good question, that is.");
   }
   /** Each test that moves between Parleys has them on loopback addresses of their

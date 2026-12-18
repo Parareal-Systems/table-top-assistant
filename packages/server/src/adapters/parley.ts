@@ -7,7 +7,8 @@
 // - REST for scenarios, the GPU hold (to lend the GPU to the forge) and audio.
 //
 // The server never sees a browser Origin from us, so its cross-site guard does
-// not get in the way, and players' browsers never talk to Parley directly.
+// not get in the way, and players' browsers never talk to Parley directly. Only
+// where the app runs inside a page does Parley have to be told to let that in.
 
 import WebSocket from "ws";
 import { isBreeze, level } from "../voices.ts";
@@ -25,6 +26,8 @@ export interface ParleyStatus {
 export type Frame = { type: string; [k: string]: unknown };
 
 const VERSION = "0.1.0";
+/** Parley turns away a client that asks for another one. 2 calls a binding's `atom` its `target`. */
+const PROTOCOL = 2;
 
 export class Parley {
   cfg: ParleyCfg;
@@ -192,12 +195,12 @@ export class Parley {
   }
 
   /** Opens a conversation with one character as an audio client. */
-  async session(opts: { characterId: number; chatId?: number; scenarioId?: number; atom: string; onFrame: (f: Frame) => void }): Promise<Session> {
+  async session(opts: { characterId: number; chatId?: number; scenarioId?: number; target: string; onFrame: (f: Frame) => void }): Promise<Session> {
     this.need();
     const conn = await Conn.open(this.cfg, true);
     const s = new Session(conn, opts.onFrame);
     try {
-      await s.start(opts.characterId, opts.chatId, opts.scenarioId, opts.atom);
+      await s.start(opts.characterId, opts.chatId, opts.scenarioId, opts.target);
     } catch (e) {
       conn.close();
       throw e;
@@ -236,7 +239,7 @@ class Conn {
       const t = setTimeout(() => { ws.terminate(); fail(new Error("Parley did not answer")); }, 8000);
       ws.on("error", (e) => { clearTimeout(t); fail(new Error(`Parley: ${e.message}`)); });
       ws.on("open", () => {
-        ws.send(JSON.stringify({ type: "hello", client: cfg.clientName, version: VERSION, protocol: 1, capabilities: { audio: audio ? "wav-http" : false, mic: false } }));
+        ws.send(JSON.stringify({ type: "hello", client: cfg.clientName, version: VERSION, protocol: PROTOCOL, capabilities: { audio: audio ? "wav-http" : false, mic: false } }));
       });
       ws.on("message", (raw) => {
         let f: Frame;
@@ -299,9 +302,9 @@ export class Session {
 
   get open(): boolean { return this.conn.open; }
 
-  async start(characterId: number, chatId: number | undefined, scenarioId: number | undefined, atom: string): Promise<void> {
+  async start(characterId: number, chatId: number | undefined, scenarioId: number | undefined, target: string): Promise<void> {
     const ask = (chat: number | "new") => this.conn.request(
-      { type: "session.start", chat_id: chat, bindings: [{ role: "main", character_id: characterId, atom }], ...(chat === "new" && scenarioId ? { scenario_id: scenarioId } : {}) },
+      { type: "session.start", chat_id: chat, bindings: [{ role: "main", character_id: characterId, target }], ...(chat === "new" && scenarioId ? { scenario_id: scenarioId } : {}) },
       (m) => m.type === "session.started" || (m.type === "error" && (m.ref === "session.start" || m.code === "not_found")),
     );
     let f = await ask(chatId ?? "new");

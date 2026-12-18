@@ -33,6 +33,7 @@ test("people talk through Parley, and leave it when they're deleted", { timeout:
   await bot.do({ t: "npc.say", npcId: bot.npc("Marta").id, text: "What's under the floor?" });
   await wait(() => lines().includes("That's a good question, that is."), "an answer");
   assert.equal(lines().length, 2, lines().join(" | "));
+  assert.deepEqual(parley.targets, [`tta:npc:${(await marta()).id}`]);
   assert.ok(!bot.raw.some((m) => m.includes("The first line of the card.")), "the second greeting isn't played either");
 
   // somebody deleted inside Parley is made again

@@ -1013,7 +1013,7 @@ export class Hub {
     // one conversation at a time per room keeps the GPU and the table focused
     for (const [k, s] of this.talks) if (k.startsWith(`${r.id}/`) && k !== key) { s.close(); this.talks.delete(k); }
     const s = await this.parley.session({
-      characterId: npc.parleyId!, chatId: r.npcChats[npcId], scenarioId: npc.parleyScenarioId, atom: `tta:npc:${npcId}`,
+      characterId: npc.parleyId!, chatId: r.npcChats[npcId], scenarioId: npc.parleyScenarioId, target: `tta:npc:${npcId}`,
       onFrame: (f) => this.onNpcFrame(r, npcId, f),
     });
     r.npcChats[npcId] = s.chatId;
