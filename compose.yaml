@@ -42,6 +42,10 @@ services:
       # Lets players have a new picture of their hero painted
       TTA_COMFY_URL: ${TTA_COMFY_URL:-}
       TTA_COMFY_WORKFLOW: ${TTA_COMFY_WORKFLOW:-}
+      # This machine's address on your network, so a ComfyUI or Parley given by
+      # it counts as here. The two make room for each other on the GPU only if
+      # they are on the same machine
+      TTA_HOST_IP: ${TTA_HOST_IP:-}
       TTA_HOST_KEY: ${TTA_HOST_KEY:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
 

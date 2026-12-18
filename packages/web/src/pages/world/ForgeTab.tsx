@@ -8,7 +8,7 @@ import { Busy, Empty, Field, Loading } from "../../components/ui.tsx";
 import { assetUrl, del, get, post } from "../../lib/api.ts";
 import { ConnectDialog } from "../../components/Connections.tsx";
 import { backend } from "../../lib/backend.ts";
-import { gear, refreshResources, resources, session } from "../../lib/session.ts";
+import { gear, rests, refreshResources, resources, session } from "../../lib/session.ts";
 import { timeAgo, toast, useInterval, useLoad, useSignal } from "../../lib/store.ts";
 import type { AssetDoc, Job } from "../../lib/types.ts";
 import { useState } from "react";
@@ -39,7 +39,7 @@ export function ForgeTab({ world }: { world: World }) {
               : <Busy className="primary small" disabled={!waiting || !!res?.transition} onClick={async () => { await post("/api/forge/run"); toast("Lighting the forge", "good"); await refreshResources(); }}>Light the forge ({waiting})</Busy>}
             <Busy className="small ghost" onClick={async () => { await post("/api/jobs/clear"); await jobs.reload(); }}>Clear finished</Busy>
           </div>
-          <p className="muted small" style={{ margin: 0 }}>{!voices || !pictures ? `${pictures ? "Light the forge" : "Connect your ComfyUI, then light the forge"} to paint everything that's waiting, one picture after another.${backend().here ? " Keep this page open meanwhile; what isn't finished waits for you." : ""}` : "Lighting the forge lends the GPU to the asset engine: the storyteller and voices rest until it's done, then the table comes back on its own. Everyone at a table sees the loading screen meanwhile."}</p>
+          <p className="muted small" style={{ margin: 0 }}>{!voices || !pictures ? `${pictures ? "Light the forge" : "Connect your ComfyUI, then light the forge"} to paint everything that's waiting, one picture after another.${backend().here ? " Keep this page open meanwhile; what isn't finished waits for you." : ""}` : !rests(res) ? "ComfyUI is on a machine of its own, so lighting the forge takes nothing from the voices or the storyteller." : `Lighting the forge lends the GPU to the asset engine: ${rests(res).toLowerCase()} until it's done, then the table comes back on its own. Everyone at a table sees the loading screen meanwhile.`}</p>
           {!list.length && <div className="muted small">Nothing queued. Queue textures on the World tab and portraits{meshes ? " or meshes" : ""} on each NPC.</div>}
           {list.map((j) => (
             <div key={j.id} className="col" style={{ gap: 2, borderTop: "1px solid var(--line)", paddingTop: 8 }}>

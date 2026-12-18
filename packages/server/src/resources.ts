@@ -21,6 +21,10 @@ export interface ResourceState {
     parley: (ParleyStatus & { ready: boolean }) | null;
     forge: { up: boolean; mock: boolean; ready: boolean; busy?: number; problem?: string | null } | null;
   };
+  /** Which of Parley's two gave up the GPU to the forge, and so are resting now. */
+  resting: { llm: boolean; voice: boolean };
+  /** Which would have to: only one on ComfyUI's machine. With neither, painting and talking go on side by side. */
+  shares: { llm: boolean; voice: boolean };
   /** Typical durations measured on this machine, seconds. */
   timings: Record<string, number>;
   checkedAt: number;
@@ -45,7 +49,7 @@ export class Resources {
     this.parley = parley;
     this.forge = forge;
     this.saveTimings = saveTimings;
-    this.state = { mode: "table", transition: null, error: null, services: { parley: null, forge: null }, timings, checkedAt: 0 };
+    this.state = { mode: "table", transition: null, error: null, services: { parley: null, forge: null }, resting: { llm: false, voice: false }, shares: { llm: true, voice: true }, timings, checkedAt: 0 };
   }
 
   onChange(l: (s: ResourceState) => void): void { this.listeners.push(l); }
@@ -53,7 +57,7 @@ export class Resources {
 
   async init(): Promise<void> {
     await this.refresh();
-    if (this.ours()) { this.state.mode = "forge"; this.lent = true; }
+    if (this.ours()) { this.state.mode = "forge"; this.lent = true; this.state.resting = { llm: true, voice: true }; }
     this.poll = setInterval(() => { if (!this.state.transition) void this.refresh().then(() => this.returned()); }, this.cfg.swap.pollSec * 1000);
   }
 
@@ -68,6 +72,7 @@ export class Resources {
     // after a crash the forge may still be lit, and the voices stopped
     if (this.cfg.only !== "play" || this.forge.byUrl) return this.switchTo("table", "the GPU is free again");
     this.state.mode = "table";
+    this.state.resting = { llm: false, voice: false };
     this.emit();
   }
 
@@ -85,7 +90,8 @@ export class Resources {
   }
 
   async refresh(): Promise<void> {
-    const [p, f] = await Promise.all([this.parley.status(), this.forge.health()]), problem = this.forge.problem();
+    const [p, f, shares] = await Promise.all([this.parley.status(), this.forge.health(), this.sharing()]), problem = this.forge.problem();
+    this.state.shares = shares;
     const talks = this.lately("parley", p.up), paints = this.lately("forge", f.up);
     this.state.services = {
       parley: { ...p, ready: this.cfg.parley.enabled && talks },
@@ -96,6 +102,29 @@ export class Resources {
     this.emit();
   }
 
+  /** Gives the storyteller and the voices back what they lent the forge, as far
+   *  as they answer, and forgets the loan: for a Parley about to be replaced, or
+   *  one that failed to come back. The forge stays lit only for work waiting. */
+  async letGo(keepForge: boolean): Promise<void> {
+    this.stopRenewing();
+    if (this.holding.llm) await this.parley.gpuRelease().catch(() => undefined);
+    if (this.holding.voice) await this.wakeVoice().catch(() => undefined);
+    this.holding = { llm: false, voice: false };
+    this.lent = false;
+    this.state.resting = { llm: false, voice: false };
+    if (!keepForge) this.state.mode = "table";
+    this.state.error = null;
+    this.emit();
+  }
+
+  /** Which of Parley's two are on ComfyUI's machine. */
+  private async sharing(): Promise<{ llm: boolean; voice: boolean }> {
+    const p = this.cfg.parley, on = (url: string) => this.forge.sharesGpuWith(url).catch(() => true);
+    if (this.forge.mock || !p.enabled) return { llm: false, voice: false };
+    const [llm, voice] = await Promise.all([on(p.llmUrl), on(p.voiceUrl)]);
+    return { llm, voice };
+  }
+
   get busy(): boolean { return !!this.state.transition; }
 
   /** Switches mode. Resolves when the switch is done (or failed). */
@@ -103,24 +132,34 @@ export class Resources {
     if (this.running) return this.running;
     const lent = this.lent;
     this.lent = false;
-    if (this.state.mode === target && !this.state.error) { if (lent && target === "forge") this.startRenewing(); return Promise.resolve(); }
+    if (this.state.mode === target && !this.state.error) { if (lent && target === "forge") { this.holding = { llm: true, voice: true }; this.startRenewing(); } return Promise.resolve(); }
     this.running = this.doSwitch(target, reason).finally(() => { this.running = null; });
     return this.running;
   }
 
+  /** Which of the storyteller and the voices gave up the GPU for the forge. Not
+   *  knowing (after a restart) counts as both, so they are woken. */
+  private holding = { llm: true, voice: true };
+
   private async doSwitch(target: Mode, reason: string): Promise<void> {
-    const comfy = !this.forge.mock, talks = comfy && this.cfg.parley.enabled;
+    const comfy = !this.forge.mock;
+    const talks = comfy && this.cfg.parley.enabled;
+    // each makes room only if ComfyUI is on its machine: on another one it paints with its own GPU
+    if (target === "forge") this.state.shares = await this.sharing();
+    const shares = target === "forge"
+      ? { llm: talks && this.state.shares.llm, voice: talks && this.state.shares.voice }
+      : { llm: talks && this.holding.llm, voice: talks && this.holding.voice };
     const steps: Step[] = target === "forge"
       ? [
-        { key: "tales", label: "The storyteller writes down a few tales", state: "pending" },
-        { key: "llm-hold", label: "Unloading the language model", state: talks && this.cfg.swap.holdLlm ? "pending" : "skipped" },
-        { key: "voice-hold", label: "Resting the voices", state: talks && this.cfg.swap.holdVoice ? "pending" : "skipped" },
+        { key: "tales", label: "The storyteller writes down a few tales", state: shares.llm ? "pending" : "skipped" },
+        { key: "llm-hold", label: "Unloading the language model", state: shares.llm && this.cfg.swap.holdLlm ? "pending" : "skipped" },
+        { key: "voice-hold", label: "Resting the voices", state: shares.voice && this.cfg.swap.holdVoice ? "pending" : "skipped" },
         { key: "forge-start", label: "Lighting the forge (ComfyUI)", state: "pending" },
       ]
       : [
         { key: "forge-stop", label: "Banking the forge's fire", state: comfy ? "pending" : "skipped" },
-        { key: "voice-release", label: "Waking the voices", state: talks && this.cfg.swap.holdVoice ? "pending" : "skipped" },
-        { key: "llm-release", label: "Waking the storyteller (loading the LLM)", state: talks && this.cfg.swap.holdLlm ? "pending" : "skipped" },
+        { key: "voice-release", label: "Waking the voices", state: shares.voice && this.cfg.swap.holdVoice ? "pending" : "skipped" },
+        { key: "llm-release", label: "Waking the storyteller (loading the LLM)", state: shares.llm && this.cfg.swap.holdLlm ? "pending" : "skipped" },
       ];
     const est = steps.filter((s) => s.state === "pending").reduce((a, s) => a + (this.state.timings[s.key] ?? defaultTiming(s.key)), 0);
     this.state.transition = { target, reason, steps, startedAt: Date.now(), estimateSec: Math.round(est) };
@@ -171,17 +210,20 @@ export class Resources {
             s.detail = "voice service stopped until the forge is done";
           }
         });
+        this.holding = { ...shares };
         this.startRenewing();
         await step("forge-start", async (s) => {
           await this.forge.start((detail, frac) => { s.detail = detail; s.progress = frac; this.emit(); });
         });
         this.state.mode = "forge";
+        this.state.resting = { ...this.holding };
       } else {
         await step("forge-stop", async (s) => {
           await this.forge.stop((d) => { s.detail = d; this.emit(); });
         });
         this.stopRenewing();
         await step("voice-release", async (s) => { s.detail = await this.wakeVoice(); });
+        this.holding = { llm: false, voice: false };
         await step("llm-release", async (s) => {
           const r = await this.parley.gpuRelease();
           s.detail = r.reloading ? `loading ${r.reloading}` : "nothing to reload";
@@ -199,14 +241,22 @@ export class Resources {
           throw new Error("the LLM took over 5 minutes to load");
         });
         this.state.mode = "table";
+        this.state.resting = { llm: false, voice: false };
       }
     } catch (e) {
       this.state.error = `Switching to ${target} mode failed: ${(e as Error).message}`;
       // Leave Parley usable if we never got the forge going.
       if (target === "forge" && this.state.mode === "table") {
         this.stopRenewing();
-        await this.parley.gpuRelease().catch(() => undefined);
-        await this.wakeVoice().catch(() => undefined);
+        if (shares.llm) await this.parley.gpuRelease().catch(() => undefined);
+        if (shares.voice) await this.wakeVoice().catch(() => undefined);
+        this.holding = { llm: false, voice: false };
+        this.state.resting = { llm: false, voice: false };
+      }
+      // the forge is out and the loan given back: a storyteller that won't load again is no reason to stay in forge mode
+      if (target === "table" && steps.find((s) => s.key === "forge-stop")?.state !== "failed" && steps.find((s) => s.key === "forge-stop")?.state !== "pending") {
+        this.state.mode = "table";
+        this.state.resting = { llm: false, voice: false };
       }
     } finally {
       this.saveTimings(this.state.timings);
@@ -234,11 +284,11 @@ export class Resources {
 
   private startRenewing(): void {
     this.stopRenewing();
-    if (this.forge.mock) return;
+    if (this.forge.mock || !(this.holding.llm || this.holding.voice)) return;
     const ttl = this.cfg.swap.holdTtlSec;
     this.renew = setInterval(() => {
-      if (this.cfg.swap.holdLlm) void this.parley.gpuHold("Forging game assets", ttl).catch(() => undefined);
-      if (this.cfg.swap.holdVoice) void this.parley.voiceHold("Forging game assets", ttl).catch(() => undefined);
+      if (this.cfg.swap.holdLlm && this.holding.llm) void this.parley.gpuHold("Forging game assets", ttl).catch(() => undefined);
+      if (this.cfg.swap.holdVoice && this.holding.voice) void this.parley.voiceHold("Forging game assets", ttl).catch(() => undefined);
     }, 60_000);
   }
 

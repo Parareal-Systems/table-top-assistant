@@ -52,16 +52,28 @@ For voices, conversation and painted art it uses two other projects:
 - **The game asset engine** (ComfyUI in Docker) paints textures, people and
   creatures, and can build 3D meshes.
 
-Both want the whole graphics card, so they take turns. **Table mode** has the
-voices, **the forge** has the painter. The app switches between them by itself
-(it unloads the language model, rests the voices, starts the container, and puts
-it all back), and shows the world's lore and tales while you wait.
+On one machine both want the whole graphics card, so they take turns. **Table
+mode** has the voices, **the forge** has the painter. The app switches between
+them by itself (it unloads the language model, rests the voices, starts the
+container, and puts it all back), and shows the world's lore and tales while you
+wait. On different machines they don't wait for each other: a picture is painted
+as soon as it's asked for, and the table goes on talking meanwhile. The
+storyteller and the voices are asked apart, so only the one on ComfyUI's machine
+rests. An address that can't be looked up counts as the same machine.
+
+While something is painted, its job says when ComfyUI is also busy with work
+that isn't the app's, which makes it slower. A picture that goes on for half an
+hour, or waits behind other work for an hour and a half, is taken off ComfyUI
+instead of being left there.
 
 **Connections**, at the top right of every page, shows what's there and takes
 another address for either; the host can do it at the table too, so also while
 trying a campaign out. Neither needs the other. Without Parley there's nothing
 about voices or the storyteller to see in the workshop, and without ComfyUI
-nothing about painting.
+nothing about painting. Another Parley can be connected while the forge is lit: the old one gets
+back what it lent first. Only another ComfyUI waits until the picture being
+painted is done. If the storyteller won't load again after painting, the table
+comes back anyway and says so.
 
 Copy `tta.config.example.json` to `tta.config.local.json` and change what's
 different on your machine. `voiceStop` and `voiceStart` are only needed when
@@ -95,10 +107,11 @@ Set these on the command line or in a file called `.env`:
 
 | Setting | For | What it is |
 | --- | --- | --- |
-| `TTA_PARLEY_URL` | both | Where Parley is. With `PARLEY_LAN=on` that's port 8781 of its machine's network address, such as `http://192.168.1.20:8781`. Its voices and language model are found from that; `TTA_PARLEY_VOICE_URL` and `TTA_PARLEY_LLM_URL` say otherwise |
+| `TTA_PARLEY_URL` | both | Where Parley is. With `PARLEY_LAN=on` that's port 8781 of its machine's network address, such as `http://192.168.1.20:8781`. Its voices and language model are found from that; `TTA_PARLEY_VOICE_URL` and `TTA_PARLEY_LLM_URL` say otherwise. A Parley behind a proxy (on a Mac, say) has its voices at `/voice` of its address, and they're found there by themselves. Its language model isn't let through, so give `TTA_PARLEY_LLM_URL` for the storyteller |
 | `TTA_COMFY_URL` | both | Where ComfyUI is, such as `http://192.168.1.20:8188`. It needs the Krea 2 Turbo models, or name a workflow of your own with `TTA_COMFY_WORKFLOW` |
 | `TTA_BUNDLES` | `play` | Another folder of bundles. Saves are written there too |
 | `TTA_HOST_KEY` | both | A host key of your own, instead of a made-up one |
+| `TTA_HOST_IP` | both | This machine's address on your network, such as `192.168.1.20`. A container can't see it, so it tells the app that a ComfyUI or Parley given by that address is on the same machine as one given as `host.docker.internal`. Only needed when you mix the two |
 | `TTA_PLAY_PORT`, `TTA_CREATE_PORT` | both | Other ports |
 
 Both work without either service: people then write instead of speak, and you
@@ -119,6 +132,8 @@ friends on your network.
 
 **One graphics card for both?** Connect both, and they take turns here too: Parley's
 language model is unloaded while something is painted, and ComfyUI's models after.
+Give both by the same kind of address, or set `TTA_HOST_IP`, so the app can tell
+they're on one machine. On two machines nothing takes turns.
 Its voices are only lent from its own machine, so add the second file above if
 the card is too small for them and a painter at once.
 

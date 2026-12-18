@@ -13,6 +13,8 @@
 // tried without the 45 GB image or a GPU.
 
 import { spawn } from "node:child_process";
+import { lookup } from "node:dns/promises";
+import { networkInterfaces } from "node:os";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { cropFigure, cutFigure, makeSeamless, toJpeg } from "../pictures.ts";
@@ -88,6 +90,13 @@ export class Forge {
   get mock(): boolean { return this.cfg.mode === "mock"; }
   /** Only the address is known: no scripts, and no starting or stopping it. */
   get byUrl(): boolean { return this.cfg.mode === "url"; }
+
+  /** Whether painting takes the GPU of the service at this address: only if
+   *  ComfyUI and it are on the same machine, wherever that is. */
+  async sharesGpuWith(url: string): Promise<boolean> {
+    if (this.mock) return false;
+    return sameMachine(this.cfg.comfyUrl, url);
+  }
 
   /** What is missing before the forge can run, or null. */
   problem(): string | null {
@@ -403,3 +412,25 @@ function escapeXml(s: string): string {
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export { basename };
+
+/** Which machine an address is on: "here" for loopback, Docker's name for the
+ *  host, one of this machine's own addresses or one given in TTA_HOST_IP (a
+ *  container can't see the host's); otherwise the addresses its name has. */
+export async function machineOf(url: string, extra = process.env.TTA_HOST_IP ?? ""): Promise<Set<string> | null> {
+  let host: string;
+  try { host = new URL(url).hostname.replace(/^\[|\]$/g, ""); } catch { return null; }
+  if (!host) return null;
+  if (/^(localhost|host\.docker\.internal)$/i.test(host)) return new Set(["here"]);
+  const mine = new Set([...Object.values(networkInterfaces()).flat().map((a) => a?.address), ...extra.split(",").map((s) => s.trim())].filter(Boolean));
+  try {
+    const all = (await lookup(host, { all: true })).map((a) => a.address);
+    return all.some((a) => /^(127\.|::1$|::ffff:127\.)/.test(a) || mine.has(a)) ? new Set(["here"]) : new Set(all);
+  } catch { return null; }
+}
+
+/** Whether two services are on one machine, and so share its GPU. Not knowing
+ *  counts as yes: making room needlessly is slower, not making it breaks. */
+export async function sameMachine(a: string, b: string, extra?: string): Promise<boolean> {
+  const [x, y] = await Promise.all([machineOf(a, extra), machineOf(b, extra)]);
+  return !x || !y || [...x].some((m) => y.has(m));
+}

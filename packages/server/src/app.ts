@@ -37,7 +37,7 @@ export function assemble(cfg: Config, store: Store, hostKey: string): Deps & { a
       // the one LLM job during a switch: writing loading-screen tales before the model is unloaded
       const writingTales = t?.steps.some((s) => s.key === "tales" && s.state === "running");
       if (t && !writingTales) return { ok: false, reason: "the table is switching modes" };
-      if (resources.state.mode === "forge" && !forge.mock) return { ok: false, reason: "the storyteller rests while the forge burns" };
+      if (resources.state.resting.llm) return { ok: false, reason: "the storyteller rests while the forge burns" };
       return { ok: true };
     },
   });

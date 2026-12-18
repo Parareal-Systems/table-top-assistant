@@ -38,13 +38,40 @@ export async function paint(url: string, graph: Graph, dir: string, onLine: (l: 
     const why = Object.values(queued.node_errors ?? {}).flatMap((n) => (n.errors ?? []).map((e) => `${n.class_type}: ${[e.message, e.details].filter(Boolean).join(", ")}`));
     throw new Error(`ComfyUI turned the workflow down: ${why[0] ?? (typeof queued.error === "string" ? queued.error : queued.error?.message) ?? `HTTP ${res.status}`}. If it has other models, give it a workflow that uses them (TTA_COMFY_WORKFLOW)`);
   }
-  const id = queued.prompt_id, until = Date.now() + (o.timeoutMs ?? 30 * 60_000), files = new Map<string, string>();
-  let silent = 0;
+  const id = queued.prompt_id, limit = o.timeoutMs ?? 30 * 60_000, queuedAt = Date.now(), files = new Map<string, string>();
+  let silent = 0, runningSince = 0, said = "";
+  /** Where ours stands: waiting behind others' work counts apart from painting, so a busy ComfyUI isn't taken for a stuck one. */
+  const where = async (): Promise<{ running: boolean; pending: boolean; others: number } | undefined> => {
+    try {
+      const q = await (await ask("/queue")).json() as { queue_running?: unknown[][]; queue_pending?: unknown[][] };
+      const ours = (r: unknown[]) => r[1] === id, run = q.queue_running ?? [], wait = q.queue_pending ?? [];
+      return { running: run.some(ours), pending: wait.some(ours), others: run.filter((r) => !ours(r)).length + wait.filter((r) => !ours(r)).length };
+    } catch { return undefined; }
+  };
+  /** Takes ours off ComfyUI when we stop waiting for it, so it doesn't go on holding the GPU for nobody. */
+  const cancel = async (running: boolean) => {
+    await ask(running ? "/interrupt" : "/queue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(running ? { prompt_id: id } : { delete: [id] }) }).catch(() => undefined);
+  };
   for (;;) {
     await new Promise((r) => setTimeout(r, o.every ?? 1500));
     let h: History | undefined;
     try { h = (await (await ask(`/history/${id}`)).json() as Record<string, History>)[id]; silent = 0; } catch (e) { if (++silent > 10) throw e; continue; } // busy loading a model, it can miss a call
-    if (!h) { if (Date.now() > until) throw new Error("ComfyUI took longer than half an hour"); continue; }
+    if (!h) {
+      const w = await where();
+      if (!w) continue;
+      if (w.running && !runningSince) runningSince = Date.now();
+      const line = w.others ? `ComfyUI is also busy with ${w.others} job(s) that aren't ours: ${w.running ? "they share the GPU, so this is slower" : "ours waits behind them"}` : "";
+      if (line !== said) { said = line; if (line) onLine(line); }
+      if (!w.running && !w.pending && !runningSince) continue; // between the queue and the history: ask again
+      const running = runningSince ? Date.now() - runningSince : 0, waiting = (runningSince || Date.now()) - queuedAt;
+      if (running > limit || waiting > 3 * limit) {
+        await cancel(w.running);
+        throw new Error(running > limit
+          ? `ComfyUI painted for over ${Math.round(limit / 60_000)} minutes without finishing, so it was stopped${w.others ? `. Other work there shares the GPU: let that finish first` : ""}`
+          : `ComfyUI was busy with other work for over ${Math.round((3 * limit) / 60_000)} minutes, so this was taken off its queue`);
+      }
+      continue;
+    }
     for (const [node, out] of Object.entries(h.outputs ?? {})) {
       const p = out.images?.find((x) => x.type === "output");
       if (!p) continue;

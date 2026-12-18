@@ -80,9 +80,14 @@ export function buildApi(d: Deps): Router {
   r.get("/api/status", H(() => ({ resources: d.resources.state, jobs: d.jobs.list(), forgeMode: d.cfg.forge.mode, parleyUrl: d.cfg.parley.url })));
   r.get("/api/connections", H(() => d.connections.view()));
   r.put("/api/connections", H(async (ctx) => {
-    if (d.resources.busy || d.resources.state.mode === "forge") throw new HttpError(409, "Something is being painted. Wait until it's done, then connect");
+    if (d.resources.busy) throw new HttpError(409, "The table is switching modes. Wait a moment, then connect");
+    const change = await body<Change>(ctx);
+    // only another ComfyUI pulls the rug from under a picture being painted
+    if (change.comfy !== undefined && d.jobs.list().some((j) => j.status === "running")) throw new HttpError(409, "Something is being painted. Wait until it's done, then connect another ComfyUI");
     const was = d.cfg.parley.enabled ? d.cfg.parley.url : "";
-    await d.connections.change(await body<Change>(ctx));
+    // the old Parley gets back what it lent, before it's out of reach
+    if (change.parley !== undefined) await d.resources.letGo(d.jobs.pending().length > 0);
+    await d.connections.change(change);
     if ((d.cfg.parley.enabled ? d.cfg.parley.url : "") !== was) { hub.hangUp(); d.npcs.moved(); }
     d.parley.moved();
     await d.resources.moved();
@@ -577,7 +582,7 @@ export function buildApi(d: Deps): Router {
   r.post("/api/parley/preview", H(async (ctx) => {
     const b = await body<{ text: string; npcId?: string }>(ctx);
     const n = b.npcId ? doc<Npc>("npc", b.npcId) : undefined;
-    if (d.resources.state.mode !== "table") throw new HttpError(409, "The voices rest while the forge burns");
+    if (d.resources.state.resting.voice) throw new HttpError(409, "The voices rest while the forge burns");
     try {
       const synced = n ? await d.npcs.sync(n) : undefined;
       if (synced && !synced.voice) throw new Error("Parley's Breeze voices are switched off, so people here only write");

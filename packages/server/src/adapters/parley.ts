@@ -71,6 +71,13 @@ export class Parley {
       ]);
       let voiceUp = false, breeze = false;
       try { breeze = (await this.voices(true)).some(isBreeze); voiceUp = true; this.heard = Date.now(); } catch (e) {
+        // behind a proxy (Parley on a Mac, say) its voices are at /voice of its own address, not on a port of their own
+        const through = `${new URL(this.cfg.url).origin}/voice`;
+        if ((e as Error).name !== "TimeoutError" && this.cfg.voiceUrl !== through) {
+          const was = this.cfg.voiceUrl;
+          this.cfg.voiceUrl = through;
+          try { breeze = (await this.voices(true)).some(isBreeze); voiceUp = true; this.heard = Date.now(); return { up: true, model: models, hold, voice: { up: voiceUp, breeze } }; } catch { this.cfg.voiceUrl = was; }
+        }
         // it answers late while it speaks or loads a voice: that's busy, not gone
         if ((e as Error).name === "TimeoutError" && Date.now() - this.heard < 90_000) { voiceUp = true; breeze = !!this.voicesCache?.items.some(isBreeze); }
       }
