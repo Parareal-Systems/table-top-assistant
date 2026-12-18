@@ -50,6 +50,51 @@ out and it follows from what they are: a rat is tiny, a dwarf is bigger, a ghost
 is doubled, and somebody over seventy sounds it. `"fx": "none"` turns that off.
 `giant` is best with a woman's voice; for a man, `bigger+deeper` stays clear.
 
+## Survival games
+
+With `"rules": "survival-d6"` the party has a camp with people, supplies and things
+to build. To say how yours stands, put a `survival` part in `rules.jsonc`. It takes
+the place of the one in the base rules, so write all of it:
+
+```jsonc
+"survival": {
+  "camp": "Haven", "people": 21,
+  "supplies": [
+    // "daily" is what the camp uses: a formula over people and what's built (1 or 0).
+    // Below zero it's made. "each" is what a traveller uses a day, from their own pack.
+    { "key": "food", "name": "Food", "icon": "🥫", "start": 63, "each": 1,
+      "daily": "ceil(people / 7) - 2 * built_growbeds",
+      "short": { "condition": "hungry", "text": "The pots stay empty.", "change": { "morale": -1 } } },
+    { "key": "materials", "name": "Materials", "icon": "🔩", "start": 4 },
+  ],
+  "tracks": [
+    // "good": high is good, and 0 is the bad end. Without it the bad end is the top.
+    { "key": "morale", "name": "Morale", "start": 6, "max": 10, "good": true,
+      "end": { "text": "Two bunks are empty in the morning.", "change": { "people": -2 }, "to": 3 } },
+    { "key": "threat", "name": "Threat", "start": 0, "max": 3, "resets": "map" },
+  ],
+  "builds": [{ "key": "growbeds", "name": "Grow beds", "summary": "2 food a day less.", "cost": { "materials": 3 } }],
+  "recipes": [{ "key": "ration", "item": "ration", "cost": { "food": 1 } }],   // "needs": a build
+  "carry": { "slots": "5 + packRoom", "over": "overloaded" },
+  "nights": { "safe": "1d3" },
+}
+```
+
+`weather` and what a night in the open does are in there too: the Survival section
+of the Rules tab shows everything, and **Save to a file…** writes it down for you.
+
+- **Items** can have `"bulk": 2` (how much room they take, 1 if left out) and
+  `"supply": { "food": 1 }` (what they're worth in the stores or on the road).
+- **Conditions** can have `"mods": { "check": -1, "skills": { "athletics": -1 }, "speed": -2 }`,
+  `"harm": { "every": "day", "damage": "1", "skill": "medicine", "dc": 6 }` (or
+  `"journey"`), and `"rest": true` when a safe night ends them.
+- **Scenes and checks** can take days, and give or take supplies: see the top of
+  `story.jsonc`.
+- **Triggers** can wait for a supply, a track or a day, and change them.
+
+Any other rules can have a `survival` part as well, as long as they have the
+conditions it names.
+
 ## Where pictures come from
 
 For every person, player, creature and kind of ground, the build takes the first

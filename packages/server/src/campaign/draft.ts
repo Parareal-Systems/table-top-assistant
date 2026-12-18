@@ -19,7 +19,7 @@ const things = (m: MapDoc) => uniq(m.objects.filter((o) => o.type !== "light").m
 
 const WHAT: Partial<Record<FieldSpec["type"], string>> = {
   map: "map name", area: "location on that map", object: "thing on that map", npc: "person's name", topic: "topic", lore: "lore title", scene: "scene title", item: "item name", creature: "creature name", what: "group or creature name", group: "group name",
-  terrain: "ground", trigger: "trigger name", timer: "short name", expr: "flag expression", text: "text", line: "short text", dice: 'dice like "2d6"', number: "number",
+  terrain: "ground", trigger: "trigger name", timer: "short name", stock: "supply name", condition: "condition name", expr: "flag expression", text: "text", line: "short text", dice: 'dice like "2d6"', number: "number",
   items: '[{"item": "item name", "qty": 1}]', coins: '{"gp": 5}', creatures: '[{"key": "creature name", "count": 2}]', flags: '["flag_name"]',
 };
 const form = (s: StepSpec) => `- {"k": "${s.k}"${s.fields.map((f) => `, "${f.key}"${f.need ? "" : "?"}: ${f.type === "choice" ? f.options!.map((o) => `"${o.key}"`).join(" or ") : WHAT[f.type] ?? "value"}${f.hint && f.type !== "expr" ? ` (${f.hint.replace(/\.$/, "")})` : ""}`).join("")}}: ${s.label.toLowerCase()}${s.help ? `. ${s.help}` : ""}`;
@@ -93,6 +93,8 @@ function fitStep(specs: StepSpec[], raw: Raw, s: Stage, home: string | undefined
       case "trigger": out[f.key] = nearest(s.triggers, (t) => [t.id, t.name], v)?.id ?? String(v); break;
       case "terrain": out[f.key] = nearest(TERRAIN, (t) => [t.key, t.name], v)?.key ?? String(v); break;
       case "item": out[f.key] = item(v); break;
+      case "stock": out[f.key] = nearest([...(s.rs.survival?.supplies ?? []), ...(s.rs.survival?.tracks ?? [])], (x) => [x.key, x.name], v)?.key ?? String(v); break;
+      case "condition": out[f.key] = nearest(s.rs.conditions, (x) => [x.key, x.name], v)?.key ?? String(v); break;
       case "creature": out[f.key] = creature(v); break;
       case "what": out[f.key] = nearest(groups(s), (g) => [g], v) ?? creature(v); break;
       case "group": out[f.key] = nearest(groups(s), (g) => [g], v) ?? String(v); break;

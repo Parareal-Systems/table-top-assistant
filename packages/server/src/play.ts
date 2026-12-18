@@ -9,8 +9,9 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  addItem, addLoot, attune, sellPrice, availableEdges, buildSheet, cellsApart, checkAction, checkTarget, clearLine, closest, pushed, createCharacter, editCharacter, cryptoRng, deathSave, endFight, equip, exportParty, flagVars, freeNear, hurt, inFront, isDown, isStable,
-  itemDef, landAttack, levelUp, longRest, monsterRider, monsterSpec, moveField, newTurn, pathIn, payFor, performAction, pickAttack, reactionsTo, readPartyFile, roll, rollAttack, rollCheck, shortRest, slotFor, speedOf, takeItem, test as testFlags, tickTurn, useReaction, visibleCells, walkable,
+  afflict, build, campOf, changeStock, craft, daysLeft, leaveMap, passDay, travel, type CampLine, type CampState, type CampTurn,
+  addItem, addLoot, attune, sellPrice, availableEdges, buildSheet, cellsApart, checkAction, checkTarget, clearLine, closest, pushed, createCharacter, editCharacter, cryptoRng, deathSave, endFight, equip, exportParty, freeNear, hurt, inFront, isDown, isStable,
+  hpRule, itemDef, landAttack, levelUp, longRest, monsterRider, monsterSpec, moveField, newTurn, pathIn, payFor, performAction, pickAttack, reactionsTo, readPartyFile, roll, rollAttack, rollCheck, shortRest, slotFor, speedOf, takeItem, testFlags, tickTurn, useReaction, visibleCells, walkable,
   type Character, type Encounter, type Fighter, type HeroEdit, type FightLog, type MapDoc, type NewCharacter, type NodeCheck, type Npc, type PendingAttack, type QuestLine, type QuestNode, type Ruleset, type SheetAction, type Token, type TurnState, type World,
 } from "@tta/engine";
 import { newId, type Store } from "./db.ts";
@@ -246,7 +247,7 @@ export class Play {
     const { r, world, rs, me } = c;
     const str = (k: string, max = 2000) => String(m[k] ?? "").slice(0, max).trim();
     const peace = () => { if (r.fight) throw new Error("Not in the middle of a fight"); };
-    if (me.role === "spectator" && /^(pc|fight|turn|party|shop|node|recruit)\./.test(m.t)) throw new Error("Spectators can only watch");
+    if (me.role === "spectator" && /^(pc|fight|turn|party|shop|node|recruit|camp)\./.test(m.t)) throw new Error("Spectators can only watch");
 
     switch (m.t) {
       case "pc.create": {
@@ -429,6 +430,35 @@ export class Play {
       }
       case "node.check": await this.nodeCheck(c, str("nodeId"), str("checkId"), this.mine(c, m.charId)); return true;
       case "party.rest": peace(); await this.rest(c, m.kind === "long" ? "long" : "short"); return true;
+      case "camp.build": { peace(); const camp = this.atCamp(c), n = build(rs.survival!, camp, str("key", 80)); this.keepCamp(world.id, n.camp); this.tellCamp(r, n.lines); return true; }
+      case "camp.craft": {
+        peace();
+        const camp = this.atCamp(c), ch = this.mine(c, m.charId), n = craft(rs.survival!, camp, str("key", 80)), it = addItem(rs, ch, n.made.item, n.made.qty ?? 1);
+        this.save(ch);
+        this.keepCamp(world.id, n.camp);
+        this.hub.addLog(r, { type: "loot", by: "", text: `${ch.name} takes ${(n.made.qty ?? 1) > 1 ? `${n.made.qty}× ` : ""}${it.name}.` });
+        this.resync(r, rs, world);
+        return true;
+      }
+      case "camp.store": {
+        peace();
+        this.atCamp(c);
+        const ch = this.mine(c, m.charId), it = ch.inventory.find((x) => x.id === m.itemId), worth = it && itemDef(rs, it)?.supply;
+        if (!it || !worth) throw new Error(`Nobody at ${rs.survival!.camp} has a use for that`);
+        const n = Math.max(1, Math.min(it.qty, Math.floor(Number(m.qty) || 1))), name = it.name;
+        takeItem(ch, it.id, n);
+        this.save(ch);
+        this.hub.addLog(r, { type: "system", by: "", text: `${ch.name} puts ${n > 1 ? `${n}× ` : ""}${name} into the stores.` });
+        this.stock(r, rs, world.id, Object.fromEntries(Object.entries(worth).map(([k, v]) => [k, v * n])));
+        this.resync(r, rs, world);
+        return true;
+      }
+      case "camp.set": { // the DM's own hand on the scales
+        if (!c.dm) throw new Error("Only the DM can do that");
+        this.camp(world.id, rs);
+        this.stock(r, rs, world.id, { [str("key", 80)]: Math.max(-1e6, Math.min(1e6, Number(m.by) || 0)) });
+        return true;
+      }
       case "party.export": this.hub.sendTo(r, me.id, { t: "party.file", file: this.exportFile(world.id) }); return true;
       case "party.import": {
         peace();
@@ -1076,6 +1106,7 @@ export class Play {
     const { r, rs, world } = c;
     const party = this.party(world.id);
     if (!party.length) throw new Error("Pick a hero first");
+    if (kind === "long" && rs.survival) { this.night(r, rs, world, party); return; }
     if (kind === "long") {
       if (!this.safe(world)) throw new Error(`This isn't a safe place for a ${rs.turn?.longRest.name ?? "long rest"}. Go back somewhere safe first.`);
       const back = party.filter((x) => x.dead).map((x) => x.name);
@@ -1086,7 +1117,7 @@ export class Play {
       for (const ch of party.filter((x) => !x.dead)) {
         const s = buildSheet(rs, ch), avg = (Number(/d(\d+)/.exec(rs.classes!.find((k) => k.key === ch.classKey)?.hitDie ?? "d8")?.[1]) + 1) / 2 + (s.vars.con_mod ?? 0);
         // spend what's useful and no more, so nothing is wasted on a scratch
-        const want = rs.progression?.hp.kind === "hit-die" ? Math.ceil(Math.max(0, s.maxHp - ch.hp - 1) / Math.max(1, avg)) : 0;
+        const want = hpRule(rs.progression?.hp)?.kind === "hit-die" ? Math.ceil(Math.max(0, s.maxHp - ch.hp - 1) / Math.max(1, avg)) : 0;
         const out = shortRest(rs, ch, want);
         this.save(out.character);
         const bits = [out.healed ? `heals ${out.healed} (${out.rolls.length} Hit Dice)` : "", out.back.length ? `gets back ${out.back.join(", ")}` : ""].filter(Boolean);
@@ -1095,6 +1126,74 @@ export class Play {
       this.hub.addLog(r, { type: "system", by: "", text: `${rs.turn?.shortRest?.summary ?? "You catch your breath."} ${lines.join(". ") || "Nobody needed it"}.` });
     }
     this.resync(r, rs, world);
+  }
+
+  // ---------------------------------------------------------------- survival
+
+  private camp(worldId: string, rs: Ruleset): CampState {
+    const w = this.store.get<World>("world", worldId), camp = w && campOf(rs, w);
+    if (!camp) throw new Error("There's no camp to look after in this game");
+    return camp;
+  }
+  /** For what can only be done there. The DM can from anywhere. */
+  private atCamp(c: PlayCtx): CampState {
+    const camp = this.camp(c.world.id, c.rs);
+    if (!c.dm && !this.safe(c.world)) throw new Error(`You aren't at ${c.rs.survival!.camp}`);
+    return camp;
+  }
+  private keepCamp(worldId: string, camp: CampState): void {
+    const w = this.store.get<World>("world", worldId);
+    if (!w) return;
+    w.camp = camp;
+    this.store.put("world", w);
+    this.hub.worldChanged(worldId, ["world"]);
+  }
+  private tellCamp(r: RoomDoc, lines: CampLine[]): void { for (const l of lines) this.hub.addLog(r, { type: "system", by: "", text: l.text, data: { tone: l.tone } }); }
+  private keepTurn(r: RoomDoc, rs: Ruleset, world: World, t: CampTurn): void {
+    for (const ch of t.party) this.save(ch);
+    this.tellCamp(r, t.lines);
+    this.keepCamp(world.id, t.camp);
+    this.resync(r, rs, world);
+  }
+
+  /** Supplies and tracks change. Nothing happens where the rules know none. */
+  stock(r: RoomDoc, rs: Ruleset, worldId: string, by: Record<string, number> | undefined): void {
+    if (!by || !rs.survival) return;
+    const n = changeStock(rs.survival, this.camp(worldId, rs), by);
+    this.keepCamp(worldId, n.camp);
+    this.tellCamp(r, n.lines);
+  }
+  /** Somebody comes down with something. */
+  ail(r: RoomDoc, rs: Ruleset, ch: Character, keys: string[] | undefined): void {
+    for (const k of keys ?? []) {
+      const c = rs.conditions.find((x) => x.key === k);
+      if (!c || !afflict(ch, k)) continue;
+      this.save(ch);
+      this.hub.addLog(r, { type: "system", by: "", text: `${ch.name} is ${c.name.toLowerCase()}. ${c.summary}`, data: { tone: "bad" } });
+    }
+  }
+  private night(r: RoomDoc, rs: Ruleset, world: World, party: Character[]): void {
+    const safe = this.safe(world), back = safe ? party.filter((x) => x.dead).map((x) => x.name) : [];
+    if (safe) for (const ch of party) ch.dead = false;
+    this.hub.addLog(r, { type: "narration", by: "Narrator", text: safe ? `You sleep at ${rs.survival!.camp}.${back.length ? ` Someone sits with ${back.join(" and ")} through the night, and in the morning ${back.length > 1 ? "they are" : "there's"} breathing again.` : ""}` : "You make camp in the open, and take turns listening." });
+    this.keepTurn(r, rs, world, passDay(rs, this.camp(world.id, rs), party, { safe, night: true }));
+  }
+  /** Days that go by without anybody sleeping properly: a wrong turn, a long wait. */
+  days(r: RoomDoc, rs: Ruleset, world: World, n: number | undefined): void {
+    if (rs.survival) for (let i = 0; i < Math.min(30, Math.floor(n ?? 0)); i++) this.keepTurn(r, rs, world, passDay(rs, this.camp(world.id, rs), this.party(world.id), { safe: this.safe(world), night: false }));
+  }
+  /** On the way to a scene: a journey takes its toll, and another place has heard nothing of you yet. */
+  road(r: RoomDoc, rs: Ruleset, world: World, o: { journey?: number; moved: boolean }): void {
+    if (!rs.survival) return;
+    const camp = o.moved ? leaveMap(rs.survival, this.camp(world.id, rs)) : this.camp(world.id, rs), party = this.party(world.id);
+    if (o.journey !== undefined && party.length) this.keepTurn(r, rs, world, travel(rs, camp, party, o.journey)); else if (o.moved) this.keepCamp(world.id, camp);
+  }
+  /** How the stores stand, in a sentence, for whoever lives there. */
+  campNews(world: World): string {
+    const rs = this.store.get<Ruleset>("ruleset", world.rulesetId), s = rs?.survival, camp = rs && campOf(rs, world);
+    if (!s || !camp) return "";
+    const say = s.supplies.map((x) => { const left = daysLeft(s, camp, x.key); return `${x.name.toLowerCase()} ${left === null ? camp.stock[x.key] ?? 0 : left > 0 ? `for ${left} more day${left > 1 ? "s" : ""}` : "gone by tomorrow"}`; });
+    return `It is day ${camp.day}. ${camp.stock.people} people live at ${s.camp}. In store: ${say.join(", ")}.${camp.built.length ? ` Built there: ${camp.built.map((k) => s.builds?.find((b) => b.key === k)?.name ?? k).join(", ")}.` : ""}`;
   }
 
   /** The party is somewhere it can sleep: a safe scene of a running quest, or no quest yet. */
@@ -1133,6 +1232,8 @@ export class Play {
     this.save(ch);
     this.hub.addLog(r, { type: "narration", by: "Narrator", text: out.success ? `${k.success.text}${out.mixed ? " It wasn't graceful, but it worked." : ""}` : k.failure.text });
     if (out.success) { if (k.success.items) this.reward(r, rs, world, k.success.items); if (k.success.xp) this.award(r, rs, world, k.success.xp); } else if (k.failure.damage) this.hub.addLog(r, { type: "system", by: "", text: this.harm(r, rs, ch, k.failure.damage) });
+    this.stock(r, rs, world.id, (out.success ? k.success : k.failure).stock);
+    if (!out.success) { this.ail(r, rs, this.store.get<Character>("character", ch.id)!, k.failure.conditions); this.days(r, rs, world, k.failure.days); this.resync(r, rs, world); }
     this.hub.worldChanged(world.id, ["world", "quests", "npcs"]);
     this.sendParty(r);
   }
@@ -1144,7 +1245,7 @@ export class Play {
     const d = npc.recruit;
     if (!d || !npc.bond?.discovered || npc.bond.met) return false;
     if (d.item && !this.party(world.id).some((c) => c.inventory.some((i) => i.key === d.item))) return false;
-    try { return !d.met || testFlags(d.met, flagVars(world.flags)); } catch { return false; }
+    try { return !d.met || testFlags(d.met, world.flags); } catch { return false; }
   }
 
   private async meetNeed(c: PlayCtx, npc: Npc): Promise<void> {
@@ -1184,7 +1285,7 @@ export class Play {
 
 export function checkOpen(k: NodeCheck, flags: string[]): boolean {
   if (flags.includes(`done.${k.id}`)) return false;
-  try { return !k.when || testFlags(k.when, flagVars(flags)); } catch { return false; }
+  try { return !k.when || testFlags(k.when, flags); } catch { return false; }
 }
 
 

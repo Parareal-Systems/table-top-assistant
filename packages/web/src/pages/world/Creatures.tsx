@@ -8,7 +8,7 @@ import { Busy, Field, ListInput, Modal } from "../../components/ui.tsx";
 import { assetUrl, pickFile, post } from "../../lib/api.ts";
 import { useGear } from "../../lib/session.ts";
 import { toast } from "../../lib/store.ts";
-import { Num } from "./stage.tsx";
+import { Num, StockInput } from "./stage.tsx";
 
 const keyFor = (name: string, taken: string[]) => { const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "creature"; let k = base; for (let i = 2; taken.includes(k); i++) k = `${base}-${i}`; return k; };
 const read = (s: string): unknown => { const t = s.trim(); if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t); return /,/.test(t) ? t.split(",").map((x) => x.trim()).filter(Boolean) : t; };
@@ -109,11 +109,11 @@ function Lines({ value, onChange }: { value: unknown; onChange: (v: unknown) => 
 /** Everything about one item. What has no field here is in the JSON below it. */
 export function ItemModal({ item, rs, onSave, onClose }: { item: ItemDef; rs: Ruleset; onSave: (it: ItemDef) => void; onClose: () => void }) {
   const [it, setIt] = useState(item), [json, setJson] = useState(""), up = (p: Partial<ItemDef>) => setIt({ ...it, ...p });
-  const rest = (x: ItemDef) => { const { key: _k, name: _n, icon: _i, description: _d, value: _v, rarity: _r, tags: _t, slot: _s, weapon: _w, armour: _a, ...more } = x; return more; };
+  const rest = (x: ItemDef) => { const { key: _k, name: _n, icon: _i, description: _d, value: _v, rarity: _r, tags: _t, slot: _s, weapon: _w, armour: _a, bulk: _b, supply: _u, ...more } = x; return more; };
   const w = it.weapon;
   let bad = ""; if (json) try { JSON.parse(json); } catch (e) { bad = (e as Error).message; }
   return (
-    <Modal title={it.name || "Item"} wide onClose={onClose} footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!!bad || !it.key || !it.name} onClick={() => { const { key, name, icon, description, value, rarity, tags, slot, weapon, armour } = it; onSave(json ? { key, name, icon, description, value, rarity, tags, slot, weapon, armour, ...JSON.parse(json) } : it); onClose(); }}>Done</button></>}>
+    <Modal title={it.name || "Item"} wide onClose={onClose} footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!!bad || !it.key || !it.name} onClick={() => { const { key, name, icon, description, value, rarity, tags, slot, weapon, armour, bulk, supply } = it; onSave(json ? { key, name, icon, description, value, rarity, tags, slot, weapon, armour, bulk, supply, ...JSON.parse(json) } : it); onClose(); }}>Done</button></>}>
       <div className="col">
         <div className="row nowrap">
           <Field label="Icon"><input value={it.icon ?? ""} maxLength={4} style={{ width: 56, textAlign: "center" }} onChange={(e) => up({ icon: e.target.value || undefined })} /></Field>
@@ -130,6 +130,10 @@ export function ItemModal({ item, rs, onSave, onClose }: { item: ItemDef; rs: Ru
           <Field label="Damage" className="grow"><input className="mono" value={w.damage ?? ""} onChange={(e) => up({ weapon: { ...w, damage: e.target.value || undefined } })} /></Field>
           <Field label={`Range (${rs.grid.unit})`}><Num width={80} min={0} value={w.range} onChange={(v) => up({ weapon: { ...w, range: v ?? rs.grid.cellDistance } })} /></Field>
           <label className="check small" style={{ alignSelf: "flex-end", paddingBottom: 6 }}><input type="checkbox" checked={!!w.twoHanded} onChange={(e) => up({ weapon: { ...w, twoHanded: e.target.checked || undefined } })} /> Two hands</label>
+        </div>}
+        {rs.survival && <div className="row nowrap" style={{ alignItems: "flex-end" }}>
+          {rs.survival.carry && <Field label="Room in a pack"><Num width={80} min={0} value={it.bulk} onChange={(v) => up({ bulk: v })} /></Field>}
+          <Field label="Worth in the stores" className="grow"><StockInput value={it.supply} rs={{ ...rs, survival: { ...rs.survival, tracks: [] } }} onChange={(v) => up({ supply: v })} /></Field>
         </div>}
         {it.armour && <Field label="Base armour"><Num width={80} min={0} value={it.armour.base} onChange={(v) => up({ armour: { ...it.armour!, base: v ?? 0 } })} /></Field>}
         <details><summary className="small muted">Bonuses, uses and charges (JSON)</summary><textarea className="code" style={{ minHeight: 140, ...(bad ? { borderColor: "var(--danger)" } : {}) }} value={json || JSON.stringify(rest(it), null, 2)} onChange={(e) => setJson(e.target.value)} />{bad && <div className="small" style={{ color: "var(--danger)" }}>{bad}</div>}</details>

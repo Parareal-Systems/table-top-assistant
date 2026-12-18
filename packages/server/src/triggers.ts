@@ -3,7 +3,7 @@
 // say one at a time, and keeps count in the world's `story`, so a saved game
 // picks up exactly there.
 
-import {
+import { campOf,
   areaKey, cellsApart, closest, due, findArea, findObject, freeNear, freshStory, holds, inArea, namesFrom, placeUnits, sayTrigger, walkable, TERRAIN,
   type Encounter, type Facts, type LoreEntry, type MapDoc, type Npc, type QuestLine, type Room, type Ruleset, type StoryState, type Token, type Trigger, type TriggerDo, type World,
 } from "@tta/engine";
@@ -77,7 +77,13 @@ export class Triggers {
       has: (k) => party.flatMap((c) => c.inventory).filter((i) => i.key === k || i.name.toLowerCase() === k.toLowerCase()).reduce((a, i) => a + i.qty, 0),
       scene: (id) => { for (const q of (quests ??= this.store.list<QuestLine>("quest", w.id))) { if (q.state.current.includes(id)) return "here"; if (q.state.visited.includes(id)) return "been"; } return undefined; },
       round: r.fight ? r.initiative.round : undefined,
+      ...this.camp(w),
     };
+  }
+
+  private camp(w: World): Pick<Facts, "stock" | "day"> {
+    const rs = this.store.get<Ruleset>("ruleset", w.rulesetId), camp = rs && campOf(rs, w);
+    return camp ? { stock: (k) => camp.stock[k] ?? 0, day: camp.day } : {};
   }
 
   private async settle(r: RoomDoc): Promise<void> {
@@ -325,6 +331,19 @@ export class Triggers {
       case "timer": this.edit(w.id, (s) => { if (d.seconds > 0) s.timers[d.timer] = { left: Math.round(d.seconds), ...(d.label ? { label: d.label } : {}) }; else delete s.timers[d.timer]; }); this.tell(r); return;
       case "wait": this.edit(w.id, (s) => { s.later.push({ trigger: t.id, step: i + 1, left: Math.max(1, Math.round(d.seconds)) }); }); return "stop";
       case "switch": this.edit(w.id, (s) => this.flip(s, d.trigger, d.on)); return;
+      case "stock": if (rs) play.stock(r, rs, w.id, { [d.what]: d.n }); return;
+      case "condition": {
+        const m = this.hub.getMap(r.mapId);
+        if (!rs || (d.map && d.map !== r.mapId)) return;
+        const area = d.area && m ? findArea(m, d.area) : undefined;
+        if (d.text) this.hub.addLog(r, { type: "narration", by: "Narrator", text: d.text });
+        for (const ch of play.party(w.id).filter((c) => !c.dead)) {
+          const tk = m?.tokens.find((k) => k.charId === ch.id);
+          if (!d.area || (area && tk && inArea(area, tk))) play.ail(r, rs, ch, [d.condition]);
+        }
+        play.refresh(r);
+        return;
+      }
     }
   }
 }

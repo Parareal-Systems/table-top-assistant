@@ -18,7 +18,8 @@ type Tok =
 
 const OPS = ["<=", ">=", "==", "!=", "&&", "||", "+", "-", "*", "/", "%", "<", ">", "!", "(", ")", ",", "?", ":", "&", "|", "="];
 
-function tokenize(src: string): Tok[] {
+/** With `dashes`, "airlock-open" is one name and not a subtraction. */
+function tokenize(src: string, dashes = false): Tok[] {
   const out: Tok[] = [];
   let i = 0;
   while (i < src.length) {
@@ -35,7 +36,7 @@ function tokenize(src: string): Tok[] {
     }
     if (/[A-Za-z_]/.test(c)) {
       let j = i;
-      while (j < src.length && /[A-Za-z0-9_.]/.test(src[j]!)) j++;
+      while (j < src.length && (/[A-Za-z0-9_.]/.test(src[j]!) || (dashes && src[j] === "-" && /[A-Za-z0-9_]/.test(src[j + 1] ?? "")))) j++;
       out.push({ t: "id", v: src.slice(i, j) });
       i = j;
       continue;
@@ -79,8 +80,8 @@ function lookup(vars: Vars, name: string): number {
 }
 
 /** Evaluates an expression. Throws ExprError on a syntax error. */
-export function evaluate(src: string, vars: Vars = {}): number {
-  const toks = tokenize(src);
+export function evaluate(src: string, vars: Vars = {}, dashes = false): number {
+  const toks = tokenize(src, dashes);
   let p = 0;
   const peek = () => toks[p];
   const isOp = (v: string) => { const t = toks[p]; return t?.t === "op" && t.v === v; };
@@ -186,9 +187,9 @@ export function evaluate(src: string, vars: Vars = {}): number {
 }
 
 /** Evaluates a condition; an empty one is true. */
-export function test(src: string | undefined | null, vars: Vars = {}): boolean {
+export function test(src: string | undefined | null, vars: Vars = {}, dashes = false): boolean {
   if (!src || !src.trim()) return true;
-  return evaluate(src, vars) !== 0;
+  return evaluate(src, vars, dashes) !== 0;
 }
 
 /** Checks the syntax only. Returns an error message or null. */

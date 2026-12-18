@@ -5,6 +5,8 @@ import { checkDice } from "./dice.ts";
 import { checkExpr } from "./expr.ts";
 import { checkLootTables } from "./loot.ts";
 import { RESOLVER_KINDS } from "./rules.ts";
+import { hpRule } from "./character.ts";
+import { checkSurvival } from "./survival.ts";
 import type { Ruleset } from "./types.ts";
 
 export const RULESET_FORMAT = "tta-ruleset";
@@ -47,6 +49,11 @@ export function validateRuleset(rs: unknown): { ok: boolean; errors: string[]; w
     }
     if (Array.isArray(p.woundTable)) for (const row of p.woundTable as { when: string }[]) { const e = checkExpr(row.when); if (e) errors.push(`resolution ${res.key} wound table: ${e}`); }
   }
+  if (r.classes?.length && r.progression) {
+    const hp = hpRule(r.progression.hp), known = [...r.abilities!, ...r.stats!].map((x) => x.key);
+    if (!hp) errors.push(`progression.hp must be a stat such as "${known[0] ?? "W"}", "hit-die" or a number above 0`);
+    else if (hp.kind === "stat" && !known.includes(hp.stat)) errors.push(`progression.hp: there is no stat "${hp.stat}" (${known.join(", ")})`);
+  }
   for (const t of r.lootTables!) {
     const e = checkDice(t.rolls || "1"); if (e) errors.push(`loot table ${t.key} rolls: ${e}`);
     for (const en of t.entries) {
@@ -62,6 +69,7 @@ export function validateRuleset(rs: unknown): { ok: boolean; errors: string[]; w
     if (!r.lootTables!.some((t) => t.key === need)) warnings.push(`no "${need}" loot table: generated maps fill their chests from it`);
   }
   checkHeroes(r as Ruleset, errors, warnings, dupes);
+  checkSurvival(r as Ruleset, errors, warnings);
   return { ok: errors.length === 0, errors, warnings };
 }
 

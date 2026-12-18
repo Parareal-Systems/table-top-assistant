@@ -171,7 +171,7 @@ export function painted(c: Campaign, name: string): { data: Buffer; ext: string 
 
 /** The base rule set that a changed copy most looks like. */
 export function baseRules(rs?: Ruleset): Ruleset {
-  const score = (b: Ruleset) => (b.id === rs?.id ? 1000 : 0) + (b.style === rs?.style ? 100 : 0) + b.items.filter((i) => rs?.items.some((x) => x.key === i.key)).length;
+  const score = (b: Ruleset) => (b.id === rs?.id ? 1000 : 0) + (b.style === rs?.style ? 100 : 0) + (!!b.survival === !!rs?.survival ? 50 : 0) + b.items.filter((i) => rs?.items.some((x) => x.key === i.key)).length;
   return [...BUILTIN_RULESETS].sort((a, b) => score(b) - score(a))[0]!;
 }
 

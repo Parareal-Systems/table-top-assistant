@@ -20,15 +20,18 @@ export function flagVars(flags: Iterable<string>): (name: string) => number {
   };
 }
 
+/** Whether a condition over story flags holds. A flag's name may have dashes in it. */
+export const testFlags = (condition: string | undefined | null, flags: Iterable<string>): boolean => test(condition, flagVars(flags), true);
+
 /** Edges out of the current nodes, with whether each can be taken now. */
 export function availableEdges(q: QuestLine, flags: Iterable<string>): { edge: QuestEdge; open: boolean; error?: string }[] {
-  const vars = flagVars(flags);
+  const set = new Set(flags);
   const current = new Set(q.state.current);
   return q.edges
     .filter((e) => current.has(e.from))
     .map((edge) => {
       try {
-        return { edge, open: test(edge.condition, vars) };
+        return { edge, open: testFlags(edge.condition, set) };
       } catch (err) {
         return { edge, open: false, error: (err as Error).message };
       }
@@ -88,7 +91,7 @@ export function checkQuest(q: QuestLine): string[] {
   if (starts.length > 1) problems.push("more than one start node");
   for (const e of q.edges) {
     if (!ids.has(e.from) || !ids.has(e.to)) problems.push(`edge "${e.label || e.id}" goes ${ids.has(e.from) ? `to "${e.to}"` : `from "${e.from}"`}, and there is no such scene`);
-    try { test(e.condition, () => 1); } catch (err) { problems.push(`edge "${e.label || e.id}": ${(err as Error).message}`); }
+    try { testFlags(e.condition, []); } catch (err) { problems.push(`edge "${e.label || e.id}": ${(err as Error).message}`); }
   }
   const start = starts[0] ?? q.nodes[0];
   if (start) {

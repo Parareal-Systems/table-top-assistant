@@ -8,8 +8,9 @@
 
 import { checkDice } from "./dice.ts";
 import { test } from "./expr.ts";
-import { flagVars } from "./quest.ts";
+import { testFlags } from "./quest.ts";
 import { itemDef } from "./character.ts";
+import { stockKeys } from "./survival.ts";
 import type { Id, MapDoc, MapObject, MonsterDef, Npc, QuestLine, Room, Ruleset, StoryState, TerrainDef, Token, Trigger, TriggerDo, TriggerWhen } from "./types.ts";
 
 // ------------------------------------------------------------------ places on a map
@@ -63,6 +64,9 @@ export interface Facts {
   has: (item: string) => number;
   scene: (id: Id) => "here" | "been" | undefined;
   round?: number;
+  /** Survival: how much of something there is, and what day it is. */
+  stock?: (key: string) => number;
+  day?: number;
 }
 
 export function holds(w: TriggerWhen, f: Facts): boolean {
@@ -83,11 +87,13 @@ export function holds(w: TriggerWhen, f: Facts): boolean {
       }
       case "has": return f.has(w.item) >= (w.qty ?? 1);
       case "opened": { const m = f.anyMap(w.map), o = m && findObject(m, w.object); return !!(o && (o.props.opened || o.props.open)); }
-      case "flag": try { return !!w.expr.trim() && test(w.expr, flagVars(f.flags)); } catch { return false; }
+      case "flag": try { return !!w.expr.trim() && testFlags(w.expr, f.flags); } catch { return false; }
       case "scene": { const s = f.scene(w.scene); return w.is === "here" ? s === "here" : !!s; }
       case "round": return (f.round ?? 0) >= w.n;
       case "timer": return f.story.timers[w.timer]?.left === 0;
       case "fired": return (f.story.fired[w.trigger] ?? 0) > 0;
+      case "stock": { const n = f.stock?.(w.what); return n !== undefined && (w.is === "under" ? n < w.n : n >= w.n); }
+      case "day": return (f.day ?? 0) >= w.n;
     }
   })();
   return w.not ? !yes : yes;
@@ -119,7 +125,7 @@ export function due(triggers: Trigger[], f: Facts, fighting: boolean): { fire: T
 
 export type FieldType =
   | "map" | "area" | "object" | "npc" | "topic" | "lore" | "scene" | "item" | "items" | "coins" | "creature" | "creatures" | "what" | "group" | "terrain" | "trigger"
-  | "timer" | "flags" | "expr" | "text" | "line" | "dice" | "number" | "choice" | "switch";
+  | "timer" | "stock" | "condition" | "flags" | "expr" | "text" | "line" | "dice" | "number" | "choice" | "switch";
 export interface FieldSpec { key: string; label: string; type: FieldType; need?: boolean; options?: { key: string; label: string }[]; hint?: string; min?: number; max?: number; initial?: unknown }
 export interface StepSpec { k: string; label: string; group: string; help: string; fields: FieldSpec[] }
 
@@ -137,6 +143,8 @@ export const WHEN_STEPS: StepSpec[] = [
   { k: "flag", label: "A story flag is set", group: "Story", help: "Join flags with & and |, and turn one round with !.", fields: [f("expr", "Flags", "expr", { need: true, hint: "has_key & !alarm" })] },
   { k: "timer", label: "A countdown has run out", group: "Timing", help: "Countdowns are started by an action. They stand still during fights.", fields: [f("timer", "Countdown", "timer", { need: true })] },
   { k: "fired", label: "Another trigger went off", group: "Timing", help: "", fields: [f("trigger", "Trigger", "trigger", { need: true })] },
+  { k: "stock", label: "Supplies stand at", group: "Survival", help: "What the camp has in store, or a track such as morale.", fields: [f("what", "Of", "stock", { need: true }), f("is", "There is", "choice", { options: pick(["under", "less than"], ["over", "at least"]), initial: "under" }), f("n", "How much", "number", { need: true, min: 0, initial: 10 })] },
+  { k: "day", label: "A day has come", group: "Survival", help: "The first day is 1. Nights and journeys bring the next.", fields: [f("n", "Day", "number", { need: true, min: 2, initial: 3 })] },
 ];
 
 export const DO_STEPS: StepSpec[] = [
@@ -157,6 +165,8 @@ export const DO_STEPS: StepSpec[] = [
   { k: "terrain", label: "Change the ground", group: "Map", help: "A bridge falls, a passage floods, a wall opens.", fields: [f("map", "Map", "map", { need: true }), f("area", "Location", "area", { need: true }), f("terrain", "Into", "terrain", { need: true })] },
   { k: "timer", label: "Start a countdown", group: "Timing", help: "It stands still during fights. 0 seconds stops it.", fields: [f("timer", "Its name", "timer", { need: true }), f("seconds", "Seconds", "number", { need: true, min: 0, max: 7200, initial: 120 }), f("label", "Shown to the players as", "line", { hint: "Empty: they don't see it." })] },
   { k: "wait", label: "Wait", group: "Timing", help: "Before the next action.", fields: [f("seconds", "Seconds", "number", { need: true, min: 1, max: 120, initial: 3 })] },
+  { k: "stock", label: "Change supplies", group: "Survival", help: "Into the camp's stores or out of them, or a track up and down.", fields: [f("what", "What", "stock", { need: true }), f("n", "By", "number", { need: true, initial: -1, hint: "Below 0 takes away." })] },
+  { k: "condition", label: "Heroes suffer from something", group: "Survival", help: "Until it's cured, or a night's rest if that helps.", fields: [f("condition", "Condition", "condition", { need: true }), f("text", "What happens", "line"), f("map", "Only on map", "map"), f("area", "Only those in", "area")] },
   { k: "switch", label: "Turn a trigger on or off", group: "Timing", help: "", fields: [f("trigger", "Trigger", "trigger", { need: true }), f("on", "", "choice", { options: pick(["on", "on"], ["off", "off"]), initial: "on" })] },
 ];
 
@@ -170,7 +180,7 @@ export function blankStep<T extends TriggerWhen | TriggerDo>(spec: StepSpec, o: 
 
 // ------------------------------------------------------------------ in plain words
 
-export interface Names { map: (id: Id) => string; npc: (id: Id) => string; lore: (id: Id) => string; scene: (id: Id) => string; item: (key: string) => string; creature: (key: string) => string; trigger: (id: Id) => string; terrain: (key: string) => string; /** An object, by the id or the name a trigger uses. */ object: (map: Id, ref: string) => string }
+export interface Names { map: (id: Id) => string; npc: (id: Id) => string; lore: (id: Id) => string; scene: (id: Id) => string; item: (key: string) => string; creature: (key: string) => string; trigger: (id: Id) => string; terrain: (key: string) => string; stock: (key: string) => string; condition: (key: string) => string; /** An object, by the id or the name a trigger uses. */ object: (map: Id, ref: string) => string }
 
 /** Names for ids, from a world's documents. */
 export function namesFrom(w: { maps: { id: Id; name: string; objects?: MapObject[] }[]; npcs: { id: Id; name: string }[]; lore: { id: Id; title: string }[]; quests: QuestLine[]; triggers: Trigger[]; rs?: Ruleset; terrain?: TerrainDef[] }): Names {
@@ -179,6 +189,7 @@ export function namesFrom(w: { maps: { id: Id; name: string; objects?: MapObject
     object: (map, ref) => w.maps.find((m) => m.id === map)?.objects?.find((o) => o.id === ref)?.name || ref || "…",
     map: by(w.maps, (x) => x.id, (x) => x.name), npc: by(w.npcs, (x) => x.id, (x) => x.name), lore: by(w.lore, (x) => x.id, (x) => x.title), scene: by(w.quests.flatMap((q) => q.nodes), (x) => x.id, (x) => x.title),
     trigger: by(w.triggers, (x) => x.id, (x) => x.name), item: (k) => (w.rs && itemDef(w.rs, { key: k, name: k })?.name) || k || "…", creature: (k) => w.rs?.bestiary?.find((b) => b.key === k)?.name ?? k, terrain: (k) => w.terrain?.find((t) => t.key === k)?.name ?? k,
+    stock: (k) => [...(w.rs?.survival?.supplies ?? []), ...(w.rs?.survival?.tracks ?? [])].find((x) => x.key === k)?.name ?? (k || "…"), condition: (k) => w.rs?.conditions.find((c) => c.key === k)?.name ?? (k || "…"),
   };
 }
 
@@ -199,6 +210,8 @@ export function sayWhen(w: TriggerWhen, n: Names): string {
     case "round": return no ? `before round ${w.n}` : `round ${w.n} of a fight`;
     case "timer": return `"${w.timer || "…"}" ${no ? "hasn't run out" : "has run out"}`;
     case "fired": return `"${n.trigger(w.trigger)}" ${no ? "hasn't gone off" : "went off"}`;
+    case "stock": return `${n.stock(w.what)} ${(w.is === "under") !== no ? `under ${w.n}` : `at ${w.n} or more`}`;
+    case "day": return no ? `before day ${w.n}` : `day ${w.n}`;
   }
 }
 
@@ -222,6 +235,8 @@ export function sayDo(d: TriggerDo, n: Names): string {
     case "remove": return `${d.group || "…"} leave the map`;
     case "switch": return `turn "${n.trigger(d.trigger)}" ${d.on ? "on" : "off"}`;
     case "wait": return `wait ${d.seconds} s`;
+    case "stock": return `${n.stock(d.what)} ${d.n < 0 ? "−" : "+"}${Math.abs(d.n)}`;
+    case "condition": return `${d.area ? `everyone in ${d.area}` : "everyone"} is ${n.condition(d.condition).toLowerCase()}`;
   }
 }
 
@@ -272,8 +287,10 @@ export function checkTriggers(w: TriggerWorld): { errors: string[]; warnings: st
           case "what": if (!kinds.has(s) && !groups.has(s.toLowerCase())) say(`"${s}" is neither a creature nor a group`); break;
           case "group": if (spec.k !== "spawn" && !groups.has(s.toLowerCase())) say(`no creatures belong to a group called "${s}"`); break;
           case "terrain": if (!w.terrain.some((k) => k.key === s)) say(`there is no ground called "${s}"`); break;
+          case "stock": if (!stockKeys(w.rs).includes(s)) say(w.rs.survival ? `there is no supply or track "${s}" (${stockKeys(w.rs).join(", ")})` : "these rules have no survival part"); break;
+          case "condition": if (!w.rs.conditions.some((c) => c.key === s)) say(`there is no condition "${s}"`); break;
           case "timer": if (kind === "condition" && !timers.has(s)) say(`no trigger starts a countdown called "${s}"`); break;
-          case "expr": try { test(s, flagVars([])); } catch (e) { say(`can't read "${s}" (${(e as Error).message})`); } break;
+          case "expr": try { testFlags(s, []); } catch (e) { say(`can't read "${s}" (${(e as Error).message})`); } break;
           case "dice": { const bad = checkDice(s); if (bad) say(`can't read the dice "${s}" (${bad})`); break; }
           case "choice": if (x.options && spec.k !== "switch" && !x.options.some((o) => o.key === s)) say(`"${x.key}" must be one of ${x.options.map((o) => o.key).join(", ")}`); break;
           case "number": if (!Number.isFinite(Number(val)) || (x.min !== undefined && Number(val) < x.min) || (x.max !== undefined && Number(val) > x.max)) say(`"${x.label}" must be a number${x.min !== undefined ? ` from ${x.min}` : ""}${x.max !== undefined ? ` to ${x.max}` : ""}`); break;

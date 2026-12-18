@@ -116,7 +116,7 @@ export function freshHero(h: Character): Character {
 /** The workshop's copy of a world, as it would be at the start of a new game. */
 export function freshCopy(b: { world: World; npcs?: Npc[]; quests?: QuestLine[]; maps?: MapDoc[]; characters?: Character[]; lore?: LoreEntry[]; ruleset?: Ruleset }): typeof b {
   return {
-    ...b, world: { ...b.world, flags: [], story: freshStory() }, npcs: b.npcs?.map((n) => ({ ...n, bond: undefined })),
+    ...b, world: { ...b.world, flags: [], story: freshStory(), camp: undefined }, npcs: b.npcs?.map((n) => ({ ...n, bond: undefined })),
     quests: b.quests?.map((q) => ({ ...q, state: { current: [], visited: [], status: "draft" as const } })), maps: b.maps?.map((m) => cleanMap(m, (x) => x)).map((m, i) => ({ ...m, id: b.maps![i]!.id })),
     characters: b.characters?.filter((c) => c.kind === "pc" && !c.draft).map((c) => ({ ...freshHero(c), sprite: c.sprite, token: c.token })),
   };

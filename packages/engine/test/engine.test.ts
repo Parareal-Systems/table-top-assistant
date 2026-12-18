@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  BUILTIN_RULESETS, GRIMDARK, SRD5, STORY2D6, T, advance, applyDamageTypes, availableEdges, average, checkQuest, createRng,
+  BUILTIN_RULESETS, GRIMDARK, SRD5, STORY2D6, T, advance, applyDamageTypes, availableEdges, average, buildSheet, checkQuest, createCharacter, createRng,
   estimate, evaluate, generateMap, generateNpc, interpolate, parseDice, readRulesetFile, regions, resolve, roll, rollLoot,
-  simulate, startQuest, validateRuleset, exportRuleset, type QuestLine,
+  simulate, startQuest, testFlags, validateRuleset, exportRuleset, type QuestLine, type Ruleset,
 } from "../src/index.ts";
 
 test("seeded rng is reproducible and forks independently", () => {
@@ -130,6 +130,25 @@ test("map generators produce connected, populated maps", () => {
   }
   const c = generateMap("cave", { seed: "c" });
   assert.equal(regions(c, (x) => x === T["cave-floor"] || x === T.water || x === T["deep-water"]).length >= 1, true);
+});
+
+test("a flag's name may have dashes in it", () => {
+  const open = (c: string, ...flags: string[]) => testFlags(c, flags);
+  assert.ok(!open("airlock-open") && open("airlock-open", "airlock-open") && !open("airlock-open", "airlock"));
+  assert.ok(open("!relay-disabled & !water-rerouted") && !open("!relay-disabled & !water-rerouted", "water-rerouted"));
+  assert.ok(open("has_key & (door-2-open | alarm)", "has_key", "door-2-open") && open("", "x") && open("npc.met-ivo", "npc.met-ivo"));
+  assert.equal(evaluate("a-b", { a: 5, b: 2 }), 3, "in a formula it's still a minus");
+});
+
+test("hit points may be written short, and what can't be read is said", () => {
+  const rs = (hp: unknown) => ({ ...GRIMDARK, progression: { ...GRIMDARK.progression!, hp } }) as Ruleset;
+  const full = (r: Ruleset) => buildSheet(r, createCharacter(r, { worldId: "w", classKey: r.classes![0]!.key, name: "A" }, "a")).maxHp, was = full(GRIMDARK);
+  assert.ok(was > 1 && full(rs("W")) === was && full(rs({ kind: "stat", stat: "W" })) === was && full(rs(7)) === 7);
+  assert.ok(validateRuleset(rs("W")).ok && validateRuleset(rs(7)).ok && validateRuleset(rs("hit-die")).ok);
+  for (const bad of ["wounds", 0, {}, undefined, { kind: "stat" }]) {
+    assert.match(validateRuleset(rs(bad)).errors.join(), /progression\.hp/, JSON.stringify(bad));
+    assert.ok(full(rs(bad)) >= 1, "and never a hero without any");
+  }
 });
 
 test("quest graph branches on flags", () => {

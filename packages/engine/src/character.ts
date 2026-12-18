@@ -10,6 +10,7 @@ import { evaluate, type Vars } from "./expr.ts";
 import { cryptoRng, type Rng } from "./rng.ts";
 import type {
   ActionDef, Character, ChoiceDef, ChoiceOption, ClassDef, EquipSlot, FeatureDef, InventoryItem, ItemDef, LootResult, ResourceDef, Ruleset, Status, WeaponDef,
+  HpRule,
 } from "./types.ts";
 
 // ------------------------------------------------------------------ formulas
@@ -79,6 +80,8 @@ export interface Sheet {
   textMods: Record<string, string>;
   vars: Record<string, number>;
   resistances: string[];
+  /** Where packs fill up: the room taken, and the room there is. */
+  load?: { used: number; slots: number };
 }
 
 export function classOf(rs: Ruleset, ch: Pick<Character, "classKey">): ClassDef {
@@ -126,6 +129,18 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : String(n));
 const TAKE_MIN = new Set(["critOn"]);
 const TAKE_MAX = new Set(["attacks", "initAdvantage", "potentCantrip", "offhandMod", "greatWeapon"]);
 
+/** Room taken in somebody's pack. What's worn is on them, not in it; weapons in hand still have to be carried. */
+export function packed(rs: Ruleset, ch: Pick<Character, "inventory">): number {
+  const n = ch.inventory.reduce((a, i) => { const d = itemDef(rs, i); return a + (i.equipped && d?.slot !== "weapon" ? 0 : (d?.bulk ?? 1) * i.qty); }, 0);
+  return Math.round(n * 100) / 100;
+}
+
+/** Where a hero's hit points come from, whether it's written long or short. Undefined when it can't be read. */
+export function hpRule(hp: unknown): HpRule | undefined {
+  const r = (typeof hp === "string" ? (hp === "hit-die" ? { kind: hp } : { kind: "stat", stat: hp }) : typeof hp === "number" ? { kind: "fixed", value: hp } : hp) as HpRule | undefined;
+  return r?.kind === "hit-die" || (r?.kind === "stat" && !!r.stat) || (r?.kind === "fixed" && r.value > 0) ? r : undefined;
+}
+
 export function buildSheet(rs: Ruleset, ch: Character, effects: Status[] = ch.effects ?? []): Sheet {
   const cls = classOf(rs, ch);
   const prog = rs.progression ?? { levelName: "Level", xpName: "XP", xp: [0], hp: { kind: "fixed" as const, value: 10 }, hpName: "HP" };
@@ -162,13 +177,25 @@ export function buildSheet(rs: Ruleset, ch: Character, effects: Status[] = ch.ef
   for (const x of active) addMods(x.def.mods);
   setMods();
 
+  // a pack that's too full, and whatever else ails them
+  const carry = rs.survival?.carry, load = carry ? { used: packed(rs, ch), slots: Math.max(0, Math.floor(evaluate(carry.slots, vars))) } : undefined;
+  let slower = 0;
+  for (const k of new Set([...ch.conditions, ...(load && load.used > load.slots ? [carry!.over] : [])])) {
+    const m = rs.conditions.find((c) => c.key === k)?.mods;
+    if (!m) continue;
+    mods.allChecks = (mods.allChecks ?? 0) + (m.check ?? 0);
+    for (const [s, v] of Object.entries(m.skills ?? {})) mods[`skill.${s}`] = (mods[`skill.${s}`] ?? 0) + v;
+    slower += m.speed ?? 0;
+  }
+
   // hit points
   let maxHp: number;
-  if (prog.hp.kind === "hit-die") {
+  const hp = hpRule(prog.hp);
+  if (hp?.kind === "hit-die") {
     const con = vars.con_mod ?? 0, faces = dieFaces(cls.hitDie);
     maxHp = Math.max(1, faces + con);
     for (let l = 2; l <= ch.level; l++) maxHp += Math.max(1, (ch.hpRolls[l - 2] ?? faces / 2 + 1) + con);
-  } else maxHp = prog.hp.kind === "stat" ? vars[prog.hp.stat] ?? 1 : prog.hp.value;
+  } else maxHp = hp?.kind === "stat" ? vars[hp.stat] ?? 1 : hp?.value ?? 1;
   maxHp += mods.maxHp ?? 0;
   for (const e of effects) maxHp += e.mods?.maxHp ?? 0;
 
@@ -202,6 +229,8 @@ export function buildSheet(rs: Ruleset, ch: Character, effects: Status[] = ch.ef
   if (armourItem?.def.armour?.strength && (vars.str ?? 99) < armourItem.def.armour.strength) speed -= 10;
   for (const e of effects) speed += e.mods?.speed ?? 0;
   speed = Math.max(0, speed);
+  // ailments slow people down, but whoever could move at all can still drag themselves along
+  if (slower && speed > 0) speed = Math.max(Math.min(speed, rs.grid.cellDistance), speed + slower);
 
   const trained = new Set([...ch.skills, ...pickedOf(rs, ch, "skill")]);
   const expert = new Set([...ch.expertise, ...pickedOf(rs, ch, "expertise")]);
@@ -210,10 +239,10 @@ export function buildSheet(rs: Ruleset, ch: Character, effects: Status[] = ch.ef
     return { key: a.key, name: a.name, abbr: a.abbr ?? a.name, score: vars[a.key] ?? 0, mod: vars[`${a.key}_mod`] ?? 0, saveTrained, save: (vars[`${a.key}_mod`] ?? 0) + (saveTrained ? vars.prof! : 0) + (mods.save ?? 0) };
   });
   const skills: SheetSkill[] = rs.skills.map((s) => {
-    const mod = (s.ability ? vars[`${s.ability}_mod`] ?? 0 : 0) + (trained.has(s.key) ? vars.prof! * (expert.has(s.key) ? 2 : 1) : 0) + (mods[`skill.${s.key}`] ?? 0);
+    const mod = (s.ability ? vars[`${s.ability}_mod`] ?? 0 : 0) + (trained.has(s.key) ? vars.prof! * (expert.has(s.key) ? 2 : 1) : 0) + (mods[`skill.${s.key}`] ?? 0) + (mods.allChecks ?? 0);
     return { key: s.key, name: s.name, ability: s.ability, mod, trained: trained.has(s.key), expert: expert.has(s.key), summary: s.summary ?? "", kind: "skill" as const };
   });
-  if (!rs.skills.length) for (const a of abilities) skills.push({ key: a.key, name: a.name, mod: a.mod, trained: false, expert: false, summary: rs.stats.find((s) => s.key === a.key)?.help ?? "", kind: "ability" });
+  if (!rs.skills.length) for (const a of abilities) skills.push({ key: a.key, name: a.name, mod: a.mod + (mods.allChecks ?? 0), trained: false, expert: false, summary: rs.stats.find((s) => s.key === a.key)?.help ?? "", kind: "ability" });
 
   const resources: SheetResource[] = [];
   const seen = new Set<string>();
@@ -279,8 +308,14 @@ export function buildSheet(rs: Ruleset, ch: Character, effects: Status[] = ch.ef
     speed, initiative: (vars.dex_mod ?? vars.initiative ?? 0) + (mods.initiative ?? 0), proficiency: vars.prof!,
     abilities, stats: statRows, skills, features, resources, actions,
     attunedLeft: 3 - ch.inventory.filter((i) => i.attuned).length,
-    mods, textMods, vars, resistances: (textMods.resist ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+    mods, textMods, vars, resistances: (textMods.resist ?? "").split(",").map((x) => x.trim()).filter(Boolean), load,
   };
+}
+
+/** What somebody adds to a roll of a skill, or of a plain ability. */
+export function checkMod(sheet: Sheet, skill: string): number {
+  const s = sheet.skills.find((x) => x.key === skill);
+  return s ? s.mod : (sheet.abilities.find((x) => x.key === skill)?.mod ?? 0) + (sheet.mods.allChecks ?? 0);
 }
 
 function weaponSlot(rs: Ruleset, w: WeaponDef): string {
@@ -556,7 +591,7 @@ export function levelPlan(rs: Ruleset, ch: Character): LevelPlan {
   return {
     level: next, className: cls.name, levelName: rs.progression?.levelName ?? "Level",
     features: def.features ?? [], growth,
-    hp: rs.progression?.hp.kind === "hit-die"
+    hp: hpRule(rs.progression?.hp)?.kind === "hit-die"
       ? { kind: "hit-die", die: `1d${faces}`, average: faces / 2 + 1, con: before.vars.con_mod ?? 0 }
       : { kind: "flat", from: before.maxHp, to: after.maxHp },
     // when everything on offer is already known there is nothing left to ask
@@ -643,7 +678,7 @@ export function longRest(rs: Ruleset, ch: Character): Character {
   c.effects = [];
   c.tempHp = 0;
   c.deathSaves = { success: 0, fail: 0 };
-  c.conditions = c.conditions.filter((x) => !["unconscious", "prone", "poisoned", "frightened", "shaken", "wounded", "battle-shocked", "dying"].includes(x));
+  c.conditions = c.conditions.filter((x) => !["unconscious", "prone", "poisoned", "frightened", "shaken", "wounded", "battle-shocked", "dying"].includes(x) && !rs.conditions.find((k) => k.key === x)?.rest);
   c.hp = buildSheet(rs, c).maxHp;
   return c;
 }

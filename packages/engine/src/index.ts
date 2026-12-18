@@ -9,6 +9,7 @@ export * from "./grid.ts";
 export * from "./move.ts";
 export * from "./character.ts";
 export * from "./combat.ts";
+export * from "./survival.ts";
 export * from "./npcgen.ts";
 export * from "./triggers.ts";
 export * from "./validate.ts";

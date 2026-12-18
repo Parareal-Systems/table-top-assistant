@@ -1,7 +1,7 @@
 // Reads a campaign the way the app will, and says in plain words what doesn't
 // add up, so mistakes show at build time and not in the middle of an evening.
 
-import { TERRAIN, checkQuest, closest, checkTriggers, createCharacter, findArea, flagVars, generateMap, itemDef, placeUnits, test as testFlags, validateRuleset, type MapDoc, type Ruleset, type Trigger } from "@tta/engine";
+import { TERRAIN, stockKeys, checkQuest, closest, checkTriggers, createCharacter, findArea, generateMap, itemDef, placeUnits, testFlags, validateRuleset, type MapDoc, type Ruleset, type Trigger } from "@tta/engine";
 import type { CampaignData, CampaignMap } from "./types.ts";
 import { spawnCells } from "../triggers.ts";
 import { FX, isBreeze } from "../voices.ts";
@@ -67,8 +67,11 @@ export function checkCampaign(c: CampaignData, rs: Ruleset): Report {
   twice("maps", c.maps.map((m) => m.key)); twice("lore", c.lore.map((l) => l.key)); twice("people", c.npcs.map((n) => n.key)); twice("players", c.heroes.map((h) => h.key)); twice("scenes", c.quest.nodes.map((n) => n.id));
   const npcs = new Set(c.npcs.map((n) => n.key)), lore = new Set(c.lore.map((l) => l.key)), coins = new Set(rs.currency.map((x) => x.key)), classes = new Set((rs.classes ?? []).map((x) => x.key));
   const item = (where: string, k: string) => { if (!itemDef(rs, { key: k, name: k })) err(where, `there is no item "${k}"`); };
-  const flags = (where: string, x?: string) => { if (x) try { testFlags(x, flagVars([])); } catch (e) { err(where, `can't read the condition "${x}" (${(e as Error).message})`); } };
+  const flags = (where: string, x?: string) => { if (x) try { testFlags(x, []); } catch (e) { err(where, `can't read the condition "${x}" (${(e as Error).message})`); } };
+  const named = (where: string, l?: string[]) => { for (const f of l ?? []) if (!/^[A-Za-z_][\w.]*(-+\w[\w.]*)*$/.test(f)) warn(where, `no condition can ask for the flag "${f}": use only letters, digits, _ and -, like "${f.trim().replace(/[^\w.-]+/g, "_").replace(/^(?=[\d.-])/, "_").replace(/-+$/, "")}"`); };
   const table = (where: string, k?: string) => { if (k && !rs.lootTables.some((t) => t.key === k)) err(where, `there is no loot table "${k}"`); };
+
+  const stores = new Set(stockKeys(rs)), stock = (where: string, by: Record<string, number> | undefined) => { for (const k of Object.keys(by ?? {})) if (!stores.has(k)) err(where, rs.survival ? `there is no supply or track "${k}" (${[...stores].join(", ")})` : `it changes "${k}", but these rules have no survival part`); };
 
   for (const m of c.maps) {
     const at = `map ${m.key}`;
@@ -104,7 +107,7 @@ export function checkCampaign(c: CampaignData, rs: Ruleset): Report {
       flags(`${at}, recruit`, r.met);
       for (const k of ["need", "task", "give", "joinLine", "thanks"] as const) if (!r[k]) err(`${at}, recruit`, `"${k}" is missing`);
       if (!n.topics?.some((t) => t.reveals)) warn(at, "can be recruited, but no topic reveals what they need (give one `reveals: true`)");
-      if (r.item && !gives(c, r.item)) warn(at, `needs "${r.item}", but nothing in the story gives it`);
+      if (r.item && !gives(c, r.item) && !rs.survival?.recipes?.some((x) => x.item === r.item)) warn(at, `needs "${r.item}", but nothing in the story gives it`);
     }
   }
   for (const h of c.heroes) {
@@ -125,6 +128,9 @@ export function checkCampaign(c: CampaignData, rs: Ruleset): Report {
     for (const k of n.enter?.revealLore ?? []) if (!lore.has(k)) err(at, `reveals "${k}", which isn't in the lore`);
     for (const x of n.enter?.items ?? []) item(at, x.item);
     table(at, n.enter?.lootTable);
+    stock(at, n.enter?.stock);
+    named(at, n.enter?.setFlags); named(at, n.encounter?.setFlags);
+    if (n.enter?.journey !== undefined && !(n.enter.journey >= 0 && n.enter.journey <= 30)) err(at, "a journey takes 0 to 30 days");
     if (n.map && !c.maps.some((m) => m.key === n.map)) err(at, `there is no map "${n.map}"`);
     const here = n.map ? maps.get(n.map) : undefined, names = here ? places(here) : [];
     const stands = (p: string) => names.some((x) => x.toLowerCase().includes(p.toLowerCase()));
@@ -135,6 +141,9 @@ export function checkCampaign(c: CampaignData, rs: Ruleset): Report {
       if (!k.success?.text || !k.failure?.text) err(`${at}, check ${k.id}`, "say what happens on success and on failure");
       for (const x of k.success?.items ?? []) item(`${at}, check ${k.id}`, x.item);
       flags(`${at}, check ${k.id}`, k.when);
+      named(`${at}, check ${k.id}`, k.success?.setFlags); named(`${at}, check ${k.id}`, k.failure?.setFlags);
+      stock(`${at}, check ${k.id}`, k.success?.stock); stock(`${at}, check ${k.id}`, k.failure?.stock);
+      for (const x of k.failure?.conditions ?? []) if (!rs.conditions.some((y) => y.key === x)) err(`${at}, check ${k.id}`, `there is no condition "${x}" (${rs.conditions.map((y) => y.key).join(", ")})`);
     }
     const e = n.encounter;
     if (e) {

@@ -10,7 +10,7 @@ import type { IncomingMessage } from "node:http";
 import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  advance, availableEdges, buildSheet, cellsApart, createCharacter, cryptoRng, flagVars, generateMap, itemDef, resolve as resolveRule, roll, rollCheck, rollLoot, rollNamed, startQuest, test as testFlags, visibleCells,
+  advance, availableEdges, buildSheet, cellsApart, createCharacter, cryptoRng, generateMap, itemDef, resolve as resolveRule, roll, rollCheck, rollLoot, rollNamed, startQuest, testFlags, visibleCells,
   type Character, type Chest, type LoreEntry, type MapDoc, type MapObject, type Npc, type NpcTopic, type QuestLine, type Ruleset, type Token, type World,
 } from "@tta/engine";
 import { dmPrompt, type Llm } from "./adapters/llm.ts";
@@ -273,6 +273,8 @@ export class Hub {
 
   /** The workshop changed a world's documents: resend them to its rooms. */
   worldChanged(worldId: string, parts: ("world" | "lore" | "npcs" | "quests" | "ruleset")[]): void {
+    const talking = parts.includes("world") ? [...this.talks].filter(([k, s]) => s.open && this.rooms.get(k.split("/")[0]!)?.worldId === worldId) : [];
+    if (talking.length) { const w = this.store.get<World>("world", worldId), news = w && this.play.campNews(w); if (news) for (const [, s] of talking) s.context("tta.camp", news); }
     for (const c of this.clients) {
       const r = this.rooms.get(c.roomId);
       if (!r || r.worldId !== worldId) continue;
@@ -1022,6 +1024,8 @@ export class Hub {
     const party = this.play.party(r.worldId).filter((x) => x.npcId !== npcId);
     s.context("tta.party", party.length ? `Talking to you: ${party.map((x) => `${x.name} (${[x.ancestry, x.classKey.replace(/-/g, " ")].filter(Boolean).join(" ")})`).join(", ")}.` : `Present at the table: ${r.members.filter((x) => x.online && x.role !== "spectator").map((x) => x.name).join(", ")}.`);
     s.context("tta.heart", this.mind(npc));
+    const news = this.play.campNews(this.store.get<World>("world", r.worldId)!);
+    if (news) s.context("tta.camp", news);
     this.talks.set(key, s);
     const now = this.store.get<Npc>("npc", npcId)!;
     if (!now.known) { now.known = true; this.store.put("npc", now); this.worldChanged(r.worldId, ["npcs"]); }
@@ -1106,11 +1110,10 @@ export class Hub {
   }
 
   private openTopics(world: World, n: Npc): NpcTopic[] {
-    const vars = flagVars(world.flags);
     return (n.topics ?? []).filter((t) => {
       if ((t.needs ?? 0) > (n.bond?.trust ?? 0)) return false;
       if (t.reveals && n.bond?.discovered) return false;
-      try { return !t.when || testFlags(t.when, vars); } catch { return false; }
+      try { return !t.when || testFlags(t.when, world.flags); } catch { return false; }
     });
   }
 
@@ -1387,7 +1390,7 @@ ${npc.name}: ${reply}
   private storyNow(r: RoomDoc, world: World): string {
     const nodes = this.store.list<QuestLine>("quest", world.id).filter((q) => q.state.status === "active").flatMap((q) => q.nodes.filter((n) => q.state.current.includes(n.id)).map((n) => `${n.title}: ${n.text}${n.dmNotes ? ` (Only you know: ${n.dmNotes})` : ""}${n.checks?.length ? ` Rolls on offer: ${n.checks.map((k) => k.label).join(", ")}.` : ""}${n.encounter && !world.flags.includes(`won.${n.id}`) ? ` A fight waits here (${n.encounter.title}); the players start it with a button, so never play it out yourself.` : ""}`));
     const party = this.play.party(world.id).map((c) => `${c.name}, ${c.ancestry} ${c.classKey.replace(/-/g, " ")}`).join("; ");
-    return [sceneText(r, this.getMap(r.mapId)), ...nodes, party ? `The party: ${party}.` : "", "Don't hand out items or money, and don't kill anyone: the game's own rules do that."].filter(Boolean).join("\n");
+    return [sceneText(r, this.getMap(r.mapId)), this.play.campNews(world), ...nodes, party ? `The party: ${party}.` : "", "Don't hand out items or money, and don't kill anyone: the game's own rules do that."].filter(Boolean).join("\n");
   }
 
   /** Puts the table on another map. */
@@ -1422,6 +1425,7 @@ ${npc.name}: ${reply}
     this.store.put("quest", res.quest);
     fresh.flags = res.flags;
     this.store.put("world", fresh);
+    if (rs && !force) this.play.road(r, rs, fresh, { journey: res.entered.onEnter?.journey, moved: !!res.entered.mapId && res.entered.mapId !== r.mapId });
     this.addLog(r, { type: "quest", by: "", text: `${res.entered.title}${res.entered.text ? `. ${res.entered.text}` : ""}`, data: { questId: q.id, nodeId: to } });
     if (r.activeNpcId && !res.entered.npcIds.includes(r.activeNpcId)) {
       this.talks.get(`${r.id}/${r.activeNpcId}`)?.close();
@@ -1443,6 +1447,7 @@ ${npc.name}: ${reply}
       if (l && l.visibility !== "public") { l.visibility = "public"; this.store.put("lore", l); this.addLog(r, { type: "system", by: "", text: `New lore: ${l.title}` }); }
     }
     if (fx?.items?.length && rs) this.play.reward(r, rs, world, fx.items);
+    if (fx?.stock && rs) this.play.stock(r, rs, world.id, fx.stock);
     if (res.lootTable && rs) {
       const loot = rollLoot(rs, res.lootTable, `${q.id}/${to}`);
       const bag = this.play.loot(r, rs, world, loot);

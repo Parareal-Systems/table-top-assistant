@@ -4,6 +4,9 @@
 //   "combat", "choice", "reward" or "ending".
 // "setFlags" and "when" remember things: a check that sets "lamp_lit" makes every
 //   link or topic with "when": "lamp_lit" possible. Use & for and, | for or, ! for not.
+// In a survival game a scene's "enter" can have "journey": 1 (days on the road to
+//   get there; 0 for none) and "stock": { "food": 10, "morale": 1 }. A failed check
+//   can have "stock", "conditions": ["exposed"], "damage": "1" and "days": 1.
 // The game sets some by itself: "won.landing" after that scene's fight, "learned.pell"
 //   once players know what Pell needs, and "recruited.pell" when he joins.
 {

@@ -34,6 +34,11 @@ export function SheetPanel({ s, send, who, setWho, onLevel }: { s: TableState; s
       {part === "bag" && (
         <>
           <div className="row small"><span className="grow muted">Hover over a thing to see what it is.</span><span>Purse: <Coins ch={ch} s={s} /></span></div>
+          {sheet.load && <div className="col" style={{ gap: 2 }}>
+            <div className="row nowrap small"><span className="grow">Pack</span><b style={{ color: sheet.load.used > sheet.load.slots ? "var(--danger)" : undefined }}>{sheet.load.used} of {sheet.load.slots}</b></div>
+            <div className="progress" style={{ marginTop: 0 }}><div style={{ width: `${Math.min(1, sheet.load.used / Math.max(1, sheet.load.slots)) * 100}%`, ...(sheet.load.used > sheet.load.slots ? { background: "var(--danger)" } : {}) }} /></div>
+            {sheet.load.used > sheet.load.slots && <div className="tiny" style={{ color: "var(--danger)" }}>{rs.conditions.find((c) => c.key === rs.survival!.carry!.over)?.summary ?? "That's too much to carry."}</div>}
+          </div>}
           <Bag s={s} ch={ch} send={send} mine={mine} fight={fight} />
         </>
       )}

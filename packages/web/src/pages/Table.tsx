@@ -27,6 +27,7 @@ import { HeroPick } from "./table/play/HeroPick.tsx";
 import { Lobby, invite, waitingFor } from "./table/play/Lobby.tsx";
 import { Studio } from "./table/play/Studio.tsx";
 import { LevelUp } from "./table/play/LevelUp.tsx";
+import { CampPanel } from "./table/play/Camp.tsx";
 import { Scene } from "./table/play/Scene.tsx";
 import { SheetPanel } from "./table/play/SheetPanel.tsx";
 import { aimMarks, aimShape, FightBar, needsTarget, ReactionPrompt, States, targetOk, TurnHud, type Aim } from "./table/play/TurnHud.tsx";
@@ -74,7 +75,7 @@ function JoinForm({ room, onJoin }: { room: string; onJoin: (j: { name: string; 
   );
 }
 
-type Side = "log" | "hero" | "dice" | "npcs" | "party" | "story" | "dm";
+type Side = "log" | "hero" | "dice" | "npcs" | "party" | "story" | "camp" | "dm";
 
 function Connected({ room, join, onLeave }: { room: string; join: { name: string; pin?: string; spectator?: boolean }; onLeave: () => void }) {
   const client = useMemo(() => new TableClient({ room, name: join.name, pin: join.pin, spectator: join.spectator, dmKey: localStorage.getItem(`tta.dmKey.${room}`) ?? undefined }), [room]);
@@ -151,7 +152,7 @@ function Connected({ room, join, onLeave }: { room: string; join: { name: string
 
   const levelling = level ? s.party.find((c) => c.id === level) : undefined;
   const tabs: { key: Side; label: string }[] = [
-    { key: "log", label: dm ? "Log" : "Story" }, ...(playable ? [{ key: "hero" as Side, label: "Hero" }] : []), { key: "npcs", label: "People" }, { key: "party", label: "Party" }, { key: "story", label: dm ? "Quests" : "Lore" }, { key: "dice", label: "Dice" },
+    { key: "log", label: dm ? "Log" : "Story" }, ...(playable ? [{ key: "hero" as Side, label: "Hero" }] : []), { key: "npcs", label: "People" }, { key: "party", label: "Party" }, ...(s.ruleset?.survival ? [{ key: "camp" as Side, label: "Camp" }] : []), { key: "story", label: dm ? "Quests" : "Lore" }, { key: "dice", label: "Dice" },
     ...(dm ? [{ key: "dm" as Side, label: "DM" }] : []),
   ];
 
@@ -161,9 +162,9 @@ function Connected({ room, join, onLeave }: { room: string; join: { name: string
         {s.status !== "open" && <span className="badge warn"><span className="spinner" style={{ width: 10, height: 10 }} /> reconnecting</span>}
         <ModeChip state={s.resources} canSwitch={dm} onSwitch={(mode) => send({ t: "resources.mode", mode })} />
         {isHost && !spectator && <ConnectChip state={s.resources} />}
-        {(dm || lead) && !spectator && !backend().here && <button className="small" onClick={() => setSaving(true)} title="Writes the whole campaign as it stands to a file next to its package">💾 Save</button>}
+        {(dm || lead) && !spectator && !backend().here && <button className="small" onClick={() => setSaving(true)} title="Writes the whole campaign as it stands to a file next to its package" aria-label="Save">💾<span className="word"> Save</span></button>}
         {gear(s.resources).voices && <SoundToggle />}
-        {isHost && only !== "play" && s.world && <a className="btn small" href={`#/w/${s.world.testOf ?? s.world.id}`} title="Open this world in the workshop">🔧 Build</a>}
+        {isHost && only !== "play" && s.world && <a className="btn small" href={`#/w/${s.world.testOf ?? s.world.id}`} title="Open this world in the workshop" aria-label="Build">🔧<span className="word"> Build</span></a>}
         <button className="small ghost" onClick={onLeave}>Leave</button>
       </>}>
         <span>/</span><b>{s.world?.name}</b>{!backend().here && <button className="badge accent mono invite" title="Friends join with this code. Click to copy a link." onClick={() => invite(s)}>{s.room.id}</button>}
@@ -230,11 +231,12 @@ function Connected({ room, join, onLeave }: { room: string; join: { name: string
           <aside className="sidebar">
             <Tabs compact tabs={tabs} value={side} onChange={setSide} />
             <div className="sidebar-body" style={side === "log" ? { padding: 0, display: "flex", flexDirection: "column" } : undefined}>
-              {side === "log" && <LogPanel s={s} send={send} solo={lead && !dm} dm={dm} top={!dm && (hero || !playable) ? <Scene s={s} send={send} onTalk={openTalk} /> : null} />}
+              {side === "log" && <LogPanel s={s} send={send} solo={lead && !dm} dm={dm} top={!dm && (hero || !playable) ? <Scene s={s} send={send} onTalk={openTalk} onCamp={() => setSide("camp")} /> : null} />}
               {side === "hero" && s.ruleset && <SheetPanel s={s} send={send} who={who} setWho={setWho} onLevel={(c) => setLevel(c.id)} />}
               {side === "dice" && <DicePanel s={s} send={send} />}
               {side === "npcs" && (dm ? <NpcPanel s={s} send={send} dm={dm} solo={solo} talkTo={talkTo} setTalkTo={setTalkTo} /> : <People s={s} onTalk={openTalk} fight={!!fight} />)}
               {side === "party" && <PartyPanel s={s} send={send} dm={dm} />}
+              {side === "camp" && <CampPanel s={s} send={send} dm={dm} />}
               {side === "story" && <StoryPanel s={s} send={send} dm={dm} solo={solo} />}
               {side === "dm" && dm && <DmPanel s={s} send={send} />}
             </div>

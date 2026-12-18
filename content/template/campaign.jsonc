@@ -11,8 +11,9 @@
   "genre": "Fantasy",
   "length": "About an hour, level 1",
 
-  // Whose rules: "srd5-lite" (fantasy, d20), "grimdark-d6" (far future, d6)
-  // or "story-2d6" (storybook, 2d6). Change or add to them in rules.jsonc.
+  // Whose rules: "srd5-lite" (fantasy, d20), "grimdark-d6" (far future, d6),
+  // "survival-d6" (a camp to keep alive, d6) or "story-2d6" (storybook, 2d6).
+  // Change or add to them in rules.jsonc.
   "rules": "srd5-lite",
 
   // Goes into everything the AI storyteller and the NPCs say.

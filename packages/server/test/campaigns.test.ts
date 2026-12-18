@@ -36,6 +36,14 @@ test("campaign data holds together", () => {
   }
 });
 
+test("the checker says what a story can't do", () => {
+  const c = samples()[0]!, d = structuredClone(c.data), n = d.quest.nodes[0]!;
+  n.enter = { ...n.enter, setFlags: ["door-open", "2 keys"], stock: { food: 1 }, journey: 99 };
+  const r = checkCampaign(d, c.ruleset!), flags = r.warnings.filter((w) => w.includes("no condition can ask"));
+  assert.ok(flags.length === 1 && flags[0]!.includes('"2 keys"') && flags[0]!.includes('"_2_keys"'), flags.join());
+  assert.ok(r.errors.some((e) => e.includes("no survival part")) && r.errors.some((e) => e.includes("0 to 30 days")), r.errors.join());
+});
+
 test("the bundles in content/bundles are what their folders say", () => {
   for (const c of samples()) {
     const there = openPackage(readFileSync(join(CONTENT, "bundles", `${c.key}.campaign`)));

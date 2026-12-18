@@ -33,7 +33,7 @@ export interface Folder {
 export class Mistake extends Error { list: string[]; constructor(list: string[]) { super(list.join("\n")); this.list = list; } }
 
 /** Parts of a rule set that a campaign replaces as a whole, not entry by entry. */
-export const WHOLE = ["npcFlavor", "grid", "abilities", "stats", "skills", "damageTypes", "currency", "rarities", "dice", "resolutions", "keywords", "turn", "progression"] as const;
+export const WHOLE = ["npcFlavor", "grid", "abilities", "stats", "skills", "damageTypes", "currency", "rarities", "dice", "resolutions", "keywords", "turn", "progression", "survival"] as const;
 
 /** JSON with // and block comments and trailing commas. */
 export function parseJsonc(text: string): unknown {

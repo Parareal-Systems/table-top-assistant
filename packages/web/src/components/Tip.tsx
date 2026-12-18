@@ -49,6 +49,8 @@ export function ItemTip({ item, def, rs }: { item?: InventoryItem; def?: ItemDef
   }
   if (d?.armour) facts.push(`base armour ${d.armour.base}${d.armour.dexMax === 0 ? "" : d.armour.dexMax ? ` + Dex (up to ${d.armour.dexMax})` : " + Dex"}`);
   for (const r of d?.resources ?? []) facts.push(`${r.name}: ${r.max}`);
+  if (rs?.survival?.carry && d) facts.push(item?.equipped && !w ? "worn, so it takes no room" : `takes ${(d.bulk ?? 1) * (item?.qty ?? 1) || "no"} room`);
+  for (const [k, n] of Object.entries(d?.supply ?? {})) if (rs?.survival) facts.push(`${n} ${rs.survival.supplies.find((x) => x.key === k)?.name.toLowerCase() ?? k}`);
   const kind = d?.tags?.includes("quest") ? "Quest item" : w ? (w.kind === "ranged" ? "Ranged weapon" : "Melee weapon") : d?.slot ? KIND[d.slot] ?? "Worn" : d?.tags?.includes("consumable") ? "Used up when used" : d?.use ? "Can be used" : "Thing";
   return (
     <div className="col" style={{ gap: 6 }}>

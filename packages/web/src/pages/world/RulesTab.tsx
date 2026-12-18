@@ -6,7 +6,7 @@ import { ItemName } from "../../components/Tip.tsx";
 import { useEffect, useMemo, useState } from "react";
 import {
   RESOLVER_KINDS, checkDice, checkLootTables, entryOdds, randomSeed, resolve, rollLoot, rollNamed, simulate, validateRuleset,
-  type ItemDef, type LootEntry, type LootResult, type LootTable, type ResolutionDef, type Ruleset, type World,
+  type ConditionDef, type ItemDef, type LootEntry, type LootResult, type LootTable, type ResolutionDef, type Ruleset, type World,
 } from "@tta/engine";
 import { Share, type Kind } from "../../components/Share.tsx";
 import { ResolutionForm, Steps, sampleInput } from "../../components/Resolve.tsx";
@@ -14,9 +14,10 @@ import { Busy, Field, ListInput, Loading, Tabs } from "../../components/ui.tsx";
 import { del, get, post, put } from "../../lib/api.ts";
 import { toast, toastError, useLoad } from "../../lib/store.ts";
 import { Creatures, ItemModal } from "./Creatures.tsx";
-import { GridPick } from "./stage.tsx";
+import { Survival } from "./SurvivalRules.tsx";
+import { GridPick, Num, Pick } from "./stage.tsx";
 
-type Section = "basics" | "dice" | "resolutions" | "loot" | "creatures" | "items" | "conditions" | "rules" | "json";
+type Section = "basics" | "dice" | "resolutions" | "loot" | "creatures" | "items" | "conditions" | "survival" | "rules" | "json";
 
 /** What each section is about, as the kind of thing to bring in or save. */
 const SHARED: Partial<Record<Section, Kind>> = { creatures: "creatures", loot: "tables", items: "items", conditions: "conditions", rules: "texts" };
@@ -74,7 +75,7 @@ export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World)
       )}
       <Tabs compact value={section} onChange={setSection} tabs={[
         { key: "basics", label: "Basics" }, { key: "dice", label: "Dice" }, { key: "resolutions", label: "Resolutions" },
-        { key: "creatures", label: "Creatures" }, { key: "loot", label: "Loot tables" }, { key: "items", label: "Items" }, { key: "conditions", label: "Conditions & damage" },
+        { key: "creatures", label: "Creatures" }, { key: "loot", label: "Loot tables" }, { key: "items", label: "Items" }, { key: "conditions", label: "Conditions & damage" }, { key: "survival", label: "Survival" },
         { key: "rules", label: "Rules text" }, { key: "json", label: "JSON" },
       ]} />
       {section === "basics" && <Basics rs={rs} set={setRs} />}
@@ -84,6 +85,7 @@ export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World)
       {section === "creatures" && <Creatures key={fresh} start={fresh} rs={rs} set={setRs} world={world} dirty={dirty} onWorld={onWorld} />}
       {section === "items" && <Items rs={rs} set={setRs} />}
       {section === "conditions" && <Conditions rs={rs} set={setRs} />}
+      {section === "survival" && <Survival rs={rs} set={setRs} />}
       {section === "rules" && <RulesText rs={rs} set={setRs} />}
       {section === "json" && <Json rs={rs} set={setRs} />}
     </div>
@@ -353,6 +355,7 @@ function Conditions({ rs, set }: P) {
           <div key={i} className="col" style={{ gap: 4, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
             <div className="row nowrap"><input value={c.name} onChange={(e) => { const n = [...rs.conditions]; n[i] = { ...c, name: e.target.value }; set({ ...rs, conditions: n }); }} /><button className="small ghost" onClick={() => set({ ...rs, conditions: rs.conditions.filter((_, k) => k !== i) })}>✕</button></div>
             <textarea rows={2} value={c.summary} onChange={(e) => { const n = [...rs.conditions]; n[i] = { ...c, summary: e.target.value }; set({ ...rs, conditions: n }); }} />
+            <ConditionDoes c={c} rs={rs} onChange={(x) => set({ ...rs, conditions: rs.conditions.map((y, k) => (k === i ? x : y)) })} />
           </div>
         ))}
       </div>
@@ -368,6 +371,29 @@ function Conditions({ rs, set }: P) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** What a condition does to somebody's numbers, day after day. */
+function ConditionDoes({ c, rs, onChange }: { c: ConditionDef; rs: Ruleset; onChange: (c: ConditionDef) => void }) {
+  const tidy = (x: ConditionDef): ConditionDef => { const m = Object.fromEntries(Object.entries(x.mods ?? {}).filter(([, v]) => v && (typeof v !== "object" || Object.keys(v).length))); return { ...x, mods: Object.keys(m).length ? m : undefined, rest: x.rest || undefined }; };
+  const mods = (p: ConditionDef["mods"]) => onChange(tidy({ ...c, mods: { ...c.mods, ...p } })), h = c.harm, skill = Object.keys(c.mods?.skills ?? {});
+  return (
+    <details><summary className="small muted">{c.mods || h || c.rest ? "What it does" : "Give it an effect"}</summary>
+      <div className="col" style={{ gap: 6, marginTop: 6 }}>
+        <div className="row small" style={{ gap: 10 }}>
+          <label className="row nowrap" style={{ gap: 4 }}>Every roll <Num width={62} value={c.mods?.check} onChange={(v) => mods({ check: v })} /></label>
+          <label className="row nowrap" style={{ gap: 4 }}>Movement <Num width={62} value={c.mods?.speed} onChange={(v) => mods({ speed: v })} /></label>
+          <label className="check"><input type="checkbox" checked={!!c.rest} onChange={(e) => onChange(tidy({ ...c, rest: e.target.checked }))} /> A safe night ends it</label>
+        </div>
+        <div className="row small" style={{ gap: 10 }}>{rs.skills.map((s) => <label key={s.key} className="row nowrap" style={{ gap: 4 }}>{s.name} <Num width={56} value={c.mods?.skills?.[s.key]} onChange={(v) => { const next = { ...c.mods?.skills }; if (v) next[s.key] = v; else delete next[s.key]; mods({ skills: next }); }} /></label>)}{skill.length > 0 && <span />}</div>
+        <div className="row small" style={{ gap: 6 }}>
+          <label className="check"><input type="checkbox" checked={!!h} onChange={(e) => onChange({ ...c, harm: e.target.checked ? { every: "day", damage: "1" } : undefined })} /> Goes on hurting</label>
+          {h && <><select value={h.every} onChange={(e) => onChange({ ...c, harm: { ...h, every: e.target.value as "day" | "journey" } })}><option value="day">every day</option><option value="journey">on every journey</option></select><input className="mono" aria-label="Damage" style={{ width: 70 }} value={h.damage} onChange={(e) => onChange({ ...c, harm: { ...h, damage: e.target.value } })} />
+            <span>unless</span><Pick value={h.skill} empty="never" options={rs.skills.map((s) => ({ key: s.key, label: s.name }))} onChange={(v) => onChange({ ...c, harm: { ...h, skill: v || undefined, dc: v ? h.dc ?? 8 : undefined } })} />{h.skill && <Num width={60} min={1} max={40} value={h.dc} onChange={(v) => onChange({ ...c, harm: { ...h, dc: v } })} />}</>}
+        </div>
+      </div>
+    </details>
   );
 }
 

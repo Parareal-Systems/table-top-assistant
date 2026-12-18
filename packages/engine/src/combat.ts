@@ -5,7 +5,7 @@
 // and monster entries, and changes them in place. The server decides when to
 // call it, saves the result and tells the table.
 
-import { buildSheet, damageAt, fill, type Sheet, type SheetAction } from "./character.ts";
+import { buildSheet, checkMod, damageAt, fill, type Sheet, type SheetAction } from "./character.ts";
 import { roll } from "./dice.ts";
 import { evaluate } from "./expr.ts";
 import { ahead, cellsApart, type Grid } from "./grid.ts";
@@ -308,7 +308,7 @@ export function rollCheck(rs: Ruleset, sheet: Sheet, skill: string, dc: number, 
   const def = rs.resolutions.find((r) => r.key === t.resolution.check)!;
   const sk = sheet.skills.find((s) => s.key === skill) ?? sheet.abilities.map((a) => ({ key: a.key, name: a.name, mod: a.mod })).find((a) => a.key === skill);
   const name = sk?.name ?? skill;
-  let mod = sk?.mod ?? 0;
+  let mod = checkMod(sheet, skill);
   const steps: ResolutionStep[] = [];
   for (const e of effects) {
     if (e.mods?.checkDie) { const r = roll(e.mods.checkDie, { rng }); mod += r.total; steps.push({ label: e.name, text: `+${r.total}` }); }

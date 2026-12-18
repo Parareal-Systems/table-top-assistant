@@ -20,7 +20,15 @@ export interface StatDef {
 }
 export interface SkillDef { key: string; name: string; ability?: string; summary?: string }
 export interface DamageTypeDef { key: string; name: string; color?: string }
-export interface ConditionDef { key: string; name: string; summary: string; color?: string }
+export interface ConditionDef {
+  key: string; name: string; summary: string; color?: string;
+  /** What it does for as long as it lasts: added to every roll that isn't an attack, to rolls of one skill, and to how far they move. */
+  mods?: { check?: number; skills?: Record<string, number>; speed?: number };
+  /** It goes on hurting, every day or on every journey. With a roll, only if that fails. */
+  harm?: { every: "day" | "journey"; damage: string; skill?: string; dc?: number };
+  /** A night somewhere safe ends it. Otherwise it takes something that cures it. */
+  rest?: boolean;
+}
 export interface CurrencyDef { key: string; name: string; /** value in the smallest unit */ value: number }
 export interface RarityDef { key: string; name: string; color: string; weight?: number }
 
@@ -102,6 +110,10 @@ export interface ItemDef {
   use?: ActionDef;
   /** Charges, for wands and the like. */
   resources?: ResourceDef[];
+  /** Where packs fill up (SurvivalDef.carry): the room one takes. Left out: 1. What's worn takes none. */
+  bulk?: number;
+  /** What it's worth in the camp's stores, and what it feeds on the road: { food: 1 }. */
+  supply?: Record<string, number>;
 }
 
 // ------------------------------------------------------------------ actions
@@ -319,13 +331,16 @@ export interface TurnRules {
   longRest: { name: string; summary: string };
 }
 
+export type HpRule = { kind: "hit-die" } | { kind: "stat"; stat: string } | { kind: "fixed"; value: number };
+
 export interface Progression {
   /** "Level", "Rank", "Chapter". */
   levelName: string;
   xpName: string;
   /** Total needed for each level (index 0 is level 1). */
   xp: number[];
-  hp: { kind: "hit-die" } | { kind: "stat"; stat: string } | { kind: "fixed"; value: number };
+  /** Files may say it short: "W" for a stat, "hit-die", or a number. Read it with `hpRule`. */
+  hp: HpRule | string | number;
   hpName: string;
   /** Bonus for a trained skill where there is no proficiency bonus. */
   skillBonus?: number;
@@ -368,6 +383,52 @@ export interface MonsterDef {
 
 export interface RuleEntry { id: string; title: string; category: string; body: string }
 
+// ------------------------------------------------------------------ survival
+
+/** Something a camp has in store and uses up. */
+export interface SupplyDef {
+  key: string; name: string; icon?: string; summary?: string;
+  start: number;
+  /** Used each day, as a formula over `people` and what's built (`built_filter_bank` is 1 or 0). Below zero, it's made. */
+  daily?: string;
+  /** What each traveller uses a day on the road, out of their own pack. */
+  each?: number;
+  max?: number;
+  /** When there isn't enough: what the party suffers from until there is again, and what else it does. */
+  short?: { condition?: string; text?: string; change?: Record<string, number> };
+}
+/** Something that goes up and down between 0 and its end: morale, threat. */
+export interface TrackDef {
+  key: string; name: string; icon?: string; summary?: string;
+  start: number; max: number;
+  /** High is good (morale), so 0 is its bad end. Otherwise (threat) it's the top. */
+  good?: boolean;
+  /** Back to its start on another map. */
+  resets?: "map";
+  /** What happens at the bad end, and where it stands after that. */
+  end?: { text: string; change?: Record<string, number>; to?: number };
+}
+export interface BuildDef { key: string; name: string; icon?: string; summary: string; cost: Record<string, number>; /** At once, besides what the supplies' formulas make of it. */ change?: Record<string, number> }
+export interface RecipeDef { key: string; name?: string; icon?: string; summary?: string; cost: Record<string, number>; item: string; qty?: number; /** Only with this built. */ needs?: string }
+/** Keeping a place and its people alive: what's in store, what the days and the road take, what can be built. */
+export interface SurvivalDef {
+  /** What the place is called. */
+  camp: string;
+  people: number;
+  supplies: SupplyDef[];
+  tracks?: TrackDef[];
+  builds?: BuildDef[];
+  recipes?: RecipeDef[];
+  /** Room in a pack, as a formula over the hero's stats, and the condition of somebody who carries more. */
+  carry?: { slots: string; over: string };
+  /** On every journey: at `on` or less on the die, one of these happens, and whoever fails the roll suffers from it. `gear` is a tag of things to wear that help. */
+  weather?: { die: string; on: number; gear?: string; events: { text: string; skill: string; dc: number; condition: string }[] };
+  /** What a night gives back: dice, or everything if left out. In the open there can be a roll against a condition as well. */
+  nights?: { safe?: string; open?: { heal?: string; skill?: string; dc?: number; condition?: string; gear?: string } };
+}
+/** How the camp stands in a running world. */
+export interface CampState { day: number; stock: Record<string, number>; built: string[] }
+
 export interface Ruleset {
   id: Id;
   name: string;
@@ -401,6 +462,8 @@ export interface Ruleset {
   /** Weapon or ability keywords the resolvers understand, with help text. */
   keywords?: { key: string; name: string; summary: string }[];
   rules: RuleEntry[];
+  /** Supplies, days, hunger and a camp to keep going. Any kind of game can have it. */
+  survival?: SurvivalDef;
   /** Name pools and traits for the NPC generator. */
   npcFlavor?: { cultures?: string[]; roles?: string[]; tone?: string };
 }
@@ -429,6 +492,8 @@ export interface World {
   triggers?: Trigger[];
   /** How far the triggers have got. */
   story?: StoryState;
+  /** Where the rules have survival in them: how the camp is doing. */
+  camp?: CampState;
   /** A throwaway copy for trying a campaign out: the world it was copied from. */
   testOf?: Id;
   /** The campaign package this world was made from: where its saves go. */
@@ -769,6 +834,10 @@ export interface QuestEffects {
   xp?: number;
   /** Narrated aloud (by Parley's narrator) when the node starts. */
   narrate?: string;
+  /** Survival: supplies and tracks that change, the first time. */
+  stock?: Record<string, number>;
+  /** Survival: getting here is a journey of so many days, every time; 0 is a short one. The weather may have its say. */
+  journey?: number;
 }
 
 export interface QuestNode {
@@ -815,8 +884,9 @@ export interface NodeCheck {
   dc: number;
   /** Flag expression: when it's on offer. */
   when?: string;
-  success: { text: string; setFlags?: string[]; items?: { item: string; qty?: number }[]; xp?: number };
-  failure: { text: string; setFlags?: string[]; damage?: string };
+  success: { text: string; setFlags?: string[]; items?: { item: string; qty?: number }[]; xp?: number; stock?: Record<string, number> };
+  /** `conditions` are for whoever tried, `days` go by for everybody (survival). */
+  failure: { text: string; setFlags?: string[]; damage?: string; stock?: Record<string, number>; conditions?: string[]; days?: number };
   /** Anyone can read this before rolling. */
   hint?: string;
 }
@@ -893,6 +963,8 @@ export type TriggerWhen = { not?: boolean } & (
   | { k: "round"; n: number }
   | { k: "timer"; timer: string }
   | { k: "fired"; trigger: Id }
+  | { k: "stock"; what: string; is: "under" | "over"; n: number }
+  | { k: "day"; n: number }
 );
 
 /** One thing to do. They run in order; what comes after a fight waits until it is won. */
@@ -914,7 +986,9 @@ export type TriggerDo =
   | { k: "harm"; dice: string; text?: string; /** Only heroes standing here. */ map?: Id; area?: string }
   | { k: "remove"; group: string }
   | { k: "switch"; trigger: Id; on: boolean }
-  | { k: "wait"; seconds: number };
+  | { k: "wait"; seconds: number }
+  | { k: "stock"; what: string; n: number }
+  | { k: "condition"; condition: string; text?: string; /** Only heroes standing here. */ map?: Id; area?: string };
 
 export interface Trigger {
   id: Id;

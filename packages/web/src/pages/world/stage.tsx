@@ -61,6 +61,12 @@ export const Num = ({ value, onChange, min, max, width }: { value: number | unde
 );
 
 export const itemOpts = (rs: Ruleset): Opt[] => [...rs.items].sort((a, b) => a.name.localeCompare(b.name)).map((i) => ({ key: i.key, label: i.name }));
+/** What a camp has: supplies, tracks and people. */
+export const stockOpts = (rs: Ruleset): Opt[] => (rs.survival ? [...rs.survival.supplies.map((x) => ({ key: x.key, label: x.name, group: "Supplies" })), ...(rs.survival.tracks ?? []).map((x) => ({ key: x.key, label: x.name, group: "Tracks" })), { key: "people", label: "People", group: "Tracks" }] : []);
+/** How supplies change: one number each, below 0 to take away. */
+export function StockInput({ value, rs, onChange }: { value: Record<string, number> | undefined; rs: Ruleset; onChange: (v: Record<string, number> | undefined) => void }) {
+  return <div className="row" style={{ gap: 6 }}>{stockOpts(rs).map((o) => <label key={o.key} className="row nowrap small" style={{ gap: 4 }}><Num width={62} value={value?.[o.key]} onChange={(n) => { const next = { ...value }; if (n) next[o.key] = n; else delete next[o.key]; onChange(Object.keys(next).length ? next : undefined); }} />{o.label}</label>)}</div>;
+}
 export const creatureOpts = (rs: Ruleset): Opt[] => (rs.bestiary ?? []).map((b) => ({ key: b.key, label: b.name }));
 export function areaOpts(m: MapDoc | undefined): Opt[] {
   if (!m) return [];
@@ -125,6 +131,8 @@ export function StepInput({ spec, step, st, map, onChange }: { spec: FieldSpec; 
     case "terrain": return pick(TERRAIN.filter((t) => t.code !== 0).map((t) => ({ key: t.key, label: t.name })));
     case "trigger": return pick(st.triggers.map((t) => ({ key: t.id, label: t.name })));
     case "timer": return step.k === "timer" && "seconds" in step ? <Suggest value={s} options={st.timers} onChange={on} placeholder="tide" /> : pick(st.timers.map((t) => ({ key: t, label: t })), st.timers.length ? undefined : "No trigger starts a countdown yet");
+    case "stock": return pick(stockOpts(st.rs), st.rs.survival ? undefined : "These rules have no survival part");
+    case "condition": return pick(st.rs.conditions.map((c) => ({ key: c.key, label: c.name })));
     case "flags": return <ListInput value={v as string[]} onChange={(x) => onChange(x.length ? x : undefined)} placeholder="alarm_raised" />;
     case "expr": return <FlagInput value={s} flags={st.flags} onChange={on} />;
     case "text": {

@@ -54,6 +54,7 @@ type QuestView = QuestLine & { options: { from: string; to: string; label: strin
 export class Bot {
   ws!: WebSocket;
   you!: { id: string };
+  worldId = "";
   room!: { mapId?: string; fight: { title: string; turn: TurnState | null } | null; safe: boolean; activeNpcId?: string | null; lobby?: boolean; members: { id: string; name: string; online: boolean }[]; initiative: { round: number; entries: { name: string }[] }; clocks?: { label: string; left: number }[]; retry?: { id: string; title: string }[] };
   ruleset!: Ruleset; map!: MapDoc; npcs: View[] = []; quests: QuestView[] = []; party: Character[] = []; log: { type: string; by: string; text: string; audio?: { url: string; duration: number }[] }[] = [];
   errors: string[] = []; prompt: { id: string; options: { key: string }[] } | null = null;
@@ -76,7 +77,7 @@ export class Bot {
     this.raw.push(s);
     const m = JSON.parse(s);
     this.tick++;
-    if (m.t === "welcome") { this.you = m.you; this.room = m.room; this.ruleset = m.ruleset; this.map = m.map; this.npcs = m.npcs; this.quests = m.quests; this.party = m.party; this.log = m.log; }
+    if (m.t === "welcome") { this.worldId = m.world.id; this.you = m.you; this.room = m.room; this.ruleset = m.ruleset; this.map = m.map; this.npcs = m.npcs; this.quests = m.quests; this.party = m.party; this.log = m.log; }
     if (m.t === "room") Object.assign(this.room, m.room);
     if (m.t === "map") this.map = m.map;
     if (m.t === "party") this.party = m.characters;

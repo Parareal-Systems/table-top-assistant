@@ -6,8 +6,9 @@ face and a voice, and lets a DM build whole campaigns. Play it alone, with
 friends around one screen, or each on their own device.
 
 It's for private play, not for sale. The rule sets that ship with it are a
-5E-compatible one (from the SRD 5.2.1, CC-BY-4.0), a grim far-future one and a
-2d6 story game. The last two are original, and use no publisher's setting.
+5E-compatible one (from the SRD 5.2.1, CC-BY-4.0), a grim far-future one, a
+survival one and a 2d6 story game. The last three are original, and use no
+publisher's setting.
 
 ## Make a campaign without installing anything
 
@@ -177,6 +178,19 @@ Maps have hexagons, and one step is one hexagon in any of the six directions. A
 world's rules decide what new maps get (Rules, Grid), and every map can be
 switched to squares and back in the Maps tab.
 
+### Keeping a camp alive
+
+In a survival game the party has a home to come back to, with people in it. The
+strip above the story and the **Camp** tab show the day, what's in store, how long
+it lasts, and tracks such as morale and threat. At home you put what you found into
+the stores, take what you need for the road, make things, and build what makes the
+next day easier. **Sleep until morning** ends the day, and the camp eats.
+
+On the road everybody eats and drinks from their own pack, and a pack only holds so
+much. The weather can turn, and a night in the open gives nothing back. Whoever goes
+without gets hungry, worn out or ill, and feels it in their rolls until somebody
+sees to it. Hunger and weather never take the last wound by themselves.
+
 **The party file** (Party tab) holds every player with their level, skills and
 inventory as one JSON. Load it into another game, or use it as player cards in
 a campaign of your own. The app also keeps one per world in `data/parties/`.
@@ -206,7 +220,9 @@ changes later, the start page offers to start again from it. Work through the ta
 - **Triggers**: "when all of this is true, do that", as in the old map editors.
   Ambushes, reinforcements, countdowns, secret doors, rewards. With Parley
   connected, say it in a sentence and the storyteller sets it up for you to check.
-- **Rules**: items, creatures, loot, dice and house rules.
+- **Rules**: items, creatures, loot, dice and house rules. **Survival** in there
+  adds a camp with supplies to any rules: start from *Frontier Survival d6*, or press
+  **Add survival to these rules**.
 - **✨ Rewrite**, beside most writing fields when Parley is connected: its
   storyteller says it shorter, plainer or the way you ask, or writes it when the
   field is empty. You see it first, and take it or leave it.
