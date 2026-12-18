@@ -58,22 +58,22 @@ the place of the one in the base rules, so write all of it:
 
 ```jsonc
 "survival": {
-  "camp": "Haven", "people": 21,
+  "camp": "Mill End", "people": 16,
   "supplies": [
     // "daily" is what the camp uses: a formula over people and what's built (1 or 0).
     // Below zero it's made. "each" is what a traveller uses a day, from their own pack.
-    { "key": "food", "name": "Food", "icon": "🥫", "start": 63, "each": 1,
-      "daily": "ceil(people / 7) - 2 * built_growbeds",
+    { "key": "food", "name": "Food", "icon": "🥫", "start": 40, "each": 1,
+      "daily": "ceil(people / 4) - 2 * built_gardens",
       "short": { "condition": "hungry", "text": "The pots stay empty.", "change": { "morale": -1 } } },
     { "key": "materials", "name": "Materials", "icon": "🔩", "start": 4 },
   ],
   "tracks": [
     // "good": high is good, and 0 is the bad end. Without it the bad end is the top.
     { "key": "morale", "name": "Morale", "start": 6, "max": 10, "good": true,
-      "end": { "text": "Two bunks are empty in the morning.", "change": { "people": -2 }, "to": 3 } },
+      "end": { "text": "Somebody has packed and gone.", "change": { "people": -1 }, "to": 3 } },
     { "key": "threat", "name": "Threat", "start": 0, "max": 3, "resets": "map" },
   ],
-  "builds": [{ "key": "growbeds", "name": "Grow beds", "summary": "2 food a day less.", "cost": { "materials": 3 } }],
+  "builds": [{ "key": "gardens", "name": "Gardens", "summary": "2 food a day less.", "cost": { "materials": 3 } }],
   "recipes": [{ "key": "ration", "item": "ration", "cost": { "food": 1 } }],   // "needs": a build
   "carry": { "slots": "5 + packRoom", "over": "overloaded" },
   "nights": { "safe": "1d3" },

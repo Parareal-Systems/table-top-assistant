@@ -497,12 +497,14 @@ export class Hub {
         const id = str("mapId", 100);
         const target = this.getMap(id);
         if (!target || target.worldId !== r.worldId) throw new Problem("no such map in this world");
+        const moved = r.mapId !== id;
         r.mapId = id;
         r.initiative = { entries: [], turn: 0, round: 1 };
         this.saveRoom(r);
         this.broadcastRoom(r, { t: "room", room: { mapId: id, initiative: r.initiative } });
         if (rs) this.play.placeParty(r, target, world, rs); else this.sendMapToRoom(r);
         this.addLog(r, { type: "system", by: "", text: `The table moves to ${target.name}.` });
+        if (rs && moved) this.play.road(r, rs, world, { moved });
         return;
       }
       case "map.generate": {
@@ -516,6 +518,7 @@ export class Hub {
         this.broadcastRoom(r, { t: "maps", maps: this.store.list<MapDoc>("map", world.id).map((x) => ({ id: x.id, name: x.name, kind: x.kind })) });
         this.broadcastRoom(r, { t: "room", room: { mapId: gen.id } });
         this.sendMapToRoom(r);
+        if (rs) this.play.road(r, rs, world, { moved: true });
         return;
       }
       case "map.paint": {
@@ -1402,19 +1405,20 @@ ${npc.name}: ${reply}
     if (moved) { r.initiative = { entries: [], turn: 0, round: 1 }; this.broadcastRoom(r, { t: "room", room: { mapId: map.id, initiative: r.initiative } }); this.addLog(r, { type: "system", by: "", text: `The party comes to ${map.name}.` }); }
     this.play.placeParty(r, map, world, rs, at, moved || !!at);
     this.saveRoom(r);
+    if (moved) this.play.road(r, rs, world, { moved });
   }
-  /** Takes the story to a scene, whatever leads there. */
-  async goToScene(r: RoomDoc, nodeId: string): Promise<void> {
+  /** Takes the story to a scene, whatever leads there. `travel`: they get there by the road, so it takes what a journey takes. */
+  async goToScene(r: RoomDoc, nodeId: string, travel = false): Promise<void> {
     const world = this.store.get<World>("world", r.worldId), rs = world && this.store.get<Ruleset>("ruleset", world.rulesetId);
     const q = world && this.store.list<QuestLine>("quest", world.id).find((x) => x.nodes.some((n) => n.id === nodeId));
     if (!world || !q || r.fight) return;
     const been = q.state.visited.includes(nodeId);
     this.store.put("quest", { ...q, state: { ...q.state, current: [], status: q.state.status === "draft" ? "active" : q.state.status } });
-    await this.applyNode(r, world, rs, q, nodeId, true, undefined, been);
+    await this.applyNode(r, world, rs, q, nodeId, true, undefined, been, travel);
     this.worldChanged(world.id, ["quests", "world", "lore", "npcs"]);
   }
 
-  private async applyNode(r: RoomDoc, world: World, rs: Ruleset | undefined, q: QuestLine, to: string, force: boolean, from?: string, been = false): Promise<void> {
+  private async applyNode(r: RoomDoc, world: World, rs: Ruleset | undefined, q: QuestLine, to: string, force: boolean, from?: string, been = false, travel = !force): Promise<void> {
     const fresh = this.store.get<World>("world", world.id)!;
     const before = this.store.get<QuestLine>("quest", q.id) ?? q;
     // rewards are for the first visit; a quest that just started hasn't given its start node's yet
@@ -1425,7 +1429,7 @@ ${npc.name}: ${reply}
     this.store.put("quest", res.quest);
     fresh.flags = res.flags;
     this.store.put("world", fresh);
-    if (rs && !force) this.play.road(r, rs, fresh, { journey: res.entered.onEnter?.journey, moved: !!res.entered.mapId && res.entered.mapId !== r.mapId });
+    if (rs) this.play.road(r, rs, fresh, { journey: travel ? res.entered.onEnter?.journey : undefined, moved: !!res.entered.mapId && res.entered.mapId !== r.mapId });
     this.addLog(r, { type: "quest", by: "", text: `${res.entered.title}${res.entered.text ? `. ${res.entered.text}` : ""}`, data: { questId: q.id, nodeId: to } });
     if (r.activeNpcId && !res.entered.npcIds.includes(r.activeNpcId)) {
       this.talks.get(`${r.id}/${r.activeNpcId}`)?.close();

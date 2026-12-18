@@ -3,7 +3,7 @@
 // host key. Players only use the WebSocket table, which filters what they see.
 
 import {
-  BUILTIN_RULESETS, MAP_KINDS, TERRAIN, checkQuest, createCharacter, createRng, exportRuleset, generateMap, randomSeed, readRulesetFile, roll,
+  BUILTIN_RULESETS, MAP_KINDS, TERRAIN, checkQuest, createCharacter, createRng, exportRuleset, generateMap, knowsCalling, randomSeed, readRulesetFile, roll,
   simulate, validateRuleset, type Character, type LoreEntry, type MapDoc, type Npc, type QuestLine, type Ruleset, type Trigger, type World,
 } from "@tta/engine";
 import { existsSync, readFileSync } from "node:fs";
@@ -437,8 +437,15 @@ export function buildApi(d: Deps): Router {
     return ch;
   }));
   r.put("/api/characters/:id", H(async (ctx) => {
-    const ch = { ...doc<Character>("character", ctx.params.id!), ...words(await body<Partial<Character>>(ctx)) };
+    const old = doc<Character>("character", ctx.params.id!), b = await body<Partial<Character>>(ctx);
+    let ch: Character = { ...old, ...words(b) };
     if (!ch.name.trim()) throw new HttpError(400, "a hero needs a name");
+    // their calling went with the old rules. With another one they start over in the new ones, as the same person
+    const rs = doc<Ruleset>("ruleset", world(old.worldId).rulesetId);
+    if (b.classKey && b.classKey !== old.classKey && !knowsCalling(rs, old)) {
+      const { name, ancestry, background, appearance, story } = ch;
+      ch = { ...asked(() => createCharacter(rs, { worldId: old.worldId, kind: old.kind, name, ancestry, background, appearance, story, classKey: b.classKey!, level: old.level }, old.id)), color: ch.color, sprite: old.sprite, token: old.token, looks: old.looks, playedBy: old.playedBy, inParty: old.inParty, draft: old.draft, created: old.created };
+    }
     store.put("character", ch);
     hub.partyChanged(ch.worldId);
     return ch;

@@ -1,7 +1,7 @@
 // The survival part of a rule set: the camp's supplies and tracks, what can be
 // built and made, packs, weather and nights. Any kind of game can have one.
 
-import { checkExpr, withSurvival, type BuildDef, type RecipeDef, type Ruleset, type SupplyDef, type SurvivalDef, type TrackDef } from "@tta/engine";
+import { checkExpr, dropStock, withSurvival, type BuildDef, type RecipeDef, type Ruleset, type SupplyDef, type SurvivalDef, type TrackDef } from "@tta/engine";
 import { Field } from "../../components/ui.tsx";
 import { Num, Pick, StockInput, itemOpts } from "./stage.tsx";
 
@@ -36,7 +36,7 @@ export function Survival({ rs, set }: { rs: Ruleset; set: (r: Ruleset) => void }
         <p className="muted small" style={{ margin: 0 }}>“A day” is a formula over {names.map((n, i) => <span key={n}>{i ? ", " : ""}<code>{n}</code></span>)}. What's built counts as 1, and below zero it's made. “Each” is what a traveller needs a day from their own pack.</p>
         {s.supplies.map((x, i) => { const bad = x.daily ? checkExpr(x.daily) : null; return (
           <div key={x.key} className="tstep">
-            <div className="row nowrap" style={{ alignItems: "flex-end" }}>{icon(x.icon, (v) => supply(i, { icon: v }))}<Field label="Name" className="grow"><input value={x.name} onChange={(e) => supply(i, { name: e.target.value })} /></Field><Field label="At first"><Num width={80} min={0} value={x.start} onChange={(v) => supply(i, { start: v ?? 0 })} /></Field><Field label="Each"><Num width={64} min={0} value={x.each} onChange={(v) => supply(i, { each: v || undefined })} /></Field>{gone(() => up({ supplies: cut(s.supplies, i) }))}</div>
+            <div className="row nowrap" style={{ alignItems: "flex-end" }}>{icon(x.icon, (v) => supply(i, { icon: v }))}<Field label="Name" className="grow"><input value={x.name} onChange={(e) => supply(i, { name: e.target.value })} /></Field><Field label="At first"><Num width={80} min={0} value={x.start} onChange={(v) => supply(i, { start: v ?? 0 })} /></Field><Field label="Each"><Num width={64} min={0} value={x.each} onChange={(v) => supply(i, { each: v || undefined })} /></Field>{gone(() => set(dropStock(rs, x.key)))}</div>
             <Field label="A day" hint={bad ?? undefined}><input className="mono" value={x.daily ?? ""} style={bad ? { borderColor: "var(--danger)" } : undefined} onChange={(e) => supply(i, { daily: e.target.value || undefined })} placeholder="ceil(people / 4)" /></Field>
             <div className="row nowrap"><Field label="Without it they are"><Pick value={x.short?.condition} empty="As before" options={conds} onChange={(v) => supply(i, { short: { ...x.short, condition: v || undefined } })} /></Field><Field label="What's said then" className="grow"><input value={x.short?.text ?? ""} onChange={(e) => supply(i, { short: { ...x.short, text: e.target.value || undefined } })} /></Field></div>
             <Field label="And this changes"><StockInput value={x.short?.change} rs={rs} onChange={(v) => supply(i, { short: { ...x.short, change: v } })} /></Field>
@@ -49,7 +49,7 @@ export function Survival({ rs, set }: { rs: Ruleset; set: (r: Ruleset) => void }
         <p className="muted small" style={{ margin: 0 }}>They go up and down with what happens, such as morale or threat. Something happens at the bad end.</p>
         {s.tracks?.map((x, i) => (
           <div key={x.key} className="tstep">
-            <div className="row nowrap" style={{ alignItems: "flex-end" }}>{icon(x.icon, (v) => track(i, { icon: v }))}<Field label="Name" className="grow"><input value={x.name} onChange={(e) => track(i, { name: e.target.value })} /></Field><Field label="At first"><Num width={72} min={0} value={x.start} onChange={(v) => track(i, { start: v ?? 0 })} /></Field><Field label="Up to"><Num width={72} min={1} max={100} value={x.max} onChange={(v) => track(i, { max: v ?? 1 })} /></Field>{gone(() => up({ tracks: cut(s.tracks, i) }))}</div>
+            <div className="row nowrap" style={{ alignItems: "flex-end" }}>{icon(x.icon, (v) => track(i, { icon: v }))}<Field label="Name" className="grow"><input value={x.name} onChange={(e) => track(i, { name: e.target.value })} /></Field><Field label="At first"><Num width={72} min={0} value={x.start} onChange={(v) => track(i, { start: v ?? 0 })} /></Field><Field label="Up to"><Num width={72} min={1} max={100} value={x.max} onChange={(v) => track(i, { max: v ?? 1 })} /></Field>{gone(() => set(dropStock(rs, x.key)))}</div>
             <div className="row small"><label className="check"><input type="checkbox" checked={!!x.good} onChange={(e) => track(i, { good: e.target.checked || undefined })} /> High is good</label><label className="check"><input type="checkbox" checked={x.resets === "map"} onChange={(e) => track(i, { resets: e.target.checked ? "map" : undefined })} /> Starts over on another map</label></div>
             <div className="row nowrap"><Field label={`At ${x.good ? 0 : x.max}`} className="grow"><input value={x.end?.text ?? ""} placeholder="Nothing happens by itself" onChange={(e) => track(i, { end: e.target.value ? { to: x.good ? Math.ceil(x.max / 2) : 0, ...x.end, text: e.target.value } : undefined })} /></Field>{x.end && <Field label="Then it's"><Num width={72} min={0} max={x.max} value={x.end.to ?? x.start} onChange={(v) => track(i, { end: { ...x.end!, to: v ?? 0 } })} /></Field>}</div>
             {x.end && <Field label="And this changes"><StockInput value={x.end.change} rs={rs} onChange={(v) => track(i, { end: { ...x.end!, change: v } })} /></Field>}
@@ -62,7 +62,7 @@ export function Survival({ rs, set }: { rs: Ruleset; set: (r: Ruleset) => void }
           <div className="row"><h3 className="grow" style={{ margin: 0 }}>To build</h3><button className="small" onClick={() => up({ builds: [...(s.builds ?? []), { key: keyFor("New building", (s.builds ?? []).map((b) => b.key)), name: "New building", summary: "", cost: {} }] })}>＋ Building</button></div>
           {s.builds?.map((x, i) => (
             <div key={x.key} className="tstep">
-              <div className="row nowrap" style={{ alignItems: "flex-end" }}>{icon(x.icon, (v) => build(i, { icon: v }))}<Field label="Name" className="grow"><input value={x.name} onChange={(e) => build(i, { name: e.target.value })} /></Field>{gone(() => up({ builds: cut(s.builds, i) }))}</div>
+              <div className="row nowrap" style={{ alignItems: "flex-end" }}>{icon(x.icon, (v) => build(i, { icon: v }))}<Field label="Name" className="grow"><input value={x.name} onChange={(e) => build(i, { name: e.target.value })} /></Field>{gone(() => up({ builds: cut(s.builds, i), recipes: s.recipes?.map((r) => (r.needs === x.key ? { ...r, needs: undefined } : r)) }))}</div>
               <Field label="What it's for" hint={`In the formulas above it's ${names[i + 1]}`}><input value={x.summary} onChange={(e) => build(i, { summary: e.target.value })} /></Field>
               <Field label="Costs"><StockInput value={x.cost} rs={rs} onChange={(v) => build(i, { cost: v ?? {} })} /></Field>
               <Field label="Changes at once"><StockInput value={x.change} rs={rs} onChange={(v) => build(i, { change: v })} /></Field>

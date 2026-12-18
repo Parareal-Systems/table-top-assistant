@@ -12,7 +12,7 @@ import { rollCheck } from "./combat.ts";
 import { checkDice, roll } from "./dice.ts";
 import { checkExpr, evaluate } from "./expr.ts";
 import { cryptoRng, type Rng } from "./rng.ts";
-import type { BuildDef, CampState, Character, RecipeDef, Ruleset, SurvivalDef, World } from "./types.ts";
+import type { BuildDef, CampState, Character, ConditionDef, RecipeDef, Ruleset, SurvivalDef, World } from "./types.ts";
 
 export interface CampLine { text: string; tone?: "good" | "bad" }
 export interface CampTurn { camp: CampState; party: Character[]; lines: CampLine[] }
@@ -22,7 +22,7 @@ export const freshCamp = (s: SurvivalDef): CampState => ({ day: 1, built: [], st
 export function campOf(rs: Pick<Ruleset, "survival">, w: Pick<World, "camp">): CampState | undefined {
   if (!rs.survival) return undefined;
   const fresh = freshCamp(rs.survival);
-  return { day: w.camp?.day ?? fresh.day, built: [...(w.camp?.built ?? [])], stock: { ...fresh.stock, ...w.camp?.stock } };
+  return { day: w.camp?.day ?? fresh.day, built: [...(w.camp?.built ?? [])], stock: { ...fresh.stock, ...w.camp?.stock }, ...(w.camp?.reached ? { reached: w.camp.reached } : {}) };
 }
 
 const built = (key: string) => `built_${key.replace(/[^A-Za-z0-9]+/g, "_")}`;
@@ -53,12 +53,18 @@ export function changeStock(s: SurvivalDef, c: CampState, by: Record<string, num
     said.push(`${name} ${now > was ? "+" : "−"}${Math.round(Math.abs(now - was) * 100) / 100}`);
     if (track?.end && now === (track.good ? 0 : track.max) && depth < 3) {
       more.push({ text: track.end.text, tone: "bad" });
+      camp.reached = { ...camp.reached, [key]: now };
       camp.stock[key] = Math.max(0, Math.min(track.max, track.end.to ?? track.start));
       if (track.end.change) { const next = changeStock(s, camp, track.end.change, depth + 1); camp = next.camp; more.push(...next.lines); }
     }
   }
   if (said.length) lines.push({ text: `${said.join(", ")}.` });
   return { camp, lines: [...lines, ...more] };
+}
+/** What a trigger goes by: a track that has just come to its end counts as being there, though it went back at once. */
+export function stockSeen(c: CampState, key: string, is: "under" | "over"): number {
+  const now = c.stock[key] ?? 0, end = c.reached?.[key];
+  return end === undefined ? now : is === "under" ? Math.min(now, end) : Math.max(now, end);
 }
 /** Tracks that belong to a place start over in the next one. */
 export function leaveMap(s: SurvivalDef, c: CampState): CampState {
@@ -71,7 +77,7 @@ export function leaveMap(s: SurvivalDef, c: CampState): CampState {
 const nameOf = (rs: Ruleset, key: string) => rs.conditions.find((x) => x.key === key)?.name ?? key;
 /** Gives somebody a condition. False when they have it already. */
 export function afflict(ch: Character, key: string): boolean { if (ch.conditions.includes(key)) return false; ch.conditions = [...ch.conditions, key]; return true; }
-const points = (rs: Ruleset, n: number) => { const w = rs.progression?.hpName ?? "HP"; return `${n} ${/^[A-Z]+$/.test(w) ? w : n === 1 ? w.toLowerCase().replace(/s$/, "") : w.toLowerCase()}`; };
+export const points = (rs: Ruleset, n: number) => { const w = rs.progression?.hpName ?? "HP"; return `${n} ${/^[A-Z]+$/.test(w) ? w : n === 1 ? w.toLowerCase().replace(/s$/, "") : w.toLowerCase()}`; };
 function hit(rs: Ruleset, ch: Character, dice: string, why: string, rng: Rng): CampLine {
   const n = Math.max(0, roll(dice, { rng }).total), was = Math.max(1, ch.hp);
   ch.hp = Math.max(1, was - n);
@@ -132,6 +138,8 @@ export function passDay(rs: Ruleset, c: CampState, party: Character[], o: { safe
     const next = o.safe ? longRest(rs, h) : shortRest(rs, h, 0, rng).character, most = buildSheet(rs, next).maxHp;
     if (dice !== undefined || !o.safe) next.hp = Math.min(most, Math.max(0, h.hp) + (dice ? Math.max(0, roll(dice, { rng }).total) : 0));
     if (next.hp <= 0) next.hp = 1;
+    // a night ends being cold, but not while the heaters are still out
+    for (const x of s.supplies) if (x.short?.condition && without.get(x.key)?.includes(h)) afflict(next, x.short.condition);
     if (!o.safe && open?.skill && open.condition && !tries(rs, next, open.skill, open.dc ?? 8, rng, wears(rs, next, open.gear)) && afflict(next, open.condition)) lines.push({ text: `${h.name} hardly sleeps, and is ${nameOf(rs, open.condition).toLowerCase()} in the morning.`, tone: "bad" });
     if (next.hp > h.hp) lines.push({ text: `${h.name} gets back ${points(rs, next.hp - Math.max(0, h.hp))}.`, tone: "good" });
     out[i] = next;
@@ -180,6 +188,43 @@ export function craft(s: SurvivalDef, c: CampState, key: string): { camp: CampSt
   return { camp: pay(c, r.cost), made: r };
 }
 
+// ------------------------------------------------------------------ other rules
+
+/** The skill these rules have for it: the same one, or what comes closest. */
+export const skillFor = (rs: Pick<Ruleset, "skills" | "abilities">, k: string | undefined): string | undefined => [...rs.skills, ...rs.abilities].find((x) => x.key === k)?.key ?? ["survival", "athletics"].find((x) => rs.skills.some((y) => y.key === x)) ?? rs.skills[0]?.key ?? rs.abilities[0]?.key;
+/** How hard something fair is to do, roughly. */
+export const fairDc = (rs: Pick<Ruleset, "style">): number => (rs.style === "rpg" ? 12 : 8);
+
+/** A condition as these rules can use it: no changes to skills they don't have, and a roll on one they do. The same one if it fits as it is. */
+export function fitCondition(rs: Ruleset, c: ConditionDef): ConditionDef {
+  const known = (k: string) => [...rs.skills, ...rs.abilities].some((x) => x.key === k), odd = Object.keys(c.mods?.skills ?? {}).some((k) => !known(k)), roll = c.harm?.skill && !known(c.harm.skill);
+  if (!odd && !roll) return c;
+  const skill = skillFor(rs, c.harm?.skill);
+  return {
+    ...c,
+    ...(odd ? { mods: { ...c.mods, skills: Object.fromEntries(Object.entries(c.mods!.skills!).filter(([k]) => known(k))) } } : {}),
+    ...(roll ? { harm: skill ? { ...c.harm!, skill, dc: fairDc(rs) } : { every: c.harm!.every, damage: c.harm!.damage } } : {}),
+  };
+}
+
+/** The rules without a supply or a track, and without every price, change and worth that named it. What only cost that can't be made any more. */
+export function dropStock(rs: Ruleset, key: string): Ruleset {
+  const s = rs.survival;
+  if (!s) return rs;
+  const less = <T extends Record<string, number> | undefined>(by: T): T => { if (!by || !(key in by)) return by; const { [key]: _gone, ...rest } = by; return rest as T; }, some = (by: Record<string, number> | undefined) => { const l = less(by); return l && Object.keys(l).length ? l : undefined; };
+  return {
+    ...rs,
+    items: rs.items.map((i) => { if (!i.supply || !(key in i.supply)) return i; const { supply, ...rest } = i, left = some(supply); return left ? { ...rest, supply: left } : rest; }),
+    survival: {
+      ...s,
+      supplies: s.supplies.filter((x) => x.key !== key).map((x) => (x.short?.change ? { ...x, short: { ...x.short, change: some(x.short.change) } } : x)),
+      tracks: s.tracks?.filter((x) => x.key !== key).map((x) => (x.end?.change ? { ...x, end: { ...x.end, change: some(x.end.change) } } : x)),
+      builds: s.builds?.map((x) => ({ ...x, cost: less(x.cost), ...(x.change ? { change: some(x.change) } : {}) })),
+      recipes: s.recipes?.filter((x) => !(key in x.cost) || some(x.cost)).map((x) => ({ ...x, cost: less(x.cost) })),
+    },
+  };
+}
+
 // ------------------------------------------------------------------ checking
 
 /** Everything that stock can be changed under these rules. */
@@ -203,7 +248,9 @@ export function checkSurvival(rs: Ruleset, errors: string[], warnings: string[])
   const builds = new Set((s.builds ?? []).map((b) => b.key));
   for (const b of s.builds ?? []) { stock(`building ${b.name || b.key}`, b.cost); stock(`building ${b.name || b.key}`, b.change); }
   for (const r of s.recipes ?? []) { const at = `recipe ${r.name || r.key}`; stock(at, r.cost); if (!itemDef(rs, { key: r.item, name: r.item })) err(at, `there is no item "${r.item}"`); if (r.needs && !builds.has(r.needs)) err(at, `it needs "${r.needs}", which can't be built`); }
-  for (const i of rs.items) stock(`item ${i.key}`, i.supply);
+  // the base rules bring things along that this camp may have no shelf for: nobody can put those in store, and that's all
+  const odd = rs.items.filter((i) => Object.keys(i.supply ?? {}).some((k) => !known.has(k)));
+  if (odd.length) warnings.push(`${list(odd.map((i) => i.name))} can't be put in store: there is no supply "${[...new Set(odd.flatMap((i) => Object.keys(i.supply!)))].filter((k) => !known.has(k)).join('", "')}" at ${s.camp || "the camp"}`);
   if (s.carry) { formula("survival, packs", s.carry.slots); cond("survival, packs", s.carry.over); }
   if (s.weather) { dice("survival, weather", s.weather.die); for (const e of s.weather.events ?? []) { skill("survival, weather", e.skill); cond("survival, weather", e.condition); } }
   dice("survival, nights", s.nights?.safe); dice("survival, nights", s.nights?.open?.heal); skill("survival, nights", s.nights?.open?.skill); cond("survival, nights", s.nights?.open?.condition);

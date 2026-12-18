@@ -2,7 +2,7 @@
 // can still change everything about them before the story begins.
 
 import { useState } from "react";
-import type { Character, Ruleset, World } from "@tta/engine";
+import { knowsCalling, type Character, type Ruleset, type World } from "@tta/engine";
 import { HeroCard } from "../../components/HeroCard.tsx";
 import { Prose, aboutThem } from "../../components/Prose.tsx";
 import { SaveOne, Share } from "../../components/Share.tsx";
@@ -34,7 +34,7 @@ export function HeroesTab({ world, onWorld }: { world: World; onWorld: (w: World
 
 function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: Ruleset; hero: Character | null; onClose: () => void; onChanged: (c: Character | null) => Promise<void> }) {
   const classes = rs.classes ?? [], [h, setH] = useState({ name: hero?.name ?? "", classKey: hero?.classKey ?? classes[0]!.key, level: hero?.level ?? 1, ancestry: hero?.ancestry ?? "", background: hero?.background ?? "", appearance: hero?.appearance ?? "", story: hero?.story ?? "", color: hero?.color ?? "#4c8fa8" }), { pictures } = useGear();
-  const up = (p: Partial<typeof h>) => setH({ ...h, ...p }), cls = classes.find((c) => c.key === h.classKey), dirty = hero && (["name", "ancestry", "background", "appearance", "story", "color"] as const).some((k) => h[k] !== (hero[k] ?? (k === "color" ? "#4c8fa8" : "")));
+  const up = (p: Partial<typeof h>) => setH({ ...h, ...p }), cls = classes.find((c) => c.key === h.classKey), dirty = hero && (["name", "ancestry", "background", "appearance", "story", "color", "classKey"] as const).some((k) => h[k] !== (hero[k] ?? (k === "color" ? "#4c8fa8" : ""))), lost = !!hero && !knowsCalling(rs, hero);
   return (
     <Modal title={hero ? hero.name : "A new hero"} wide onClose={onClose} footer={<>
       {hero && <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${hero.name}, with everything they carry?`)) return; await del(`/api/characters/${hero.id}`); await onChanged(null); }}>Delete</Busy>}
@@ -52,6 +52,7 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
         )}
         <div className="col">
           <div className="row nowrap"><Field label="Name" className="grow"><input autoFocus value={h.name} onChange={(e) => up({ name: e.target.value })} /></Field><Field label="Colour"><input type="color" value={h.color} onChange={(e) => up({ color: e.target.value })} /></Field></div>
+          {lost && <Field label="Calling" hint="The one they had isn't in these rules. With another they start over as the same person: their scores, skills and gear are new."><Pick value={cls ? h.classKey : undefined} empty={`${hero.classKey}, not in these rules`} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => up({ classKey: v || hero.classKey })} /></Field>}
           {!hero && <><div className="row nowrap"><Field label="Calling" className="grow"><Pick value={h.classKey} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => v && up({ classKey: v })} /></Field><Field label="Level"><Num width={72} min={1} max={rs.progression?.xp.length ?? 20} value={h.level} onChange={(v) => up({ level: v ?? 1 })} /></Field></div>
             {cls && <p className="muted small" style={{ margin: 0 }}>{cls.summary} Scores, skills and gear start as recommended, and the player can change them.</p>}</>}
           <div className="row nowrap"><Field label="People" className="grow"><input value={h.ancestry} onChange={(e) => up({ ancestry: e.target.value })} placeholder="dwarf" /></Field><Field label="Background" className="grow"><input value={h.background} onChange={(e) => up({ background: e.target.value })} placeholder="ferry pilot" /></Field></div>

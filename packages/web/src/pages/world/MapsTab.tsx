@@ -15,7 +15,7 @@ import { GridPick, Pick, Suggest, creatureOpts } from "./stage.tsx";
 
 export function MapsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const maps = useLoad(() => get<MapSummary[]>(`/api/worlds/${world.id}/maps`), [world.id]);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(false), [unsaved, setUnsaved] = useState(false);
   useEffect(() => { if (!selected && maps.data?.length) go(`/w/${world.id}/maps/${maps.data[0].id}`); }, [selected, maps.data]);
   if (!maps.data) return <Loading what="maps" />;
   return (
@@ -29,9 +29,9 @@ export function MapsTab({ world, selected, onWorld }: { world: World; selected?:
             </div>
           ))}
         </div>
-        <div className="row" style={{ gap: 6 }}><Share small world={world} kind="maps" onDone={async (b) => { onWorld(b.world); await maps.reload(); if (b.made.maps) go(`/w/${world.id}/maps/${b.made.maps[0]}`); }} /></div>
+        <div className="row" style={{ gap: 6 }}><Share small world={world} kind="maps" dirty={unsaved && "Save the map first"} onDone={async (b) => { onWorld(b.world); await maps.reload(); if (b.made.maps) go(`/w/${world.id}/maps/${b.made.maps[0]}`); }} /></div>
       </div>
-      {selected ? <MapEditor key={selected} world={world} onWorld={onWorld} id={selected} onListChanged={() => void maps.reload()} /> : <Empty>No maps yet.</Empty>}
+      {selected ? <MapEditor key={selected} world={world} onWorld={onWorld} id={selected} onDirty={setUnsaved} onListChanged={() => void maps.reload()} /> : <Empty>No maps yet.</Empty>}
       {creating && <NewMap world={world} onClose={() => setCreating(false)} onCreated={async (id) => { setCreating(false); await maps.reload(); go(`/w/${world.id}/maps/${id}`); }} />}
     </div>
   );
@@ -82,7 +82,7 @@ const PLACEABLE: { key: Placing; label: string }[] = [
   { key: "light", label: "Light" }, { key: "trap", label: "Trap" }, { key: "note", label: "Note" }, { key: "feature", label: "Landmark" }, { key: "objective", label: "Objective" },
 ];
 
-function MapEditor({ world, id, onListChanged, onWorld }: { world: World; id: string; onListChanged: () => void; onWorld: (w: World) => void }) {
+function MapEditor({ world, id, onDirty, onListChanged, onWorld }: { world: World; id: string; onDirty: (d: boolean) => void; onListChanged: () => void; onWorld: (w: World) => void }) {
   const loaded = useLoad(() => get<MapDoc>(`/api/maps/${id}`), [id]);
   const rs = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
@@ -105,6 +105,7 @@ function MapEditor({ world, id, onListChanged, onWorld }: { world: World; id: st
   };
   const remember = (doc: MapDoc) => { places.saved = new Map(doc.rooms.flatMap((r) => { const id = places.ids.get(r); return r.drawn && id !== undefined ? [[id, r.name ?? ""] as const] : []; })); };
   const last = useMemo(() => loaded.data && plain(loaded.data), [loaded.data]), dirty = !!m && plain(m) !== last;
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty]);
   useEffect(() => {
     if (!loaded.data || !dirty && m) return; // what was just saved is already here
     const doc = copyOf(loaded.data);

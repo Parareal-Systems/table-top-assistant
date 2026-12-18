@@ -92,9 +92,11 @@ export class Resources {
   async refresh(): Promise<void> {
     const [p, f, shares] = await Promise.all([this.parley.status().then((s) => this.adopt(s)), this.forge.health(), this.sharing()]), problem = this.forge.problem();
     this.state.shares = shares;
+    // what's drafted goes straight to the model, and one that runs at a company can't be reached that way
+    const m = p.model, hosted = !!m?.current && (m.items?.find((i) => i.id === m.current)?.hosted ?? m.current.includes(":"));
     const talks = this.lately("parley", p.up), paints = this.lately("forge", f.up);
     this.state.services = {
-      parley: { ...p, ready: this.cfg.parley.enabled && talks, drafts: this.cfg.parley.enabled && talks && !!this.cfg.parley.llmUrl },
+      parley: { ...p, ready: this.cfg.parley.enabled && talks, drafts: this.cfg.parley.enabled && talks && !!this.cfg.parley.llmUrl && !hosted },
       // the asset engine is started when it's needed, so its folder is enough
       forge: { up: f.up, mock: this.forge.mock, busy: f.busy, problem, ready: !problem && (!this.forge.byUrl || paints || this.state.mode === "forge") },
     };

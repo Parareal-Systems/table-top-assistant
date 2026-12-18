@@ -18,7 +18,7 @@ type Tok =
 
 const OPS = ["<=", ">=", "==", "!=", "&&", "||", "+", "-", "*", "/", "%", "<", ">", "!", "(", ")", ",", "?", ":", "&", "|", "="];
 
-/** With `dashes`, "airlock-open" is one name and not a subtraction. */
+/** With `dashes`, "gate-open" is one name and not a subtraction. */
 function tokenize(src: string, dashes = false): Tok[] {
   const out: Tok[] = [];
   let i = 0;

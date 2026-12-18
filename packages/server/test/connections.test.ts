@@ -144,6 +144,13 @@ test("the model that's loaded is used, and without one somebody picks", { timeou
   await load("big");
   assert.match((await until("failed")).error!, /could not load/);
 
+  // people talk with an online one, but nothing can be drafted with it, so that isn't offered
+  const drafts = async () => (await s.api<{ resources: ResourceState }>("/api/status")).resources.services.parley!;
+  assert.equal((await load("cloud:x")).status, "loaded");
+  assert.deepEqual([(await drafts()).ready, (await drafts()).drafts], [true, false]);
+  await load("small"); await until("loaded");
+  assert.equal((await drafts()).drafts, true);
+
   await assert.rejects(load("nowhere"), /There is no model/);
   await assert.rejects(load(""), /which model/);
 });

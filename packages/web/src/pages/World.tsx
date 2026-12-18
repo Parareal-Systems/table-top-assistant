@@ -167,6 +167,8 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
   const rulesets = useLoad(() => get<Pick<Ruleset, "id" | "name">[]>("/api/rulesets"), []);
   const dirty = JSON.stringify(w) !== JSON.stringify(world), { drafts, pictures } = useGear();
   const set = <K extends keyof World>(k: K, v: World[K]) => setW({ ...w, [k]: v });
+  /** Something else about the world was saved: take that, and keep what's being written here. */
+  const keep = (nw: World) => { const mine = Object.entries(w).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(world[k as keyof World])); onSaved(nw); setW({ ...nw, ...Object.fromEntries(mine) }); };
   return (
     <div className="grid two" style={{ alignItems: "start" }}>
       <div className="card col">
@@ -198,14 +200,14 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
         </div>
       </div>
       <div className="col">
-        <Textures world={world} onWorld={(nw) => { onSaved(nw); setW(nw); }} />
-        <Tales world={world} onWorld={(nw) => { onSaved(nw); setW(nw); }} />
+        <Textures world={world} dirty={dirty && "Save the world first"} onWorld={keep} />
+        <Tales world={world} onWorld={keep} />
       </div>
     </div>
   );
 }
 
-function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => void }) {
+function Textures({ world, dirty, onWorld }: { world: World; dirty?: string | false; onWorld: (w: World) => void }) {
   const jobs = useLoad(() => get<Job[]>("/api/jobs"), []), { pictures } = useGear();
   const queued = (key: string) => jobs.data?.some((j) => j.worldId === world.id && j.input.terrainKey === key && (j.status === "queued" || j.status === "running"));
   const [open, setOpen] = useState(false);
@@ -215,7 +217,7 @@ function Textures({ world, onWorld }: { world: World; onWorld: (w: World) => voi
     <div className="card">
       <div className="row" style={{ marginBottom: 8 }}>
         <h3 className="grow" style={{ margin: 0 }}>Terrain textures</h3>
-        <Share small world={world} kind="ground" onDone={(b) => onWorld(b.world)} />
+        <Share small world={world} kind="ground" dirty={dirty} onDone={(b) => onWorld(b.world)} />
         {pictures && <Busy className="small" onClick={async () => { const j = await post<Job[]>(`/api/worlds/${world.id}/textures`, { all: true }); toast(j.length ? `${j.length} textures queued for the forge` : "Every terrain on your maps already has a texture", "good"); await jobs.reload(); }}>Forge all missing</Busy>}
       </div>
       <p className="muted small">{pictures ? "Maps use the colour patterns until the forge paints a seamless texture for a terrain. Textures follow the art direction." : "Maps use colour patterns. Upload a picture that tiles to use that instead."}</p>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  BUILTIN_RULESETS, SURVIVAL, GRIMDARK, withSurvival, build, buildSheet, campOf, changeStock, checkMod, craft, createCharacter, createRng, dailyUse, daysLeft, freshCamp, leaveMap, packed, passDay, travel, validateRuleset, checkTriggers, due, freshStory,
+  BUILTIN_RULESETS, SRD5, SURVIVAL, GRIMDARK, addItem, checkAction, dropStock, fitCondition, newTurn, stockSeen, withSurvival, build, buildSheet, campOf, changeStock, checkMod, craft, createCharacter, createRng, dailyUse, daysLeft, freshCamp, leaveMap, packed, passDay, travel, validateRuleset, checkTriggers, due, freshStory,
   type CampState, type Character, type Ruleset, type Trigger,
 } from "../src/index.ts";
 
@@ -110,7 +110,8 @@ test("mistakes in the survival part are named", () => {
   assert.match(bad((x) => { x.survival!.recipes![0]!.item = "cake"; }), /no item "cake"/);
   assert.match(bad((x) => { x.survival!.tracks![0]!.end!.to = 0; }), /stay at its end/);
   assert.match(bad((x) => { x.conditions[0]!.harm = { every: "day", damage: "1dx" }; }), /condition hungry/);
-  assert.match(bad((x) => { x.items.find((i) => i.key === "ration")!.supply = { cheese: 1 }; }), /no supply or track "cheese"/);
+  const odd = structuredClone(rs); odd.items.find((i) => i.key === "ration")!.supply = { cheese: 1 };
+  assert.match(validateRuleset(odd).warnings.join(), /Ration can't be put in store: there is no supply "cheese"/);
 });
 
 test("triggers can wait for supplies and days", () => {
@@ -132,4 +133,64 @@ test("any kind of game can have it", () => {
     assert.ok(buildSheet(x, d.party[0]!).load!.slots >= 5);
     assert.ok(craft(x.survival!, d.camp, "pack-ration").made.item === "ration" && x.items.some((i) => i.key === "ration"));
   }
+});
+
+test("going without lasts until there is enough again, also after a good night", () => {
+  const cold = passDay(calm, camp({ fuel: 0 }), [hero("leader", "Ann")], { safe: true, night: true }, rng());
+  assert.deepEqual(cold.party[0]!.conditions, ["exposed"]);
+  assert.deepEqual(passDay(calm, { ...cold.camp, stock: { ...cold.camp.stock, fuel: 5 } }, cold.party, { safe: true, night: true }, rng()).party[0]!.conditions, []);
+});
+
+test("a track that came to its end is seen there, though it went back", () => {
+  const up = changeStock(s, camp({ threat: 2 }), { threat: 1 }).camp, down = changeStock(s, camp({ morale: 1 }), { morale: -1 }).camp;
+  assert.deepEqual([up.stock.threat, stockSeen(up, "threat", "over"), stockSeen(up, "threat", "under")], [1, 3, 1]);
+  assert.deepEqual([down.stock.morale, stockSeen(down, "morale", "under")], [3, 0]);
+  assert.deepEqual(campOf(rs, { camp: up })!.reached, { threat: 3 });
+});
+
+test("added to other rules, everybody can carry what they start with, and use what they find", () => {
+  for (const base of BUILTIN_RULESETS.filter((r) => !r.survival)) {
+    const x = withSurvival(base), near = x.grid.cellDistance;
+    for (const c of x.classes!) {
+      const a = createCharacter(x, { worldId: "w", name: c.name, classKey: c.key }, "a"), was = buildSheet(x, a);
+      assert.ok(was.load!.used <= was.load!.slots, `${base.name}, ${c.name}: ${was.load!.used} of ${was.load!.slots}`);
+      const pack = addItem(x, a, "big-pack", 1); pack.equipped = true;
+      assert.equal(buildSheet(x, a).load!.slots, was.load!.slots + 2, `${base.name}: a frame pack holds 2 more`);
+    }
+    const a = createCharacter(x, { worldId: "w", name: "Ann", classKey: x.classes![0]!.key }, "a");
+    addItem(x, a, "medicine", 1); addItem(x, a, "dressing", 1);
+    const sheet = buildSheet(x, a), me = { id: "t", side: "party", hp: a.hp, maxHp: sheet.maxHp, x: 0, y: 0, grid: x.grid.type, ch: a, effects: [], conditions: [] } as unknown as Parameters<typeof checkAction>[1];
+    for (const k of ["medicine", "dressing"]) {
+      const act = sheet.actions.find((y) => y.itemId && y.name === x.items.find((i) => i.key === k)!.use!.name)!;
+      assert.ok(act.slot !== "reaction" && act.range! >= near, `${base.name}: ${k} reaches ${act.range}`);
+      const ok = checkAction(x, me, act, newTurn(x, me, 1), sheet, { foes: [], seen: false });
+      assert.ok(ok.ok, `${base.name}: ${k}: ${JSON.stringify(ok)}`);
+    }
+  }
+  const five = withSurvival(SRD5), words = JSON.stringify([five.conditions.filter((c) => !SRD5.conditions.includes(c)), five.items.filter((i) => !SRD5.items.includes(i))]);
+  assert.ok(!/Fieldcraft|inches|wound\b|D3 wounds/.test(words.replace(/Infected wound|infected wound/g, "")), "and what's said about them is true there");
+});
+
+test("a supply or a track can go, with everything that named it", () => {
+  for (const k of [...s.supplies, ...s.tracks!].map((x) => x.key)) {
+    const x = dropStock(rs, k), v = validateRuleset(x);
+    assert.deepEqual([v.errors, v.warnings], [[], []], k);
+    assert.ok(!JSON.stringify([x.survival!.builds, x.survival!.recipes!.map((r) => r.cost), x.items.map((i) => i.supply)]).includes(`"${k}":`), k);
+  }
+  assert.ok(!dropStock(rs, "medicine").survival!.recipes!.some((r) => r.key === "take-medicine"), "nothing is free because its price is gone");
+  assert.equal(JSON.stringify(rs.survival), JSON.stringify(s));
+});
+
+test("a condition is made to fit rules that lack its skills", () => {
+  const hungry = fitCondition(SRD5, rs.conditions.find((c) => c.key === "hungry")!), cold = fitCondition(SRD5, rs.conditions.find((c) => c.key === "exposed")!);
+  assert.deepEqual([hungry.mods!.skills, cold.harm!.skill, cold.harm!.dc], [{ athletics: -1 }, "survival", 12]);
+  assert.deepEqual(validateRuleset({ ...SRD5, conditions: [...SRD5.conditions, hungry, cold] }).errors, []);
+  const same = rs.conditions[0]!;
+  assert.equal(fitCondition(rs, same), same);
+});
+
+test("a hero whose calling isn't in the rules can still be looked at", () => {
+  const lost = { ...createCharacter(SRD5, { worldId: "w", name: "Finn", classKey: "fighter" }, "f"), rulesetId: rs.id }, sheet = buildSheet(rs, lost);
+  assert.ok(/fighter, not in these rules/.test(sheet.subtitle) && sheet.maxHp >= 1 && !sheet.canLevel);
+  assert.throws(() => createCharacter(rs, { worldId: "w", name: "Finn", classKey: "fighter" }, "f"), /no class "fighter"/);
 });

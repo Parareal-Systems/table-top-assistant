@@ -84,11 +84,14 @@ export interface Sheet {
   load?: { used: number; slots: number };
 }
 
+/** Their calling. After a change of rules it may be one that isn't in them: they can still be looked at then, and given another. */
 export function classOf(rs: Ruleset, ch: Pick<Character, "classKey">): ClassDef {
-  const c = rs.classes?.find((x) => x.key === ch.classKey);
-  if (!c) throw new Error(`the rule set has no class "${ch.classKey}"`);
-  return c;
+  return rs.classes?.find((x) => x.key === ch.classKey) ?? {
+    key: ch.classKey, name: `${ch.classKey}, not in these rules`, icon: "❔", tagline: "", summary: "These rules have no calling like that. Give them another one.", play: "", difficulty: "easy", kit: [], levels: [{ level: 1 }],
+    base: Object.fromEntries([...rs.abilities.map((a) => [a.key, 10]), ...rs.stats.flatMap((s) => (typeof s.default === "number" ? [[s.key, s.default]] : []))]),
+  };
 }
+export const knowsCalling = (rs: Pick<Ruleset, "classes">, ch: Pick<Character, "classKey">): boolean => !!rs.classes?.some((x) => x.key === ch.classKey);
 
 export const choiceKey = (level: number, c: ChoiceDef) => `${level}:${c.key}`;
 
@@ -463,6 +466,7 @@ export interface NewCharacter {
 /** A new character at level 1 (or higher, for companions), with every choice
  *  filled in: what was asked for, and the recommended pick for the rest. */
 export function createCharacter(rs: Ruleset, o: NewCharacter, id: string): Character {
+  if (!knowsCalling(rs, o)) throw new Error(`the rule set has no class "${o.classKey}"`);
   const cls = classOf(rs, o);
   const ch: Character = {
     id, worldId: o.worldId, rulesetId: rs.id, kind: o.kind ?? "pc", name: o.name.trim().slice(0, 60) || "Nameless",

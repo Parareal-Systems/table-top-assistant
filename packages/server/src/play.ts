@@ -429,7 +429,11 @@ export class Play {
         return true;
       }
       case "node.check": await this.nodeCheck(c, str("nodeId"), str("checkId"), this.mine(c, m.charId)); return true;
-      case "party.rest": peace(); await this.rest(c, m.kind === "long" ? "long" : "short"); return true;
+      case "party.rest":
+        peace();
+        // two who press it at once mean the same night
+        if (m.kind === "long" && rs.survival && typeof m.day === "number" && m.day !== this.camp(world.id, rs).day) return true;
+        await this.rest(c, m.kind === "long" ? "long" : "short"); return true;
       case "camp.build": { peace(); const camp = this.atCamp(c), n = build(rs.survival!, camp, str("key", 80)); this.keepCamp(world.id, n.camp); this.tellCamp(r, n.lines); return true; }
       case "camp.craft": {
         peace();

@@ -3,7 +3,7 @@
 // say one at a time, and keeps count in the world's `story`, so a saved game
 // picks up exactly there.
 
-import { campOf,
+import { campOf, stockSeen,
   areaKey, cellsApart, closest, due, findArea, findObject, freeNear, freshStory, holds, inArea, namesFrom, placeUnits, sayTrigger, walkable, TERRAIN,
   type Encounter, type Facts, type LoreEntry, type MapDoc, type Npc, type QuestLine, type Room, type Ruleset, type StoryState, type Token, type Trigger, type TriggerDo, type World,
 } from "@tta/engine";
@@ -83,7 +83,7 @@ export class Triggers {
 
   private camp(w: World): Pick<Facts, "stock" | "day"> {
     const rs = this.store.get<Ruleset>("ruleset", w.rulesetId), camp = rs && campOf(rs, w);
-    return camp ? { stock: (k) => camp.stock[k] ?? 0, day: camp.day } : {};
+    return camp ? { stock: (k, is) => stockSeen(camp, k, is), day: camp.day } : {};
   }
 
   private async settle(r: RoomDoc): Promise<void> {
@@ -91,7 +91,7 @@ export class Triggers {
       const w = this.world(r);
       if (!w || !this.awake(r, w)) return;
       if (!r.fight) this.hub.play.lookout(r);
-      if (!w.triggers?.length) return;
+      if (!w.triggers?.length) { this.seen(w); return; }
       const f = this.facts(r, w);
       this.passed.delete(r.id);
       const { fire, held } = due(w.triggers, f, !!r.fight);
@@ -100,10 +100,19 @@ export class Triggers {
       const here = f.map ? this.areas(w, f.map).filter((a) => f.party.some((p) => inArea(a.room, p)) || f.passed?.has(a.key)).map((a) => a.key) : [];
       const been = [...new Set([...f.story.been, ...here])];
       if (keep.join() !== f.story.held.join() || been.length !== f.story.been.length) this.edit(w.id, (s) => { s.held = keep; s.been = been; });
+      // whoever waits for a track to reach its end has seen it now. Those that can't act in a fight see it after
+      if (!next && !r.fight && this.seen(w)) continue;
       if (!next) { this.tell(r); return; }
       await this.run(r, next, f.story.later.find((l) => l.trigger === next.id && l.left === undefined)?.step ?? 0);
     }
     this.hub.addLog(r, { type: "system", by: "", text: "Forty triggers went off in a row, so they were stopped. Do two of them keep setting each other off?", private: true });
+  }
+
+  /** A track that came to its end and went back is only where it is again. False if there was none. */
+  private seen(w: World): boolean {
+    if (!w.camp?.reached) return false;
+    this.edit(w.id, (_s, x) => { if (x.camp) delete x.camp.reached; });
+    return true;
   }
 
   /** Locations that triggers on this map care about. */
@@ -327,7 +336,7 @@ export class Triggers {
         return;
       }
       case "move": { const m = mapOf(d.map); if (m && rs) this.hub.goToMap(r, m, d.area); return; }
-      case "scene": await this.hub.goToScene(r, d.scene); return;
+      case "scene": await this.hub.goToScene(r, d.scene, true); return;
       case "timer": this.edit(w.id, (s) => { if (d.seconds > 0) s.timers[d.timer] = { left: Math.round(d.seconds), ...(d.label ? { label: d.label } : {}) }; else delete s.timers[d.timer]; }); this.tell(r); return;
       case "wait": this.edit(w.id, (s) => { s.later.push({ trigger: t.id, step: i + 1, left: Math.max(1, Math.round(d.seconds)) }); }); return "stop";
       case "switch": this.edit(w.id, (s) => this.flip(s, d.trigger, d.on)); return;

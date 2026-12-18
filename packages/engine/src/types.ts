@@ -427,7 +427,7 @@ export interface SurvivalDef {
   nights?: { safe?: string; open?: { heal?: string; skill?: string; dc?: number; condition?: string; gear?: string } };
 }
 /** How the camp stands in a running world. */
-export interface CampState { day: number; stock: Record<string, number>; built: string[] }
+export interface CampState { day: number; stock: Record<string, number>; built: string[]; /** Tracks that came to their bad end and went back, until every trigger has seen it. */ reached?: Record<string, number> }
 
 export interface Ruleset {
   id: Id;

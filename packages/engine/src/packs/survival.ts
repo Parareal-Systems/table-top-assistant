@@ -4,6 +4,8 @@
 // callings that are trades, not troops. All names and texts are our own.
 
 import type { ClassDef, ConditionDef, ItemDef, MonsterDef, Ruleset, SkillDef, SurvivalDef, TurnRules, WeaponDef } from "../types.ts";
+import { makeItem, packed } from "../character.ts";
+import { fairDc, fitCondition, points, skillFor } from "../survival.ts";
 import { GRIM_TURN } from "./grimdark-play.ts";
 import { GRIMDARK } from "./grimdark.ts";
 
@@ -215,14 +217,28 @@ export const SURVIVAL: Ruleset = {
   survival: FRONTIER,
 };
 
+/** Room in a pack, in rules that never counted: everybody can carry what their calling starts with, and a bit more. */
+function roomIn(rs: Ruleset): string {
+  const kits = (rs.classes ?? []).map((c) => packed(rs, { inventory: c.kit.map((k) => ({ ...makeItem(rs, k.item, k.qty ?? 1), equipped: k.equipped })) })), strong = rs.abilities.some((a) => a.key === "str");
+  return `${Math.max(8, ...kits.map((n) => Math.ceil(n) + (strong ? 3 : 2)))}${strong ? " + str_mod" : ""} + packRoom`;
+}
+
 /** Survival for rules that had none: ours, as far as these rules know its skills, with the conditions and things it needs. */
 export function withSurvival(rs: Ruleset): Ruleset {
-  const s = structuredClone(SURVIVAL.survival!), skills = new Set(rs.skills.map((k) => k.key)), first = rs.skills[0]?.key;
-  const skill = (k: string | undefined) => (k && skills.has(k) ? k : ["survival", "athletics"].find((x) => skills.has(x)) ?? first), dc = rs.style === "wargame" ? 8 : 12;
+  const s = structuredClone(SURVIVAL.survival!), any = skillFor(rs, undefined), dc = fairDc(rs);
   const kept = SURVIVAL.items.filter((i) => i.supply || s.recipes!.some((r) => r.item === i.key));
-  const conditions = structuredClone(SURVIVAL.conditions).filter((c) => !rs.conditions.some((x) => x.key === c.key)).map((c) => ({ ...c, mods: c.mods && { ...c.mods, skills: c.mods.skills && Object.fromEntries(Object.entries(c.mods.skills).filter(([k]) => skills.has(k))) }, harm: c.harm && { ...c.harm, ...(c.harm.skill ? { skill: skill(c.harm.skill), dc } : {}) } }));
-  s.weather!.events = first ? s.weather!.events.map((e) => ({ ...e, skill: skill(e.skill)!, dc })) : [];
-  s.nights = { open: first ? { ...s.nights!.open, skill: skill(s.nights!.open!.skill), dc } : undefined };
-  s.carry = { ...s.carry!, slots: rs.abilities.some((a) => a.key === "str") ? "8 + str_mod" : "8" };
-  return { ...rs, survival: s, conditions: [...rs.conditions, ...conditions], items: [...rs.items, ...structuredClone(kept).filter((i) => !rs.items.some((x) => x.key === i.key)).map((i) => (i.use && !rs.turn?.slots.some((t) => t.key === i.use!.slot) ? { ...i, use: { ...i.use, slot: rs.turn?.slots.at(-1)?.key ?? "free" } } : i))] };
+  // what's said about them has to be true here as well
+  const reach = 2 * rs.grid.cellDistance, hp = rs.progression?.hpName ?? "HP", say = (x: string, skill?: string) => x.replace(/\(\w+ \d+\)/, () => `(${[...rs.skills, ...rs.abilities].find((k) => k.key === skill)?.name ?? "a roll"} ${dc})`).replace(/\b1 wound\b/g, points(rs, 1)).replace(/\bD3 wounds\b/g, `D3 ${/^[A-Z]+$/.test(hp) ? hp : hp.toLowerCase()}`).replace(/within \d+ inches/g, `within ${reach} ${rs.grid.unit === "in" ? "inches" : rs.grid.unit}`);
+  const conditions = structuredClone(SURVIVAL.conditions).filter((c) => !rs.conditions.some((x) => x.key === c.key)).map((c) => { const f = fitCondition(rs, c), harm = f.harm && { ...f.harm, ...(f.harm.skill ? { dc } : {}) }; return { ...f, summary: say(f.summary, harm?.skill), harm }; });
+  s.weather!.events = any ? s.weather!.events.map((e) => ({ ...e, skill: skillFor(rs, e.skill)!, dc })) : [];
+  s.nights = { open: any ? { ...s.nights!.open, skill: skillFor(rs, s.nights!.open!.skill), dc } : undefined };
+  s.carry = { ...s.carry!, slots: roomIn(rs) };
+  // something quick on their own turn: what has the same name here, or the last thing there is that isn't an answer to somebody else's
+  const slots = rs.turn?.slots ?? [], quick = (slot: string) => slots.find((t) => t.key === slot)?.key ?? slots.filter((t) => t.key !== "reaction").at(-1)?.key ?? "free";
+  const items = structuredClone(kept).filter((i) => !rs.items.some((x) => x.key === i.key)).map((i) => ({ ...i, ...(i.description ? { description: say(i.description) } : {}), ...(i.use ? { use: { ...i.use, slot: quick(i.use.slot), ...(i.use.range ? { range: i.use.range * rs.grid.cellDistance } : {}), summary: say(i.use.summary) } } : {}) }));
+  const room = SURVIVAL.stats.find((x) => x.key === "packRoom")!, has = rs.stats.some((x) => x.key === room.key);
+  return {
+    ...rs, survival: s, conditions: [...rs.conditions, ...conditions], items: [...rs.items, ...items],
+    stats: has ? rs.stats : [...rs.stats, { ...room, help: "Added to what everybody can carry." }], classes: rs.classes?.map((c) => ({ ...c, base: { packRoom: 0, ...c.base } })),
+  };
 }

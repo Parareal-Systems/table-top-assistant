@@ -18,7 +18,7 @@ export function LoreTab({ world, selected, onWorld }: { world: World; selected?:
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
-  const [drafting, setDrafting] = useState(false), { drafts } = useGear();
+  const [drafting, setDrafting] = useState(false), [unsaved, setUnsaved] = useState(false), { drafts } = useGear();
   const list = useMemo(() => (lore.data ?? []).filter((l) => (!cat || l.category === cat) && (!q || `${l.title} ${l.keys.join(" ")} ${l.body}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)), [lore.data, q, cat]);
   const current = lore.data?.find((l) => l.id === selected);
   const open = (id: string) => go(`/w/${world.id}/lore/${id}`);
@@ -42,20 +42,21 @@ export function LoreTab({ world, selected, onWorld }: { world: World; selected?:
           {!list.length && <div className="muted small" style={{ padding: 10 }}>Nothing matches.</div>}
         </div>
         <div className="row">
-          <Share small world={world} kind="lore" onDone={async (b) => { onWorld(b.world); await lore.reload(); if (b.made.lore) open(b.made.lore[0]!); }} />
+          <Share small world={world} kind="lore" dirty={unsaved && "Save the entry first"} onDone={async (b) => { onWorld(b.world); await lore.reload(); if (b.made.lore) open(b.made.lore[0]!); }} />
         </div>
       </div>
-      {current ? <LoreEditor key={current.id} world={world} entry={current} npcs={npcs.data ?? []} all={lore.data} onSaved={() => void lore.reload()} onDeleted={async () => { await lore.reload(); go(`/w/${world.id}/lore`); }} />
+      {current ? <LoreEditor key={current.id} world={world} entry={current} npcs={npcs.data ?? []} all={lore.data} onDirty={setUnsaved} onSaved={() => void lore.reload()} onDeleted={async () => { await lore.reload(); go(`/w/${world.id}/lore`); }} />
         : <Empty>Pick an entry, or start a new one. Lore marked public is visible to players; NPCs remember entries when their key words come up.</Empty>}
       {drafting && <DraftLore world={world} onClose={() => setDrafting(false)} onCreated={async (id) => { setDrafting(false); await lore.reload(); open(id); }} />}
     </div>
   );
 }
 
-function LoreEditor({ world, entry, npcs, all, onSaved, onDeleted }: { world: World; entry: LoreEntry; npcs: Npc[]; all: LoreEntry[]; onSaved: () => void; onDeleted: () => void }) {
+function LoreEditor({ world, entry, npcs, all, onDirty, onSaved, onDeleted }: { world: World; entry: LoreEntry; npcs: Npc[]; all: LoreEntry[]; onDirty: (d: boolean) => void; onSaved: () => void; onDeleted: () => void }) {
   const [l, setL] = useState(entry);
   useEffect(() => setL(entry), [entry]);
   const dirty = JSON.stringify(l) !== JSON.stringify(entry);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty]);
   const up = (p: Partial<LoreEntry>) => setL({ ...l, ...p });
   const save = async () => { await put(`/api/lore/${l.id}`, l); onSaved(); toast("Saved", "good"); };
   // knowledge is stored on the NPC side too (npc.knows); keep both in step

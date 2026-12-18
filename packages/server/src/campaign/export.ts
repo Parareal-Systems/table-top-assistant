@@ -74,7 +74,7 @@ export function exportWorld(store: Store, assets: Assets, world: World, o: Expor
       title: quest?.title ?? title, summary: quest?.summary ?? world.tagline,
       nodes: (quest?.nodes ?? []).map((n) => ({
         id: n.id, type: n.type, title: n.title, text: n.text, x: n.x, y: n.y, npcs: n.npcIds.filter((x) => npcKey.has(x)).map(to(npcKey)),
-        ...drop({ dmNotes: n.dmNotes || undefined, map: n.mapId && mapKey.get(n.mapId), arriveAt: n.arriveAt || undefined, safe: n.safe || undefined, checks: n.checks?.length ? n.checks : undefined, encounter: n.encounter, enter: Object.values(n.onEnter ?? {}).some((v) => (Array.isArray(v) ? v.length : v)) ? { ...n.onEnter, revealLore: (n.onEnter.revealLore ?? []).filter((x) => loreKey.has(x)).map(to(loreKey)) } : undefined }),
+        ...drop({ dmNotes: n.dmNotes || undefined, map: n.mapId && mapKey.get(n.mapId), arriveAt: n.arriveAt || undefined, safe: n.safe || undefined, checks: n.checks?.length ? n.checks : undefined, encounter: n.encounter, enter: Object.entries(n.onEnter ?? {}).some(([k, v]) => (Array.isArray(v) ? v.length : v || (k === "journey" && v === 0))) ? { ...n.onEnter, revealLore: (n.onEnter.revealLore ?? []).filter((x) => loreKey.has(x)).map(to(loreKey)) } : undefined }),
       })),
       edges: (quest?.edges ?? []).map((e) => [e.from, e.to, e.label, e.condition || undefined]),
     },

@@ -1,7 +1,7 @@
 // Where the story stands: the scene, who's here, what you can try, and the
 // ways on.
 
-import { buildSheet, checkMod, shortName } from "@tta/engine";
+import { buildSheet, campOf, checkMod, shortName } from "@tta/engine";
 import { Tip } from "../../../components/Tip.tsx";
 import { Avatar } from "../../../components/ui.tsx";
 import { assetUrl } from "../../../lib/api.ts";
@@ -52,7 +52,7 @@ export function Scene({ s, send, onTalk, onCamp }: { s: TableState; send: Send; 
       {!fight && !!quest.options?.length && <div className="sc-block"><div className="sc-label">Where next?</div>{quest.options.map((o) => <button key={o.from + o.to + o.label} className="sc-option" disabled={!s.room?.lead || !party.length} onClick={() => send({ t: "quest.advance", questId: quest.id, to: o.to, from: o.from })}>{o.label || "Go on"}<span>›</span></button>)}{!s.room?.lead && <div className="tiny muted">The DM decides when you move on.</div>}</div>}
       {!fight && party.length > 0 && turn && <div className="row sc-rest" style={{ gap: 6 }}>
         {turn.shortRest && <Tip content={<><b>{cap(turn.shortRest.name)}</b><div>{turn.shortRest.summary}</div></>}><button className="small" disabled={!hurt} onClick={() => send({ t: "party.rest", kind: "short" })}>☕ {cap(turn.shortRest.name)}</button></Tip>}
-        {rs.survival ? <Tip content={<><b>{s.room?.safe ? `A night at ${rs.survival.camp}` : "A night in the open"}</b><div>{turn.longRest.summary}</div></>}><button className="small" onClick={() => send({ t: "party.rest", kind: "long" })}>🌙 {s.room?.safe ? "Sleep until morning" : "Make camp here"}</button></Tip>
+        {rs.survival ? <Tip content={<><b>{s.room?.safe ? `A night at ${rs.survival.camp}` : "A night in the open"}</b><div>{turn.longRest.summary}</div></>}><button className="small" onClick={() => send({ t: "party.rest", kind: "long", day: s.world && campOf(rs, s.world)?.day })}>🌙 {s.room?.safe ? "Sleep until morning" : "Make camp here"}</button></Tip>
         : <Tip content={<><b>{cap(turn.longRest.name)}</b><div>{turn.longRest.summary}</div>{!s.room?.safe && <div className="small" style={{ color: "var(--warn)" }}>Not here: you need somewhere safe.</div>}</>}><button className="small" disabled={!s.room?.safe || !hurt} onClick={() => send({ t: "party.rest", kind: "long" })}>🌙 {cap(turn.longRest.name)}</button></Tip>}
       </div>}
     </div>

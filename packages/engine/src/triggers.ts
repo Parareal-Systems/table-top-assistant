@@ -65,7 +65,7 @@ export interface Facts {
   scene: (id: Id) => "here" | "been" | undefined;
   round?: number;
   /** Survival: how much of something there is, and what day it is. */
-  stock?: (key: string) => number;
+  stock?: (key: string, is: "under" | "over") => number;
   day?: number;
 }
 
@@ -92,7 +92,7 @@ export function holds(w: TriggerWhen, f: Facts): boolean {
       case "round": return (f.round ?? 0) >= w.n;
       case "timer": return f.story.timers[w.timer]?.left === 0;
       case "fired": return (f.story.fired[w.trigger] ?? 0) > 0;
-      case "stock": { const n = f.stock?.(w.what); return n !== undefined && (w.is === "under" ? n < w.n : n >= w.n); }
+      case "stock": { const n = f.stock?.(w.what, w.is); return n !== undefined && (w.is === "under" ? n < w.n : n >= w.n); }
       case "day": return (f.day ?? 0) >= w.n;
     }
   })();

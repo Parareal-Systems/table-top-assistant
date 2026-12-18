@@ -134,9 +134,9 @@ test("map generators produce connected, populated maps", () => {
 
 test("a flag's name may have dashes in it", () => {
   const open = (c: string, ...flags: string[]) => testFlags(c, flags);
-  assert.ok(!open("airlock-open") && open("airlock-open", "airlock-open") && !open("airlock-open", "airlock"));
-  assert.ok(open("!relay-disabled & !water-rerouted") && !open("!relay-disabled & !water-rerouted", "water-rerouted"));
-  assert.ok(open("has_key & (door-2-open | alarm)", "has_key", "door-2-open") && open("", "x") && open("npc.met-ivo", "npc.met-ivo"));
+  assert.ok(!open("gate-open") && open("gate-open", "gate-open") && !open("gate-open", "gate"));
+  assert.ok(open("!bell-rung & !lamp-lit") && !open("!bell-rung & !lamp-lit", "lamp-lit"));
+  assert.ok(open("has_key & (door-2-open | alarm)", "has_key", "door-2-open") && open("", "x") && open("npc.met-oda", "npc.met-oda"));
   assert.equal(evaluate("a-b", { a: 5, b: 2 }), 3, "in a formula it's still a minus");
 });
 

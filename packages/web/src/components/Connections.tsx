@@ -151,6 +151,7 @@ function Model({ m, mind }: { m: ParleyModel; mind: "ready" | "loading" | "none"
   return (
     <div className="col" style={{ gap: 8 }}>
       {mind === "none" && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>No language model is loaded, so nobody can answer.{items.length ? " Pick one to load." : " Parley has none to pick from: put one in its models folder."}</p>}
+      {mind === "ready" && !!m.current && (items.find((i) => i.id === m.current)?.hosted ?? m.current.includes(":")) && <p className="small muted" style={{ margin: 0 }}>This one runs online: people answer with it, but drafts and Rewrite need one that runs in Parley itself.</p>}
       {mind === "none" && m.error && <p className="tiny muted" style={{ margin: 0, overflowWrap: "anywhere" }}>{m.error}</p>}
       {items.length > 0 && <div>
         <div className="row nowrap" style={{ alignItems: "flex-end" }}>

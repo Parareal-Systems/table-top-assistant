@@ -39,7 +39,7 @@ export function packParts(from: Goods, want: Want): Buffer {
     format: PARTS_FORMAT, formatVersion: 1, made: new Date().toISOString(), name: from.name, base: baseOf(from), ...(took("ruleset", "all") ? { whole: true } : {}),
     // a whole rule set goes as it is; otherwise only the entries that were asked for, and what explains them
     ruleset: took("ruleset", "all") ? rs : {
-      ...rs, bestiary: rs.bestiary?.filter((x) => took("creatures", x.key)), items: rs.items.filter((x) => took("items", x.key) || p.newItems.has(x.key)), lootTables: rs.lootTables.filter((x) => took("tables", x.key) || p.newTables.has(x.key)),
+      ...rs, survival: undefined, bestiary: rs.bestiary?.filter((x) => took("creatures", x.key)), items: rs.items.filter((x) => took("items", x.key) || p.newItems.has(x.key)), lootTables: rs.lootTables.filter((x) => took("tables", x.key) || p.newTables.has(x.key)),
       classes: rs.classes?.filter((x) => took("callings", x.key)), powers: rs.powers?.filter((x) => took("powers", x.key)), conditions: rs.conditions.filter((x) => took("conditions", x.key)), rules: rs.rules.filter((x) => took("texts", x.id)),
     },
     maps: maps.map((m) => ({ ...cleanMap(m, (id) => id), id: m.id })),
@@ -72,7 +72,7 @@ const goodTriggers = (t: unknown) => rows<NonNullable<World["triggers"]>[0]>(t, 
 /** What's in a file that somebody chose. `to` is the world it's for: a lone map or quest says nothing about rules, so it goes by those. */
 export function readParts(store: Store, assets: Assets, bytes: Buffer, name: string, to: Goods): Goods {
   const none = { picture: () => undefined, url: () => undefined }, called = name.replace(/\.(parts|campaign|zip|json)$/i, "").replace(/\.(map|quest|lore|ruleset|party|world)$/i, "") || "a file";
-  const lone = (part: Partial<Goods>): Goods => ({ name: called, world: blank(called, to.rs.id), rs: to.rs, base: to.base, partial: true, maps: [], npcs: [], lore: [], quests: [], heroes: [], ...none, ...part });
+  const lone = (part: Partial<Goods>): Goods => ({ name: called, world: blank(called, to.rs.id), rs: to.rs, base: to.base, partial: true, lone: true, maps: [], npcs: [], lore: [], quests: [], heroes: [], ...none, ...part });
 
   if (bytes.length > 3 && bytes.toString("latin1", 0, 2) === "PK") {
     const zip = readZip(bytes, (n) => n === "parts.json" || n === "campaign.json" || PIC.test(n)), raw = zip.get("parts.json");
@@ -81,6 +81,8 @@ export function readParts(store: Store, assets: Assets, bytes: Buffer, name: str
     try { f = JSON.parse(raw.toString("utf8")) as PartsFile; } catch { throw new Error("Its parts.json can't be read"); }
     if (f.format !== PARTS_FORMAT) throw new Error("That zip holds nothing this app knows");
     if (f.formatVersion !== 1) throw new Error("That file was made by a newer version of this app");
+    // a camp without the conditions and items it speaks of is no camp: it's only there when all the rules are
+    if (f.ruleset && !f.whole) delete f.ruleset.survival;
     const v = validateRuleset(f.ruleset);
     if (!v.ok) throw new Error(`Its rules have problems: ${v.errors.slice(0, 3).join("; ")}`);
     const picture = (ref: string) => { const p = Object.hasOwn(f.pics ?? {}, ref) ? f.pics[ref] : undefined, data = p && PIC.test(p.file) ? zip.get(p.file) : undefined; return p && data ? { data, ext: p.file.slice(p.file.lastIndexOf(".")), prompt: p.prompt } : undefined; };
@@ -95,13 +97,13 @@ export function readParts(store: Store, assets: Assets, bytes: Buffer, name: str
   try { j = JSON.parse(bytes.toString("utf8").replace(/^\uFEFF/, "")) as Record<string, unknown>; } catch { throw new Error("That's neither a file with parts, a bundle, nor JSON"); }
   if (!j || typeof j !== "object") throw new Error("There's nothing in that file");
   if (j.format === PARTY_FORMAT) return lone({ heroes: readPartyFile(to.rs, j).filter((c) => c.kind === "pc") });
-  if (j.format === RULESET_FORMAT || (Array.isArray(j.items) && Array.isArray(j.resolutions))) { const rs = readRulesetFile(j); return lone({ name: rs.name, rs, base: undefined, partial: false, world: blank(rs.name, rs.id) }); }
+  if (j.format === RULESET_FORMAT || (Array.isArray(j.items) && Array.isArray(j.resolutions))) { const rs = readRulesetFile(j); return lone({ name: rs.name, rs, base: undefined, partial: false, lone: false, world: blank(rs.name, rs.id) }); }
   if (j.format === WORLD && j.world) {
     const w = j.world as World, rs = j.ruleset ? readRulesetFile(j.ruleset) : to.rs;
     // its pictures aren't in it, but on the machine it comes from they're still there
     const mine = (id: string) => { const a = assets.get(id); return a && a.worldId === w.id ? a : undefined; };
     return {
-      ...lone({}), name: String(w.name ?? called), rs, base: j.ruleset ? undefined : to.base, partial: !j.ruleset, world: { ...blank(String(w.name ?? called), rs.id), textures: Object.fromEntries(Object.entries(w.textures ?? {}).filter(([, id]) => mine(id))), triggers: goodTriggers(w.triggers), art: w.art ?? { monsters: {} } },
+      ...lone({ lone: false }), name: String(w.name ?? called), rs, base: j.ruleset ? undefined : to.base, partial: !j.ruleset, world: { ...blank(String(w.name ?? called), rs.id), textures: Object.fromEntries(Object.entries(w.textures ?? {}).filter(([, id]) => mine(id))), triggers: goodTriggers(w.triggers), art: w.art ?? { monsters: {} } },
       maps: rows<MapDoc>(j.maps, "maps").map(goodMap), npcs: rows<Npc>(j.npcs, "people").map(goodNpc), lore: rows<LoreEntry>(j.lore, "lore"), quests: rows<QuestLine>(j.quests, "quests").map(goodQuest), heroes: rows<Character>(j.characters, "heroes").filter((c) => c.kind === "pc" && !c.draft),
       picture: (id) => { const a = mine(id); return a ? assets.read(a) : undefined; }, url: (id) => (mine(id) ? `/api/assets/${id}/file` : undefined),
     };
@@ -110,6 +112,6 @@ export function readParts(store: Store, assets: Assets, bytes: Buffer, name: str
   if (Array.isArray(j.nodes)) return lone({ quests: [goodQuest({ ...(j as unknown as QuestLine), id: String(j.id || "quest") })] });
   const entries = Array.isArray(j.entries) ? j.entries : Array.isArray(j) ? (j as unknown[]) : undefined;
   const told = entries?.filter((e): e is LoreEntry => !!e && typeof (e as LoreEntry).title === "string");
-  if (told?.length) return lone({ lore: told.map((e, i) => ({ ...e, id: String(e.id || `entry-${i}`), category: e.category ?? "custom", keys: e.keys ?? [], tags: e.tags ?? [], body: String(e.body ?? ""), visibility: e.visibility === "dm" ? "dm" : "public" })) });
+  if (told?.length) return lone({ lore: told.map((e, i) => ({ ...e, id: String(e.id || `entry-${i}`), category: e.category ?? "custom", keys: e.keys ?? [], tags: e.tags ?? [], body: String(e.body ?? ""), visibility: e.visibility === "public" ? "public" : "dm" })) });
   throw new Error("That file holds nothing this app knows");
 }
