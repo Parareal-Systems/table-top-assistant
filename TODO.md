@@ -77,6 +77,11 @@ Left for later:
 - [x] Rule set validator checks callings, creatures, powers and turns
 - [x] Deleting a world or a person removes them from Parley too, also if Parley was asleep at the time
 - [x] Nothing about new pictures at the table without a ComfyUI
+- [x] ComfyUI and Parley take turns on the GPU only on the same machine; on two they don't wait for each other, also for the storyteller and the voices apart
+- [x] A picture that ComfyUI doesn't finish is taken off it, and its job says when other work there slows it down
+- [ ] Two programs painting at once on one ComfyUI (a campaign built beside the app) still push each other's models out. Let them take turns
+- [ ] A world's textures in one job, so the models load once instead of once a texture
+- [ ] "new pictures at the table need a ComfyUI" fails when a real ComfyUI answers at 127.0.0.1:8188; and the full test run is flaky (workshop, triggers), each passing alone
 - [ ] A tab that was open during an update goes on with the old version until it's reloaded. It should notice and offer to reload
 - [x] Tests talk to a stand-in for Parley, so they never need the real one
 - [x] Only Breeze voices, the narrator's too, with effects for rats, giants, ghosts and radios; every line equally loud
@@ -148,6 +153,11 @@ Left out on purpose:
 - Catan, Ticket to Ride, Codenames, Wingspan: no game master, characters or story map, so a different app
 - The books, names and settings of Call of Cthulhu, Vampire, Cyberpunk RED, Imperium Maledictum and Gloomhaven: not free to publish
 - Daggerheart's own rules text: its licence only allows virtual tabletops on the publisher's list
+
+## 10. Speaking to the table
+
+- [ ] Dictate a fight: say "service pistol attack ash reaver 1", Parley's speech-to-text writes it down, its storyteller turns it into the move (who acts, with what, at whom), and the table shows it to confirm before the dice roll. Also for moves, powers and items, by the DM and by players
+- [ ] The storyteller through Parley's own API, not the language model's address: a Parley behind a proxy (on a Mac, say) only lets its voices through, at /voice
 
 ## Parked
 

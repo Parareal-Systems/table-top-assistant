@@ -18,13 +18,18 @@ import { CONTENT, buildSamples, configFor } from "./bundles.ts";
 const work = mkdtempSync(join(tmpdir(), "tta-comfy-")), bundles = join(work, "bundles");
 const asked: Graph[] = [];
 let picture: Buffer, polls = 0, breaks = false, url = "";
+/** While set, nothing finishes and this is what the queue holds; what was sent to stop it is kept. */
+let stuck: { running: unknown[][]; pending: unknown[][] } | null = null;
+const stopped: { path: string; body: unknown }[] = [];
 
 /** A figure with an arm on its hip, on light grey. */
 const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024"><rect width="768" height="1024" fill="#d4d4d2"/><circle cx="384" cy="250" r="120" fill="#a0663c"/><path d="M220 1024 L260 400 H508 L548 1024 Z" fill="#2f5a7a"/><path d="M500 420 L660 600 L520 780" stroke="#a0663c" stroke-width="44" fill="none"/></svg>`;
 const server = createServer((req, res) => {
   const u = new URL(req.url!, "http://x"), send = (o: unknown, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
   if (u.pathname === "/system_stats") return send({ devices: [{ vram_free: 2 ** 34 }] });
-  if (u.pathname === "/queue") return send({ queue_running: [], queue_pending: [] });
+  if (u.pathname === "/queue" && req.method === "GET") return send({ queue_running: stuck?.running ?? [], queue_pending: stuck?.pending ?? [] });
+  if (stuck && u.pathname.startsWith("/history/")) return send({});
+  if (u.pathname === "/interrupt" || u.pathname === "/queue") { let b = ""; req.on("data", (d) => { b += d; }); req.on("end", () => { stopped.push({ path: u.pathname, body: JSON.parse(b) }); send({}); }); return; }
   if (u.pathname === "/free") return send({});
   if (u.pathname === "/view") { assert.equal(u.searchParams.get("subfolder"), "tta/picture"); res.writeHead(200, { "Content-Type": "image/png" }); return res.end(picture); }
   if (u.pathname.startsWith("/history/")) {
@@ -75,6 +80,21 @@ test("what's wrong at the other end is said in words", async () => {
     const r = await paint(url, { a: { class_type: "SaveImage", inputs: {} }, b: { class_type: "SaveImage", inputs: {} } }, work, () => undefined, { every: 5 });
     assert.equal(r.files.size, 1, "what was finished is kept"); assert.equal(r.error, "KSampler: Allocation on device");
   } finally { breaks = false; }
+});
+
+test("a job that doesn't finish is taken off ComfyUI, and its company is named", async () => {
+  const lines: string[] = [], graph = { a: { class_type: "SaveImage", inputs: {} } };
+  try {
+    // ours paints for too long next to someone else's
+    stuck = { running: [[1, String(asked.length)], [0, "theirs"]], pending: [] };
+    await assert.rejects(paint(url, graph, work, (l) => lines.push(l), { every: 5, timeoutMs: 60 }), /painted for over .* minutes without finishing, so it was stopped\. Other work there/);
+    assert.deepEqual(stopped.at(-1), { path: "/interrupt", body: { prompt_id: String(asked.length - 1) } }, "only ours is interrupted");
+    assert.ok(lines.some((l) => /1 job\(s\) that aren't ours: they share the GPU/.test(l)), lines.join("\n"));
+    // ours never gets its turn
+    stuck = { running: [[0, "theirs"]], pending: [[1, String(asked.length)]] };
+    await assert.rejects(paint(url, graph, work, () => undefined, { every: 5, timeoutMs: 20 }), /busy with other work .* taken off its queue/);
+    assert.deepEqual(stopped.at(-1), { path: "/queue", body: { delete: [String(asked.length - 1)] } });
+  } finally { stuck = null; }
 });
 
 test("a figure is cut out, also between arm and hip, and pale cloth stays whole", async () => {

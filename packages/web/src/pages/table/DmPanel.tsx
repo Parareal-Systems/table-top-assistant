@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { MAP_KINDS, TERRAIN, clock, isOn, namesFrom, sayTrigger, freshStory, type MapDoc } from "@tta/engine";
 import { Field, Seg } from "../../components/ui.tsx";
 import { backend } from "../../lib/backend.ts";
-import { gear } from "../../lib/session.ts";
+import { gear, quiets, rests } from "../../lib/session.ts";
 import { toast } from "../../lib/store.ts";
 import type { Send, TableState } from "../../lib/table.ts";
 
@@ -67,9 +67,9 @@ export function DmPanel({ s, send }: { s: TableState; send: Send }) {
 
       {pictures && <div className="card col" style={{ gap: 8 }}>
         <h4 style={{ margin: 0 }}>The forge</h4>
-        <div className="small muted">{queued ? `${queued} ${queued === 1 ? "thing waits" : "things wait"} in the forge queue.` : "Nothing waiting."}{voices && " Lighting the forge pauses voices for everyone until it's done."}</div>
+        <div className="small muted">{queued ? `${queued} ${queued === 1 ? "thing waits" : "things wait"} in the forge queue.` : "Nothing waiting."}{voices && quiets(s.resources) && ` Lighting the forge pauses ${quiets(s.resources)} for everyone until it's done.`}</div>
         <div className="row">
-          <button className="small" disabled={!queued || s.resources?.mode === "forge" || !!s.resources?.transition} onClick={() => { if (!voices || confirm("Light the forge now? Voices and the storyteller rest until the queue is done.")) send({ t: "jobs.run" }); }}>Light the forge</button>
+          <button className="small" disabled={!queued || s.resources?.mode === "forge" || !!s.resources?.transition} onClick={() => { if (!voices || !quiets(s.resources) || confirm(`Light the forge now? ${rests(s.resources)} until the queue is done.`)) send({ t: "jobs.run" }); }}>Light the forge</button>
           {s.world && <a className="btn small" href={`#/w/${s.world.id}/forge`} target="_blank" rel="noreferrer">Open the workshop</a>}
         </div>
       </div>}

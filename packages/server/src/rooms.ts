@@ -100,7 +100,8 @@ export class Hub {
         c.alive = false;
         try { c.ws.ping(); } catch { /* closing */ }
       }
-      void this.restForge();
+      if (this.paintsAlone() && this.jobs.pending().length) void this.paintNow();
+      else void this.restForge();
     }, 20_000);
     resources.onChange((s) => this.broadcastAll({ t: "resources", state: s }));
     jobs.onChange((list) => {
@@ -904,7 +905,8 @@ export class Hub {
         const waiting = this.jobs.pending().find((j) => j.input.charId === ch.id);
         if (waiting) this.jobs.cancel(waiting.id); // the newest description is the one that counts
         this.jobs.add({ worldId: world.id, kind: "portrait", title: `Hero: ${ch.name}`, input });
-        if (r.lobby && this.lobbyForge) {
+        if (this.paintsAlone()) void this.paintNow();
+        else if (r.lobby && this.lobbyForge) {
           this.forgeForLobby = true;
           void this.lightForge();
         } else if (this.resources.state.mode !== "forge") this.sendTo(r, me.id, { t: "toast", text: lead ? `${ch.name}'s picture is in the queue. "Paint now" lights the forge; the voices rest while it burns.` : `${ch.name}'s picture is in the queue. It'll be painted the next time the forge is lit.` });
@@ -928,6 +930,14 @@ export class Hub {
       default:
         throw new Problem(`unknown message "${m.t}"`);
     }
+  }
+
+  /** ComfyUI on a machine of its own: painting takes nothing from the voices or the storyteller, so it needn't wait. */
+  private paintsAlone(): boolean { const s = this.resources.state.shares; return !s.llm && !s.voice; }
+  private async paintNow(): Promise<void> {
+    if (this.resources.busy) return; // the tick tries again
+    if (this.resources.state.mode !== "forge") await this.resources.switchTo("forge", "a new picture");
+    if (!this.resources.state.error) await this.runForge();
   }
 
   /** Nothing is queued for a ComfyUI that isn't there: it would wait for good. */
@@ -973,13 +983,13 @@ export class Hub {
   private gateVoices(): void {
     const s = this.resources.state;
     if (s.transition) throw new Problem("The table is switching modes; the voices will be back shortly");
-    if (s.mode === "forge") throw new Problem("The voices rest while the forge burns. Switch back to table mode to talk to NPCs.");
+    if (s.resting.voice) throw new Problem("The voices rest while the forge burns. Switch back to table mode to talk to NPCs.");
   }
 
   /** Out loud with a Breeze voice, or else in writing: never with another one. */
   private voiced(): boolean {
     const s = this.resources.state, v = s.services.parley?.voice;
-    return s.mode === "table" && !s.transition && !!v?.up && !!v.breeze;
+    return !s.resting.voice && !s.transition && !!v?.up && !!v.breeze;
   }
 
   private opening = new Map<string, Promise<Session>>();

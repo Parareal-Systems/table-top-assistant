@@ -5,7 +5,7 @@ import { buildSheet, itemDef, type Character, type InventoryItem, shortName } fr
 import { HeroCard } from "../../../components/HeroCard.tsx";
 import { ActionTip, ItemTip, Tip } from "../../../components/Tip.tsx";
 import { controls, inParty, myHero, signed } from "../../../lib/play.ts";
-import { gear } from "../../../lib/session.ts";
+import { gear, rests } from "../../../lib/session.ts";
 import type { Send, TableState } from "../../../lib/table.ts";
 import { Coins } from "./Dialogue.tsx";
 import { States, Resources } from "./TurnHud.tsx";
@@ -62,7 +62,7 @@ export function SheetPanel({ s, send, who, setWho, onLevel }: { s: TableState; s
           {ch.story && <div><b>Story</b><div>{ch.story}</div></div>}
           {ch.appearance && <div className="muted">{ch.appearance}</div>}
           {mine && <label className="field"><span>Your notes</span><textarea defaultValue={ch.notes} key={ch.id} onBlur={(e) => { if (e.target.value !== ch.notes) send({ t: "pc.notes", charId: ch.id, notes: e.target.value }); }} placeholder="Names, debts, suspicions…" /></label>}
-          {mine && !fight && <div className="row">{gear(s.resources).pictures && <button className="small" onClick={() => send({ t: "pc.paint", charId: ch.id })} title="Needs the forge: voices rest for a few minutes while it paints">Paint a new picture</button>}{ch.kind === "pc" && <button className="small ghost" onClick={() => { if (confirm(`Leave ${ch.name} behind and pick someone else?`)) send({ t: "pc.leave", charId: ch.id }); }}>Play someone else</button>}</div>}
+          {mine && !fight && <div className="row">{gear(s.resources).pictures && <button className="small" onClick={() => send({ t: "pc.paint", charId: ch.id })} title={rests(s.resources) ? `Needs the forge: ${rests(s.resources).toLowerCase()} for a few minutes while it paints` : "Paints a new picture"}>Paint a new picture</button>}{ch.kind === "pc" && <button className="small ghost" onClick={() => { if (confirm(`Leave ${ch.name} behind and pick someone else?`)) send({ t: "pc.leave", charId: ch.id }); }}>Play someone else</button>}</div>}
         </div>
       )}
     </div>

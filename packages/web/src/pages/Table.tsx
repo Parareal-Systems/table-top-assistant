@@ -12,7 +12,7 @@ import { assetUrl, get } from "../lib/api.ts";
 import { audio } from "../lib/audio.ts";
 import { backend } from "../lib/backend.ts";
 import { controls, currentTurn, inParty, myHero, reach, verdict } from "../lib/play.ts";
-import { gear, session } from "../lib/session.ts";
+import { gear, quiets, rests, session } from "../lib/session.ts";
 import { go, routeQuery, toast, useSignal } from "../lib/store.ts";
 import { TableClient, type Send, type TableState } from "../lib/table.ts";
 import { LootView } from "./world/RulesTab.tsx";
@@ -209,8 +209,8 @@ function Connected({ room, join, onLeave }: { room: string; join: { name: string
             <div className="board-hud floating small" style={{ top: 12 }}>Your character isn't on the map. <button className="small primary" onClick={() => setTool("place")}>Place them</button></div>
           )}
           {tool === "place" && <div className="board-hud floating small" style={{ top: 12 }}>Click a space to place {dm ? "a foe" : "your character"}. <button className="small" onClick={() => setTool("select")}>Cancel</button></div>}
-          {s.resources?.mode === "forge" && !s.resources.transition && (
-            <div className="forge-banner floating small row nowrap">⚒ The forge is burning: voices and the storyteller are resting. {dm && <button className="small" onClick={() => send({ t: "resources.mode", mode: "table" })}>Back to the table</button>}</div>
+          {s.resources?.mode === "forge" && !s.resources.transition && quiets(s.resources, true) && (
+            <div className="forge-banner floating small row nowrap">⚒ The forge is burning. {rests(s.resources, true)} until it's done. {dm && <button className="small" onClick={() => send({ t: "resources.mode", mode: "table" })}>Back to the table</button>}</div>
           )}
           {dm && s.room.lobby && playable && <div className="forge-banner floating small row nowrap">{inParty(s).length ? `Ready: ${inParty(s).map((c) => c.name).join(", ")}.` : "The players are choosing their heroes."}{waitingFor(s).length ? ` Waiting for ${waitingFor(s).join(", ")}.` : ""} <button className="small primary" onClick={() => send({ t: "lobby.begin" })}>Begin the story</button></div>}
           {!backstage && !!s.room.clocks?.length && <div className="clocks" style={fight ? { top: 64 } : undefined}>{s.room.clocks.map((c) => <div key={c.label} className={`clock floating${c.left <= 30 ? " soon" : ""}`}>{c.label} {clock(c.left)}</div>)}</div>}

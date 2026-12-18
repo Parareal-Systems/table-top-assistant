@@ -9,7 +9,7 @@ import { Tip } from "../../../components/Tip.tsx";
 import { Field } from "../../../components/ui.tsx";
 import { assetUrl } from "../../../lib/api.ts";
 import { signed } from "../../../lib/play.ts";
-import { gear } from "../../../lib/session.ts";
+import { gear, rests } from "../../../lib/session.ts";
 import type { Send, TableState } from "../../../lib/table.ts";
 import { EASE } from "./HeroPick.tsx";
 import { Choice, usual } from "./LevelUp.tsx";
@@ -113,7 +113,7 @@ export function Studio({ s, send, ch }: { s: TableState; send: Send; ch: Charact
               {pictures && <><input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Anything else for the painter?" aria-label="Anything else for the painter?" />
               <button className="primary" disabled={busy} onClick={() => { flush(); send({ t: "pc.paint", charId: ch.id, note }); }}>🎨 {looks.length ? "Paint a new picture" : "Paint my picture"}</button></>}
               {status && <div className={`small ${painting?.status === "failed" ? "bad" : "muted"}`} role="status">{status}</div>}
-              {busy && late && lead && s.resources?.mode !== "forge" && !tr && <button className="small" onClick={() => send({ t: "jobs.run" })} title="The voices rest while the forge burns, and come back after">Paint it now</button>}
+              {busy && late && lead && s.resources?.mode !== "forge" && !tr && <button className="small" onClick={() => send({ t: "jobs.run" })} title={rests(s.resources) ? `${rests(s.resources)} while the forge burns, and come back after` : "Paints it now"}>Paint it now</button>}
               {looks.length > 1 && <div className="looks" aria-label="Earlier pictures">{looks.map((l, i) => <button key={l.sprite} className={`look${l.sprite === ch.sprite ? " on" : ""}`} aria-pressed={l.sprite === ch.sprite} onClick={() => send({ t: "pc.look", charId: ch.id, sprite: l.sprite })} aria-label={`Picture ${i + 1}`}><img src={assetUrl(l.token ?? l.sprite)} alt="" /></button>)}</div>}
             </div>
           </div>

@@ -13,7 +13,8 @@ export function NpcPanel({ s, send, dm, solo, talkTo, setTalkTo }: { s: TableSta
   const [text, setText] = useState("");
   const [topic, setTopic] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const resting = s.resources?.mode === "forge" || !!s.resources?.transition;
+  // talking needs the storyteller; without the voices people still write
+  const resting = !!s.resources?.resting.llm || !!s.resources?.transition;
   const lines = npc ? s.log.filter((e) => e.data?.npcId === npc.id).slice(-40) : [];
   const active = s.room?.activeNpcId === npc?.id;
   const live = s.live && s.live.npcId === npc?.id && !s.live.done ? s.live : null;
@@ -57,7 +58,7 @@ export function NpcPanel({ s, send, dm, solo, talkTo, setTalkTo }: { s: TableSta
           {npc.voice && <div><b>Voice:</b> {voiceName(npc.voice, npc.fx)}</div>}
         </details>
       )}
-      {resting && <div className="card small" style={{ borderColor: "var(--warn)" }}>The voices rest while the forge burns. Conversations come back with table mode.</div>}
+      {resting && <div className="card small" style={{ borderColor: "var(--warn)" }}>{s.resources?.transition ? "The table is switching modes. Conversations come back in a moment." : "The storyteller rests while the forge burns. Conversations come back with table mode."}</div>}
       <div className="col" style={{ gap: 6, flex: 1, minHeight: 120, overflow: "auto" }}>
         {lines.map((e) => (
           <div key={e.id} className={`log-entry ${e.type === "npc" ? "npc" : e.type === "narration" ? "narration" : ""}`}>

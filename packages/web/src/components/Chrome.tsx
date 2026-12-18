@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { hostKey, post } from "../lib/api.ts";
 import { audio } from "../lib/audio.ts";
-import { gear, refreshResources, refreshSession, resources, session } from "../lib/session.ts";
+import { gear, quiets, refreshResources, refreshSession, resources, session } from "../lib/session.ts";
 import { toast, toastError, useSignal } from "../lib/store.ts";
 import type { ResourceState } from "../lib/types.ts";
 import { ConnectChip } from "./Connections.tsx";
@@ -25,11 +25,11 @@ export function TopBar({ children, right }: { children?: ReactNode; right?: Reac
   );
 }
 
-/** Whose turn it is on the GPU. With only voices or only pictures there are no turns to take. */
+/** Whose turn it is on the GPU. With only voices or only pictures, or the two on different machines, there are no turns to take. */
 export function ModeChip({ state, canSwitch, onSwitch }: { state: ResourceState | null; canSwitch: boolean; onSwitch?: (mode: "table" | "forge") => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
   const { voices, pictures } = gear(state);
-  if (!state || !voices || !pictures) return null;
+  if (!state || !voices || !pictures || !quiets(state)) return null;
   const p = state.services.parley;
   const f = state.services.forge;
   const forge = state.mode === "forge";
