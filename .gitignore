@@ -16,3 +16,8 @@ content/bundles/*
 !content/bundles/silent-relay.campaign
 !content/bundles/the-last-shelter.campaign
 !content/bundles/winter-toll.campaign
+
+# private notes, never committed
+/USER_SETTINGS.md
+/docs/research/game-styles.md
+/docs/research/wargame-40k.md
