@@ -1,0 +1,45 @@
+# Tests the code, and puts the workshop (packages/browser) on GitHub Pages when main changes.
+# A pull request only tests and builds.
+
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - ".github/workflows/site.yml"
+      - "packages/**"
+      - "content/samples/**"      # the tests use them, and the template
+      - "content/template/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push replaces one that's still going out
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: Parareal-Systems/.github/.github/workflows/node-site.yml@main
+    with:
+      commands: |
+        npm run typecheck
+        npm test
+        npm run pages:build
+      site: packages/browser/dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+    uses: Parareal-Systems/.github/.github/workflows/pages-deploy.yml@main

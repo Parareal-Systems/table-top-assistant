@@ -1,0 +1,57 @@
+# Tests the code, builds both Docker images, and pushes them to ghcr.io/<owner>/<repository>.
+#
+#   a push to main    play, create, and each with -<commit> at the end
+#   a pull request    tests and builds, pushes nothing
+
+name: Images
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - ".github/workflows/images.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "scripts/campaign.ts"
+      - "packages/**"
+      - "content/samples/**"      # the tests use them, and the template
+      - "content/template/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push replaces one that's still going out
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: Parareal-Systems/.github/.github/workflows/node-site.yml@main
+    with:
+      commands: |
+        npm run typecheck
+        npm test
+
+  image:
+    name: ${{ matrix.target }}
+    needs: test
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        target: [play, create]
+    uses: Parareal-Systems/.github/.github/workflows/container-image.yml@main
+    with:
+      image: ${{ github.event.repository.name }}
+      target: ${{ matrix.target }}
+      tags: |
+        type=raw,value=${{ matrix.target }},enable=${{ github.ref == 'refs/heads/main' }}
+        type=raw,value=${{ matrix.target }}-${{ github.sha }},enable=${{ github.ref == 'refs/heads/main' }}

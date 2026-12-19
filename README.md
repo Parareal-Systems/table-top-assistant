@@ -292,7 +292,7 @@ The server decides everything: browsers only ask. The workshop trusts the
 machine it runs on. From any other it wants the host key printed at startup.
 
 Every push to `main` runs the tests, then puts out the web page and both images
-(`.github/workflows/publish.yml`).
+(`.github/workflows/site.yml` and `images.yml`).
 
 After changing a sample, pack it again: `npm run campaign:build -- drowned-bell`.
 A test makes sure that the bundles are what their folders say.
