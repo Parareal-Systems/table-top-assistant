@@ -17,7 +17,7 @@ publisher's setting.
 That page is the whole workshop: maps, people, quests, triggers, rules, trying it
 out, and packing it into a bundle. There's no server behind it. What you make is
 kept by your browser and goes nowhere else, so download a bundle of what you want
-to keep. It starts empty: download one of the [samples](content/bundles) and **Add a
+to keep. It starts empty: download one of the [campaigns here](content/bundles) and **Add a
 bundle** to see how it's done, or start from nothing.
 
 Nobody can join you there. For a game with friends, start `play` below. **Play** in
@@ -157,7 +157,7 @@ the card is too small for them and a painter at once.
 
 ## Play
 
-The start page lists the bundles in `content/bundles`. Four come along:
+The start page lists the bundles in `content/bundles`. Six come along:
 
 | Campaign | Rules | Party |
 | --- | --- | --- |
@@ -165,9 +165,12 @@ The start page lists the bundles in `content/bundles`. Four come along:
 | The Silent Relay | Grim future | Troopers in a listening post that has stopped answering |
 | The Lantern Road | 2d6 story game | Travellers on a road where the lanterns are going out |
 | The Candle Ferry | 5E-compatible | One short evening in the marsh. It's also the template for your own |
+| The Winter Toll | 5E-compatible | Three heroes at a snowed-in mountain bridge, whose keeper takes names for a toll. About two hours |
+| The Last Shelter | Survival | Four survivors of a failing colony moon, with a camp to keep alive. The first act, for 2 to 4 sessions |
 
-They're nothing special to the app. Put other bundles in that folder, or take
-these out, and that's what there is to play and to build on.
+Put other bundles in that folder, or take these out, and that's what there is to
+play and to build on. The images bring none: they play what's in the folder you
+mount.
 
 **Play alone** starts right away. **With friends** gives you a code: they open the
 address on their own device and type it in.
@@ -211,8 +214,8 @@ Two ways, and you can go from one to the other at any time.
 ### In the app
 
 Make a world on the start page, from nothing or on top of a bundle (**Build on
-this**). Your own bundles, the ones in `content/bundles` that didn't come with the
-app, are listed under Worlds by themselves: click one to work on it. When its file
+this**). Bundles in `content/bundles` other than the first four above are
+listed under Worlds by themselves: click one to work on it. When its file
 changes later, the start page offers to start again from it. Work through the tabs:
 
 - **Maps**: generate one from a seed or start blank, on hexagons or squares, then paint. Draw
@@ -283,16 +286,18 @@ npm run pages:build  # the workshop as a web page, into packages/browser/dist
 | `packages/web` | The app: React, with the map on a canvas |
 | `packages/browser` | The workshop as a web page: the same server code, with stand-ins for files, database and sockets |
 | `content/template` | The Candle Ferry, with comments in every file: a small campaign to copy |
-| `content/samples` | The other three campaigns, as files |
-| `content/campaigns` | Yours, as files |
-| `content/bundles` | What there is to play: packed campaigns, and saves (only the four samples, *The Last Shelter* and *The Winter Toll* are in git) |
+| `content/samples` | The Drowned Bell, The Silent Relay and The Lantern Road, as files. The tests play them |
+| `content/campaigns` | The Winter Toll and The Last Shelter, as files, and yours |
+| `content/bundles` | What there is to play: packed campaigns, and saves (only the six that come along are in git; `.gitignore` names them) |
 | `data` | Worlds, pictures and parties on this machine. Made at the first start, not in git; `TTA_DATA_DIR` puts it elsewhere |
 
 The server decides everything: browsers only ask. The workshop trusts the
 machine it runs on. From any other it wants the host key printed at startup.
 
-Every push to `main` runs the tests, then puts out the web page and both images
-(`.github/workflows/site.yml` and `images.yml`).
+A change to the code is tested on every pull request. On `main` it then goes out: the
+web page with `.github/workflows/site.yml`, both images with `images.yml`. Each runs
+only when something it's made of, or a campaign the tests use, has changed.
 
-After changing a sample, pack it again: `npm run campaign:build -- drowned-bell`.
-A test makes sure that the bundles are what their folders say.
+After changing a campaign, pack it again: `npm run campaign:build -- drowned-bell`.
+For the template and the samples, a test makes sure that the bundles are what their
+folders say. For the two in `content/campaigns` nothing does.
