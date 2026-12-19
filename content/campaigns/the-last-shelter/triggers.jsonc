@@ -1,0 +1,86 @@
+[
+  {
+    "key": "greenhouse-signal",
+    "name": "The signal changes",
+    "when": [{ "k": "scene", "scene": "greenhouse-approach", "is": "here" }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The distress beacon cuts out. For a moment the only sound is the wind worrying at the old antenna. Then a voice comes through, thin and distorted: “Niko Vale. Access request pending.” Niko has gone pale.",
+      },
+    ],
+  },
+  {
+    "key": "root-reacts",
+    "name": "The root network notices",
+    "when": [{ "k": "scene", "scene": "pump-gallery", "is": "here" }, { "k": "round", "n": 1 }],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The cable bundle twitches. Not from vibration. The pale growth threaded through it tightens, and somewhere behind the wall a pump starts turning.",
+      },
+    ],
+  },
+  {
+    "key": "haven-return",
+    "name": "Haven counts the cost",
+    "when": [
+      { "k": "scene", "scene": "end-water", "is": "here" },
+      { "k": "scene", "scene": "end-severed", "is": "here" },
+      { "k": "scene", "scene": "end-bargain", "is": "here" },
+    ],
+    "do": [
+      {
+        "k": "narrate",
+        "text": "The gate closes behind you. Nobody cheers until they see what you brought back. Then the settlement begins counting: water, food, medicine, batteries, people.",
+      },
+    ],
+    "any": true,
+  },
+  {
+    "key": "heard-outside",
+    "name": "Something heard you, outside",
+    "map": "glassway",
+    "repeat": true,
+    "when": [{ "k": "stock", "what": "threat", "is": "over", "n": 3 }],
+    "do": [
+      { "k": "stock", "what": "threat", "n": -2 },
+      {
+        "k": "fight",
+        "title": "It has been following you",
+        "intro": "A shape comes down off the ridge, low and unhurried. It has been walking where you walked since morning.",
+        "monsters": [{ "key": "feral-stalker", "count": 1, "perCompanion": 1 }],
+        "victory": "It limps back into the dust. The others, if there are others, stay where they are.",
+      },
+    ],
+  },
+  {
+    "key": "heard-inside",
+    "name": "Something heard you, inside",
+    "map": "greenhouse",
+    "repeat": true,
+    "when": [{ "k": "stock", "what": "threat", "is": "over", "n": 3 }],
+    "do": [
+      { "k": "stock", "what": "threat", "n": -2 },
+      {
+        "k": "fight",
+        "title": "Maintenance responds",
+        "intro": "A hatch slides open in the dome wall. “Damage reported,” says something behind it, politely.",
+        "monsters": [{ "key": "scrap-drone", "count": 1 }],
+        "victory": "It folds up where it stands, and goes on apologising for a while.",
+      },
+    ],
+  },
+  {
+    "key": "stores-low",
+    "name": "The ration cut",
+    "when": [{ "k": "stock", "what": "food", "is": "under", "n": 12 }],
+    "do": [
+      {
+        "k": "say",
+        "npc": "mara",
+        "text": "I have to cut the ration again. I would rather do it with you standing next to me than have them hear it through the wall.",
+      },
+    ],
+  },
+]

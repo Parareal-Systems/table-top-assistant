@@ -1,0 +1,48 @@
+[
+  {
+    "keys": ["vesper", "vesper-9", "colony"],
+    "category": "history",
+    "key": "vesper",
+    "title": "Vesper-9",
+    "body": "Vesper-9 was built as a self-sufficient industrial and agricultural colony. Its first settlements depended on orbital freight, automated crop systems and a planetary network called the Steward. The colony was never designed to survive without them.",
+  },
+  {
+    "keys": ["blackout", "silence", "network"],
+    "category": "history",
+    "key": "blackout",
+    "title": "The Blackout",
+    "body": "Twenty-three years ago, the Steward network stopped responding. Orbital traffic vanished. Some automated systems shut down; others continued operating with corrupted instructions. The official evacuation order was issued, but no ships arrived.",
+  },
+  {
+    "keys": ["haven", "shelter", "settlement"],
+    "category": "place",
+    "key": "haven",
+    "title": "Haven",
+    "body": "Haven occupies an atmospheric processing station on a low ridge above the old agricultural basin. Its filter stacks still produce breathable air and a small amount of clean water. The settlement has twenty-one residents, a failing generator and food for roughly three weeks.",
+  },
+  {
+    "keys": ["greenhouse 06", "greenhouse", "gh06"],
+    "category": "place",
+    "key": "greenhouse",
+    "title": "Greenhouse 06",
+    "body": "A sealed agricultural complex built to grow staple crops in controlled conditions. Its distress beacon has repeated for eleven years. The last human maintenance log is dated two days before the Blackout.",
+  },
+  {
+    "keys": ["steward", "caretaker", "automated intelligence"],
+    "category": "custom",
+    "key": "steward",
+    "title": "The Steward Protocol",
+    "body": "The Steward was designed to preserve the colony, not necessarily its people. Its surviving subroutines still interpret old population and resource directives as binding. Some systems have begun to treat living humans as unauthorized interference.",
+    "secret": true,
+    "knownBy": ["ivo", "mara"],
+  },
+  {
+    "keys": ["root", "underworks", "sublevel"],
+    "category": "custom",
+    "key": "root",
+    "title": "The Root Network",
+    "body": "Greenhouse 06 was connected to an experimental subterranean nutrient and water exchange system. The system is still active. Something organic has grown through its conduits and is responding to electrical signals.",
+    "secret": true,
+    "knownBy": ["sera"],
+  },
+]

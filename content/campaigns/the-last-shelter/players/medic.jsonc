@@ -1,0 +1,10 @@
+{
+  "name": "Dr. Eren Sol",
+  "class": "medic",
+  "color": "#7a9b92",
+  "ancestry": "Baseline human",
+  "background": "Settlement medic",
+  "appearance": "A careful-looking medic with a sealed field kit, worn gloves and a rebreather with a cracked faceplate.",
+  "story": "You have treated burns, infections and the consequences of bad water. You have never had enough supplies. You have stopped promising that you do.",
+  "prompt": "Dr. Eren Sol, field medic with sealed medical kit, worn gloves and cracked rebreather.",
+}
