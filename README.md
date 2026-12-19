@@ -12,7 +12,7 @@ publisher's setting.
 
 ## Make a campaign without installing anything
 
-**[Open the workshop in your browser](https://xander-rudolph.github.io/table-top-assistant/)**
+**[Open the workshop in your browser](https://parareal-systems.github.io/table-top-assistant/)**
 
 That page is the whole workshop: maps, people, quests, triggers, rules, trying it
 out, and packing it into a bundle. There's no server behind it. What you make is

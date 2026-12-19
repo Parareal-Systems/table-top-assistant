@@ -11,9 +11,9 @@ import type { ResourceState } from "../lib/types.ts";
 import { ConnectChip } from "./Connections.tsx";
 import { Busy, Dot, Modal } from "./ui.tsx";
 
-export const REPO = "https://github.com/Xander-Rudolph/table-top-assistant";
+export const REPO = "https://github.com/Parareal-Systems/table-top-assistant";
 /** The workshop that runs in a browser page (packages/browser). */
-const WORKSHOP = "https://xander-rudolph.github.io/table-top-assistant/";
+const WORKSHOP = "https://parareal-systems.github.io/table-top-assistant/";
 
 export function TopBar({ children, right }: { children?: ReactNode; right?: ReactNode }) {
   return (

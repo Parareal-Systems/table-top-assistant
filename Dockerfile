@@ -34,7 +34,7 @@ RUN npm ci --omit=dev --no-audit --no-fund -w @tta/server
 
 FROM base AS app
 # ghcr.io puts the image beside the repository it came from
-LABEL org.opencontainers.image.source=https://github.com/Xander-Rudolph/table-top-assistant
+LABEL org.opencontainers.image.source=https://github.com/Parareal-Systems/table-top-assistant
 COPY package.json ./
 COPY --from=server /app/node_modules node_modules
 COPY packages/engine packages/engine
