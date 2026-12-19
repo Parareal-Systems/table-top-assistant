@@ -8,7 +8,7 @@
   },
   "forge": {
     "mode": "comfy",
-    "repo": "../asset-engine",
+    "repo": "../game-asset-engine",
     "comfyUrl": "http://127.0.0.1:8188"
   },
   "swap": {
