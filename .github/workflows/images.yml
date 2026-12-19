@@ -14,7 +14,8 @@ on:
       - ".dockerignore"
       - "scripts/campaign.ts"
       - "packages/**"
-      - "content/samples/**"      # the tests use them, and the template
+      - "content/bundles/**"      # the tests use these three
+      - "content/samples/**"
       - "content/template/**"
       - "package.json"
       - "package-lock.json"
