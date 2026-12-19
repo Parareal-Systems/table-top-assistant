@@ -1,0 +1,35 @@
+// The front page. What everything in these files means is written in the comments
+// of content/template, and in its README.md.
+{
+  "title": "The Last Shelter",
+  "tagline": "The world did not end. It just stopped making room for us.",
+  "blurb": "On the failing colony moon Vesper-9, a handful of survivors must leave the safety of Haven to find food, medicine and answers in the ruins of Greenhouse 06. Every supply brought home buys another day. Every choice changes who gets to see it.",
+  "genre": "Harsh science-fiction survival",
+  "length": "Campaign, 4 acts; Act 1 designed for 2–4 sessions",
+  "rules": "survival-d6",
+  "tone": "Grounded, tense science-fiction survival. Practical people, failing machines, hard weather and small acts of kindness. Violence is frightening, ammunition is finite, and every victory costs something.",
+  "seed": "vesper-nine",
+  "art": "Grounded science-fiction survival concept art. Weathered colony technology, improvised shelters, overgrown industrial agriculture, muted mineral colors, cold blue-grey skies, amber work lights and small human figures dwarfed by hostile landscapes. Avoid glossy space-opera styling.",
+  "cover": "A small fortified settlement built around a failing atmospheric processor on a remote alien moon, a vast overgrown greenhouse complex on the horizon beneath a cold storm sky, a few survivors carrying packs walking toward it, grounded cinematic science fiction survival art.",
+  "textures": {
+    "floor": "worn composite colony flooring with grit, boot scuffs and exposed cable channels",
+    "wall": "faded modular colony wall panels with water stains, repair patches and warning labels",
+    "corridor": "narrow service corridors with exposed pipes, condensation and emergency strip lights",
+    "water": "cloudy recycled water in translucent tanks, tiny bubbles and faint mineral sediment",
+    "forest": "alien scrubland of wiry dark plants, pale seed pods and low ground mist",
+    "hills": "wind-scoured grey mineral ridges with scattered metallic debris",
+    "rubble": "collapsed colony panels, fractured polymer, twisted cable and corroded supports",
+    "crater": "impact crater with glassed mineral soil and a few half-buried machine parts",
+    "wasteland": "flat cold-grey dust plain with sparse alien grasses, distant pylons and drifting grit",
+  },
+  "tales": [
+    "NOTICE: Atmospheric processor output is now rationed by household. Do not attempt to bypass the meters. The meters are not wrong.",
+    "Found written inside a ration tin: If you are reading this, someone saved the tin. Please save the person next.",
+    "Haven used to have a school. The desks are still here. The children are not.",
+    "Greenhouse 06 has been transmitting the same distress code for eleven years. The colony authority classified it as an equipment fault. The authority has been silent for eleven years.",
+    "Water tastes of pennies this week. Ivo says it is the filter. Sera says it is the pipes. Mara says it is nobody’s fault. Nobody believes her.",
+    "Rule for the outer fence: if the lights move against the wind, do not follow them.",
+    "We buried the generator operator beside the generator. It seemed cruel to make him walk any farther.",
+    "Last winter, the frost grew on the inside of the observation glass. This winter, something tapped back.",
+  ],
+}
