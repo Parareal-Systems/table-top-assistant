@@ -100,7 +100,7 @@ const DEFAULTS: Config = {
   },
   forge: {
     mode: "comfy",
-    repo: resolve(ROOT, "../asset-engine"),
+    repo: resolve(ROOT, "../game-asset-engine"),
     comfyUrl: "http://127.0.0.1:8188",
     python: "python3",
     start: ["docker", "compose", "--profile", "packaged", "up", "-d", "comfyui-packaged"],

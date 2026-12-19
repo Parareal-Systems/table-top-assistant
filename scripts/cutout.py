@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut a generated figure out of its plain backdrop.
 
-    scripts/cutout.py --engine ../asset-engine in.png --sprite out.webp --token out-token.webp
+    scripts/cutout.py --engine ../game-asset-engine in.png --sprite out.webp --token out-token.webp
 
 Writes a transparent sprite (trimmed, for dialogue and character cards) and a
 square head-and-shoulders crop (for map tokens and avatars).
