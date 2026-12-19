@@ -285,7 +285,7 @@ npm run pages:build  # the workshop as a web page, into packages/browser/dist
 | `content/template` | The Candle Ferry, with comments in every file: a small campaign to copy |
 | `content/samples` | The other three campaigns, as files |
 | `content/campaigns` | Yours, as files |
-| `content/bundles` | What there is to play: packed campaigns, and saves (only the four samples and *The Last Shelter* are in git) |
+| `content/bundles` | What there is to play: packed campaigns, and saves (only the four samples, *The Last Shelter* and *The Winter Toll* are in git) |
 | `data` | Worlds, pictures and parties on this machine. Made at the first start, not in git; `TTA_DATA_DIR` puts it elsewhere |
 
 The server decides everything: browsers only ask. The workshop trusts the
