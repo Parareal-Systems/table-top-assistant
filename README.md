@@ -99,7 +99,7 @@ Parley's voice service refuses to lend out the GPU, as it does in Kubernetes.
 ### In Docker
 
 There are two small images, 45 MB each to download, at
-`ghcr.io/xander-rudolph/table-top-assistant`:
+`ghcr.io/parareal-systems/table-top-assistant`:
 
 | Image | What it's for | What it mounts | What it talks to |
 | --- | --- | --- | --- |
@@ -117,7 +117,7 @@ Without these files, with your bundles in a folder called `bundles`:
 
 ```sh
 docker run -d --name tta -p 8800:8800 -v ./bundles:/bundles -v tta:/data \
-  -e TTA_PARLEY_URL=http://192.168.1.20:8781 ghcr.io/xander-rudolph/table-top-assistant:play
+  -e TTA_PARLEY_URL=http://192.168.1.20:8781 ghcr.io/parareal-systems/table-top-assistant:play
 ```
 
 Set these on the command line or in a file called `.env`:

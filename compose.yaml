@@ -27,7 +27,7 @@
 services:
   play:
     build: { context: ., target: play }
-    image: ghcr.io/xander-rudolph/table-top-assistant:play
+    image: ghcr.io/parareal-systems/table-top-assistant:play
     restart: unless-stopped
     user: "${TTA_UID:-1000}:${TTA_GID:-1000}"
     ports: ["${TTA_PLAY_PORT:-8800}:8800"]
@@ -55,7 +55,7 @@ services:
 
   create:
     build: { context: ., target: create }
-    image: ghcr.io/xander-rudolph/table-top-assistant:create
+    image: ghcr.io/parareal-systems/table-top-assistant:create
     restart: unless-stopped
     user: "${TTA_UID:-1000}:${TTA_GID:-1000}"
     ports: ["${TTA_CREATE_PORT:-8801}:8800"]
