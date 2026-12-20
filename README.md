@@ -69,8 +69,8 @@ For voices, conversation and painted art it uses other projects:
 
 On one machine both want the whole graphics card, so they take turns. **Table
 mode** has the voices, **the forge** has the painter. The app switches between
-them by itself (it unloads the language model, rests the voices, starts the
-container, and puts it all back), and shows the world's lore and tales while you
+them by itself (it unloads the language model, Parley's or Ollama's, rests the voices,
+starts the container, and puts it all back), and shows the world's lore and tales while you
 wait. On different machines they don't wait for each other: a picture is painted
 as soon as it's asked for, and the table goes on talking meanwhile. The
 storyteller and the voices are asked apart, so only the one on ComfyUI's machine
@@ -82,16 +82,17 @@ hour, or waits behind other work for an hour and a half, is taken off ComfyUI
 instead of being left there.
 
 **Connections**, at the top right of every page, shows what's there and takes
-another address for either; the host can do it at the table too, so also while
-trying a campaign out. Neither needs the other. Without Parley there's nothing
-about voices or the storyteller to see in the workshop, and without ComfyUI
-nothing about painting. Another Parley can be connected while the forge is lit: the old one gets
+another address for any of them; the host can do it at the table too, so also while
+trying a campaign out. None needs another. Without Parley nobody is heard, but
+you can still pick voices for a campaign you pack. Without Parley and Ollama
+there's no storyteller in the workshop, and without ComfyUI nothing about
+painting. Another Parley can be connected while the forge is lit: the old one gets
 back what it lent first. Only another ComfyUI waits until the picture being
 painted is done. If the storyteller won't load again after painting, the table
 comes back anyway and says so.
 
-The storyteller is whatever language model Parley has loaded: the app never swaps it
-by itself. When none is loaded, or the one Parley was set to didn't load, the button
+The storyteller is whatever language model Parley has loaded, or else the one you
+picked in Ollama. The app never swaps Parley's by itself. When none is loaded, or the one Parley was set to didn't load, the button
 at the top says **Pick a model** and Connections lists what Parley has. **Load** puts
 one in use, or changes it at any other time, for everybody on that Parley. Models
 that run at a company are in the list too, and are only used when you pick them.
@@ -137,7 +138,7 @@ Set these on the command line or in a file called `.env`:
 | `TTA_PLAY_PORT`, `TTA_CREATE_PORT` | both | Other ports |
 | `TTA_CREATE_URL`, `TTA_PLAY_URL` | `play`, `create` | Where **Build** and **Play**, at the top of the start page, lead: each to the other one. Only needed if that isn't at its port of the same machine. If the other one isn't running, **Build** opens the workshop on GitHub Pages |
 
-Both work without either service: people then write instead of speak, and you
+Both work without any of these services: people then write instead of speak, and you
 bring your own pictures. You can also connect them later, in the app.
 
 **On Linux, with Parley or ComfyUI on the same machine**, add the second file. It

@@ -23,7 +23,10 @@ export class Ollama {
     try {
       const r = await fetch(`${url}/api/tags`, { signal: AbortSignal.timeout(4000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return { up: true, model, items: modelsIn(await r.json()) ?? [] };
+      const items = modelsIn(await r.json()) ?? [];
+      // an address alone is enough to begin with
+      if (!model && this.cfg.url === url) this.cfg.model = firstOf(items);
+      return { up: true, model: this.cfg.model, items };
     } catch (e) { return { up: false, error: (e as Error).message, model, items: [] }; }
   }
 
@@ -39,6 +42,12 @@ export class Ollama {
     const j = await r.json().catch(() => null) as { message?: { content?: string }; error?: string } | null;
     if (!r.ok) throw new Error(`Ollama: ${j?.error ?? `HTTP ${r.status}`}`);
     return (j?.message?.content ?? "").replace(/^[\s\S]*<\/think>/, "").trim();
+  }
+
+  /** What it holds on the GPU right now, whoever asked for it. */
+  async loaded(): Promise<{ id: string; gb: number }[]> {
+    const r = await fetch(`${this.cfg.url}/api/ps`, { signal: AbortSignal.timeout(2000) }), j = await r.json() as { models?: { name: string; size_vram?: number }[] };
+    return (j.models ?? []).filter((m) => m.size_vram).map((m) => ({ id: m.name, gb: m.size_vram! / 1e9 }));
   }
 
   /** Takes the model off the GPU, to make room for painting. The next question loads it again. */

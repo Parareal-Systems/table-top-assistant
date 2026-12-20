@@ -11,6 +11,7 @@ import { Parley } from "../adapters/parley.ts";
 import { ROOT, type Config } from "../config.ts";
 import { makeSeamless } from "../pictures.ts";
 import { Resources } from "../resources.ts";
+import { Store } from "../db.ts";
 
 export type Say = (line: string) => void;
 /** One picture. `out` files are written without an ending; the finisher adds it. */
@@ -43,13 +44,27 @@ export async function finishPicture(cfg: Config, forge: Forge, work: string, j: 
   await makeSeamless(png, to);
 }
 
+/** The Ollama to make room: the one in the settings, or the one picked in the app where that keeps its worlds here.
+ *  Any other is somebody else's, so it's only mentioned. */
+export async function ollamaFor(cfg: Config, say: Say): Promise<Ollama> {
+  const file = join(cfg.dataDir, "tta.sqlite");
+  if (!cfg.ollama.url && existsSync(file)) {
+    try { const o = new Store(file).meta<{ ollama?: Config["ollama"] }>("connections")?.ollama; if (o?.url) return new Ollama({ ...o }); } catch { /* not readable from here */ }
+  }
+  const mine = new Ollama({ ...cfg.ollama });
+  if (mine.cfg.url) { await mine.status(); return mine; } // finds a model if none is named
+  const there = await new Ollama({ url: "http://127.0.0.1:11434", model: "" }).loaded().catch(() => []);
+  if (there.length) say(`note: Ollama has ${there.map((m) => `${m.id} (${m.gb.toFixed(1)} GB)`).join(", ")} on the GPU, which leaves less for painting. With TTA_OLLAMA_URL and TTA_OLLAMA_MODEL set, its model is unloaded first`);
+  return mine;
+}
+
 export interface PaintOptions { artDirection: (j: PaintJob) => string; say: Say; reason: string; /** Keep each raw picture here, so a bad cut can be redone without repainting. */ raw?: (j: PaintJob) => string; keepForge?: boolean; prefix?: string; done?: (j: PaintJob) => void }
 
 /** Returns the ids that failed. */
 export async function paintAll(cfg: Config, jobs: PaintJob[], o: PaintOptions): Promise<string[]> {
   if (!jobs.length) return [];
   const { say } = o, { work, forge } = painter(cfg);
-  const parley = new Parley(cfg.parley), res = new Resources(cfg, parley, forge, {}, () => undefined, new Ollama(cfg.ollama));
+  const parley = new Parley(cfg.parley), res = new Resources(cfg, parley, forge, {}, () => undefined, await ollamaFor(cfg, say));
   const name = (j: PaintJob) => `${o.prefix ?? ""}${j.id}`.replace(/[^\w-]/g, "-");
   const failed: string[] = [], done = new Set<string>();
   const finish = async (j: PaintJob, png: string) => {

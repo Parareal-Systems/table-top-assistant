@@ -5,7 +5,13 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import type { Npc } from "@tta/engine";
-import { firstOf, modelsIn } from "../src/adapters/ollama.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { firstOf, modelsIn, Ollama } from "../src/adapters/ollama.ts";
+import { ollamaFor } from "../src/campaign/paint.ts";
+import { loadConfig } from "../src/config.ts";
+import { Store } from "../src/db.ts";
 import type { Connections } from "../src/connections.ts";
 import { spoken } from "../src/npcs.ts";
 import type { ResourceState } from "../src/resources.ts";
@@ -71,4 +77,16 @@ test("only what was said is kept of an answer, and models are told apart", () =>
   assert.equal(spoken("Mara: *sighs* We have water for two days.", "Mara Venn"), "We have water for two days.");
   assert.equal(modelsIn({ devices: [] }), undefined);
   assert.equal(firstOf(modelsIn({ models: [{ name: "big:cloud" }, { name: "coder:7b" }] })!), "coder:7b");
+});
+
+test("an address alone finds a model, and a build makes room with the Ollama picked in the app", async (t) => {
+  const o = await ollama(t), one = new Ollama({ url: o.url, model: "" });
+  assert.equal((await one.status()).model, "talker:9b");
+  assert.ok(one.on);
+  const dataDir = mkdtempSync(join(tmpdir(), "tta-ollama-"));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  new Store(join(dataDir, "tta.sqlite")).meta("connections", { ollama: { url: o.url, model: "some-coder:14b" } });
+  const cfg = { ...loadConfig(), dataDir, ollama: { url: "", model: "" } };
+  assert.deepEqual((await ollamaFor(cfg, () => undefined)).cfg, { url: o.url, model: "some-coder:14b" });
+  assert.deepEqual((await ollamaFor({ ...cfg, ollama: { url: o.url, model: "" } }, () => undefined)).cfg, { url: o.url, model: "talker:9b" }, "the settings come first");
 });

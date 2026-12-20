@@ -58,10 +58,13 @@ Left for later:
 - [ ] A drafted trigger should say what it had to guess. Ask for a door that isn't on the map and it picks one that is
 - [ ] Rewrites bend a fact now and then (a 12B model). Mark what changed, next to the old text
 - [ ] "Rewrite" is missing on a world's tagline, quest summaries, map notes, a need's task and the hint before a roll
+- [ ] Try Ollama from the page on GitHub, with `OLLAMA_ORIGINS` set
+- [ ] A campaign build only unloads an Ollama it knows from the settings, or from an app that keeps its worlds in the same folder. One picked in the app in Docker is only mentioned
 
 ## 4. Art
 
 - [x] All three sample campaigns and the template, every picture looked at
+- [ ] The Last Shelter: Mara has no slate in her hands, the feral stalker has patches like cloth, the root tendril stands like a person
 
 ## 5. Play-through checks (in the browser)
 
