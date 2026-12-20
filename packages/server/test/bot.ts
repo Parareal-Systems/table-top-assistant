@@ -62,6 +62,10 @@ export class Bot {
   raw: string[] = [];
   file: unknown;
   private tick = 0;
+  /** Which kind of message each of `errors` answers. */
+  private refs: string[] = [];
+  private pings = 0;
+  private ponged = 0;
   private waiters: (() => void)[] = [];
 
   async join(url: string, room: string, name = "Robin"): Promise<this> {
@@ -83,7 +87,8 @@ export class Bot {
     if (m.t === "party") this.party = m.characters;
     if (m.t === "world") for (const k of ["npcs", "quests", "ruleset"] as const) if (m[k]) (this as Record<string, unknown>)[k] = m[k];
     if (m.t === "log") this.log.push(m.entry);
-    if (m.t === "error") this.errors.push(m.text);
+    if (m.t === "error") { this.errors.push(m.text); this.refs.push(m.ref); }
+    if (m.t === "pong") this.ponged = m.at;
     if (m.t === "prompt") { this.prompt = m.prompt; if (m.prompt) this.send({ t: "pc.react", id: m.prompt.id, key: m.prompt.options[0].key }); }
     if (m.t === "party.file") this.file = m.file;
     for (const w of this.waiters.splice(0)) w();
@@ -95,15 +100,19 @@ export class Bot {
       await new Promise<void>((r) => { const t = setTimeout(r, 100); this.waiters.push(() => { clearTimeout(t); r(); }); });
     }
   }
-  /** Sends and waits for the answer to settle. Returns the error, if any. */
+  /** Sends and waits for the answer to settle. Returns this action's error, if any. */
   async do(m: Record<string, unknown>): Promise<string | null> {
-    const e = this.errors.length;
+    const e = this.errors.length, at = ++this.pings;
     this.send(m);
-    // the server answers in order, so a ping after it marks the end of most actions
+    // the server takes messages in order, so once it answers the ping it has started on this one, however slow it is
+    this.send({ t: "ping", at });
+    await this.until(() => this.ponged >= at, `the server to take ${m.t}`);
+    // some actions go on a little longer: wait until it's quiet
     let last = -1;
     const end = Date.now() + 3000;
-    while (Date.now() < end) { await new Promise((r) => setTimeout(r, 15)); if (this.tick === last && this.tick > 0) break; last = this.tick; }
-    return this.errors[e] ?? null;
+    while (Date.now() < end) { await new Promise((r) => setTimeout(r, 15)); if (this.tick === last) break; last = this.tick; }
+    // an earlier action's error can still come in now, and isn't this one's
+    return this.errors.find((_, i) => i >= e && this.refs[i] === m.t) ?? null;
   }
   get mine(): Character[] { return this.party.filter((c) => c.inParty); }
   npc(name: string): View { const n = this.npcs.find((x) => x.name.startsWith(name)); if (!n) throw new Error(`${name} isn't known yet`); return n; }

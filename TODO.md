@@ -87,7 +87,7 @@ Left for later:
 - [ ] Two programs painting at once on one ComfyUI (a campaign built beside the app) still push each other's models out. Let them take turns
 - [ ] A world's textures in one job, so the models load once instead of once a texture
 - [x] "new pictures at the table need a ComfyUI" passes when a real ComfyUI answers at 127.0.0.1:8188
-- [ ] The full test run is flaky (workshop, triggers), each passing alone
+- [x] The full test run no longer fails at random: the test player waits for a slow server, and blames an error on the action it belongs to
 - [ ] A tab that was open during an update goes on with the old version until it's reloaded. It should notice and offer to reload
 - [x] Tests talk to a stand-in for Parley, so they never need the real one
 - [x] Only Breeze voices, the narrator's too, with effects for rats, giants, ghosts and radios; every line equally loud
