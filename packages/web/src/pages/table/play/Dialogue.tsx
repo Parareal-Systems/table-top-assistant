@@ -98,7 +98,7 @@ function Shop({ s, npc, send }: { s: TableState; npc: NpcView; send: Send }) {
   const mine = inParty(s).filter((c) => controls(s, c));
   const [who, setWho] = useState(myHero(s)?.id ?? mine[0]?.id ?? "");
   const ch: Character | undefined = mine.find((c) => c.id === who) ?? mine[0];
-  if (!ch) return <div className="muted">Pick a hero first, and come back with a purse.</div>;
+  if (!ch) return <div className="muted">Choose a hero to trade.</div>;
   const total = Object.entries(ch.coins).reduce((a, [k, v]) => a + v * (rs.currency.find((c) => c.key === k)?.value ?? 1), 0);
   const sellable = ch.inventory.map((it) => ({ it, worth: sellPrice(rs, it) })).filter((x) => x.worth && !x.it.equipped);
   return (
@@ -109,7 +109,7 @@ function Shop({ s, npc, send }: { s: TableState; npc: NpcView; send: Send }) {
           const def = rs.items.find((i) => i.key === x.item), price = x.price * (rs.currency.find((c) => c.key === x.currency)?.value ?? 1);
           return <div key={x.item} className="shop-row"><Tip block className="grow" content={<ItemTip def={def} rs={rs} />}><span className="item-name" tabIndex={0}>{def?.icon} {def?.name ?? x.item}</span></Tip><span className="muted small">{x.price} {x.currency}</span><button className="small" disabled={price > total} title={price > total ? "Not enough coin" : ""} onClick={() => send({ t: "shop.buy", charId: ch.id, npcId: npc.id, item: x.item })}>Buy</button></div>;
         })}</div>
-        <div><h4>Your things</h4>{sellable.map(({ it, worth }) => <div key={it.id} className="shop-row"><span className="grow"><ItemName item={it} rs={rs} qty={it.qty} /></span><span className="muted small">{worth!.amount} {worth!.currency}</span><button className="small" onClick={() => send({ t: "shop.sell", charId: ch.id, npcId: npc.id, itemId: it.id })}>Sell</button></div>)}{!sellable.length && <div className="muted small">Nothing they'd pay for. Things you're wearing don't show here.</div>}</div>
+        <div><h4>Sell</h4>{sellable.map(({ it, worth }) => <div key={it.id} className="shop-row"><span className="grow"><ItemName item={it} rs={rs} qty={it.qty} /></span><span className="muted small">{worth!.amount} {worth!.currency}</span><button className="small" onClick={() => send({ t: "shop.sell", charId: ch.id, npcId: npc.id, itemId: it.id })}>Sell</button></div>)}{!sellable.length && <div className="muted small">Nothing to sell. Equipped items are hidden.</div>}</div>
       </div>
     </div>
   );

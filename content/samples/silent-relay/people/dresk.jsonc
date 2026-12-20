@@ -20,7 +20,7 @@
     {
       "key": "gun",
       "ask": "That's the cleanest gun on the front.",
-      "reply": "Thank you. It's forty minutes every morning, or fifty if the ash has got in the feed. Her name's Patience. You want to say good morning to her before you touch her, or she jams. That isn't in the manual, but any gunner will tell you. You can hold the cloth for me, if you like.",
+      "reply": "Forty minutes every morning. Fifty if there’s ash in the feed. Her name’s Patience. Say good morning before you touch her or she jams. They left that out of the manual.",
       "trust": 1,
     },
     {
@@ -39,7 +39,7 @@
     {
       "key": "letters",
       "ask": "Who are the letters for?",
-      "reply": "The families. I do them every month, just to say the lads are keeping well. I know. I know they're not. But nobody's told them, and I don't think anybody means to. I did try to write the other kind of letter, once. I got as far as the date, and then I didn't know what you put.",
+      "reply": "Their families. Every month I write that the lads are well. Nobody’s told them otherwise. I tried writing the other kind of letter once. Got as far as the date.",
       "trust": 1,
       "needs": 2,
     },

@@ -101,10 +101,10 @@ function DraftLore({ world, onClose, onCreated }: { world: World; onClose: () =>
     <Modal title="Draft lore with the storyteller" onClose={onClose} wide footer={<>
       <button onClick={onClose}>Cancel</button>
       <Busy onClick={async () => setDraft(await post<Partial<LoreEntry>>(`/api/worlds/${world.id}/lore/draft`, { request }))}>{draft ? "Try again" : "Write it"}</Busy>
-      {draft && <Busy className="primary" onClick={async () => onCreated((await post<LoreEntry>(`/api/worlds/${world.id}/lore`, draft)).id)}>Keep it</Busy>}
+      {draft && <Busy className="primary" onClick={async () => onCreated((await post<LoreEntry>(`/api/worlds/${world.id}/lore`, draft)).id)}>Save</Busy>}
     </>}>
       <div className="col">
-        <Field label="What should it be about?" hint="The storyteller knows the world's tone and existing lore. Writing takes 10 to 40 seconds, and needs table mode."><input autoFocus value={request} onChange={(e) => setRequest(e.target.value)} placeholder="a smugglers' guild that runs the harbour at night" /></Field>
+        <Field label="What should it be about?" hint="Uses this world's tone and lore. Requires table mode (10–40 seconds)."><input autoFocus value={request} onChange={(e) => setRequest(e.target.value)} placeholder="a smugglers' guild that runs the harbour at night" /></Field>
         {draft && (
           <div className="card flat">
             <h3>{draft.title} <span className="badge">{draft.category}</span></h3>

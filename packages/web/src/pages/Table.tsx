@@ -262,7 +262,7 @@ function SaveGame({ s, send, onClose }: { s: TableState; send: Send; onClose: ()
     <Modal title="Save the campaign" onClose={onClose} footer={<><button onClick={onClose}>Cancel</button><button className="primary" onClick={() => { send({ t: "game.save", label }); onClose(); }}>Save</button></>}>
       <form className="col" onSubmit={(e) => { e.preventDefault(); send({ t: "game.save", label }); onClose(); }}>
         <Field label="Name this save"><input autoFocus value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder="Before the bell tower" /></Field>
-        <p className="small muted">Everything is kept: the story, the party and their bags, the maps, and a fight in the middle. It's one file next to the campaign's package. Pick it up again from the start page, on this machine or wherever you take the two files.</p>
+        <p className="small muted">Saves all progress, including active fights. Resume from the start page. To play elsewhere, take both the save and the campaign bundle.</p>
       </form>
     </Modal>
   );
@@ -377,7 +377,7 @@ function TokenCard({ t, s, dm, send, onClose, attacks = [], raised }: { t: Token
       {dm && (
         <div className="row">
           <button className="small" onClick={() => send({ t: "map.token", token: { ...t, hidden: !t.hidden } })}>{t.hidden ? "Show to players" : "Hide from players"}</button>
-          <button className="small" onClick={() => { const n = prompt("Name", t.name); if (n) send({ t: "map.token", token: { ...t, name: n } }); }}>Rename</button>
+          <button className="small" onClick={() => { const n = prompt("Token name", t.name); if (n) send({ t: "map.token", token: { ...t, name: n } }); }}>Rename</button>
           <button className="small danger" onClick={() => { send({ t: "map.token.remove", id: t.id }); onClose(); }}>Remove</button>
         </div>
       )}

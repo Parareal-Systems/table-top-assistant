@@ -10,7 +10,7 @@
   "voiceStyle": "Calm, low and direct. Uses names, numbers and concrete details. Rarely raises her voice; when frightened, becomes more formal.",
   "motivation": "Keep Haven alive without turning it into a place people are afraid to live.",
   "secrets": "She has been diverting a small amount of emergency water to the sickroom and has falsified the cistern readings to hide it.",
-  "greeting": "You made it through the gate. Good. Sit down if your legs still work. We have a problem, and it is not getting smaller.",
+  "greeting": "You made it. Good. Pull up a chair. We need to talk about water.",
   "disposition": "neutral",
   "casting": { "sex": "woman", "age": 52 },
   "voice": "breeze: Warm_Low",
@@ -19,18 +19,18 @@
     {
       "key": "supplies",
       "ask": "How bad are the supplies?",
-      "reply": "Three weeks of food if we keep the current ration. Less if the grow beds fail. The cistern is worse. I can stretch it, but I cannot make water appear by writing smaller numbers.",
+      "reply": "Three weeks of food at current rations. Less if the grow beds fail. Water’s worse. I can’t fill the cistern by writing smaller numbers.",
       "reveals": true,
     },
     {
       "key": "greenhouse",
       "ask": "Why Greenhouse 06?",
-      "reply": "Because it may still have seed stock, preserved food, nutrient packs, maybe even a working water recycler. We do not need a miracle. We need something that works.",
+      "reply": "Seeds, preserved food, nutrient packs. Maybe even a working water recycler. Any one of those buys us time.",
     },
     {
       "key": "signal",
       "ask": "Who has been transmitting?",
-      "reply": "The beacon is automated. That is what the technicians say. But yesterday it changed its cycle. It sent a maintenance request with a human access code. Nobody here has used that code in eleven years.",
+      "reply": "The technicians say it’s automatic. Yesterday it broke its routine and sent a maintenance request with a human access code. Nobody’s used that code in eleven years.",
     },
   ],
   "recruit": {

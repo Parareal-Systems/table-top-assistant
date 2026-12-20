@@ -8,12 +8,12 @@
   "voiceStyle": "Light, quick and a little too casual. Makes small jokes and then checks whether they landed. Says 'apparently' about facts concerning herself. Slows right down when she's telling the truth.",
   "motivation": "She wants to find out who she is, and she's afraid the answer is nobody in particular. Most of all she wants to know why this place feels like hers.",
   "secrets": "Four days ago she crossed the bridge and paid the toll with the only thing the keeper asked for. She can find anything in this inn in the dark, and has told no one, because she thinks it would sound like casing the place.",
-  "greeting": "Hello. You can have this stool if you like, I'm not attached to it. I'm not attached to much at the moment. They call me Mitten, on the grounds that I've got one and a half pairs.",
+  "greeting": "Want this stool? I’m not attached to it. Or to much of anything lately. They call me Mitten. I’ve got a pair and a half.",
   "topics": [
     { "key": "mittens", "ask": "What happened to the other mitten?", "reply": "No idea. This one's good, look, somebody's done a star on it. They've gone wrong just there and gone back and fixed it. You don't do that for a shop. So somebody likes me, apparently. Or somebody liked whoever I pinched it off.", "trust": 1 },
     { "key": "soup", "ask": "How's the soup?", "reply": "It wants salt. It always wants salt, she puts it in at the start and then forgets. I mean, I'd imagine. I've only been here four days.", "trust": 1 },
     { "key": "home", "ask": "You know this place rather well, don't you?", "needs": 2, "reveals": true,
-      "reply": "All right. Keep your voice down. I know which drawer the good spoons are in. I know the third stair creaks, and I step over it, and I've never been told. I paid the giant with my name, because it was all she wanted and she was so nice about it. And I came down here, because my feet did. I'm lying in that little room at night and I know what the ceiling looks like with the light off. I don't want to go home. I think I might be home. I just can't prove it to anybody." },
+      "reply": "Keep your voice down. I know where the good spoons are. I step over the third stair because it creaks. Nobody told me. I gave the giant my name and my feet brought me here. Last night I knew every mark on the ceiling in the dark. I think I’m home. How do I prove it?" },
   ],
   "recruit": {
     "classKey": "rogue",

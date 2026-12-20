@@ -36,8 +36,8 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
   const classes = rs.classes ?? [], [h, setH] = useState({ name: hero?.name ?? "", classKey: hero?.classKey ?? classes[0]!.key, level: hero?.level ?? 1, ancestry: hero?.ancestry ?? "", background: hero?.background ?? "", appearance: hero?.appearance ?? "", story: hero?.story ?? "", color: hero?.color ?? "#4c8fa8" }), { pictures } = useGear();
   const up = (p: Partial<typeof h>) => setH({ ...h, ...p }), cls = classes.find((c) => c.key === h.classKey), dirty = hero && (["name", "ancestry", "background", "appearance", "story", "color", "classKey"] as const).some((k) => h[k] !== (hero[k] ?? (k === "color" ? "#4c8fa8" : ""))), lost = !!hero && !knowsCalling(rs, hero);
   return (
-    <Modal title={hero ? hero.name : "A new hero"} wide onClose={onClose} footer={<>
-      {hero && <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${hero.name}, with everything they carry?`)) return; await del(`/api/characters/${hero.id}`); await onChanged(null); }}>Delete</Busy>}
+    <Modal title={hero ? hero.name : "New hero"} wide onClose={onClose} footer={<>
+      {hero && <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${hero.name} and their inventory?`)) return; await del(`/api/characters/${hero.id}`); await onChanged(null); }}>Delete</Busy>}
       {hero && <SaveOne world={world} kind="heroes" ids={[hero.id]} dirty={!!dirty && "Save them first"} />}
       <span className="grow" /><button onClick={onClose}>Close</button>
       <Busy className="primary" disabled={!h.name.trim() || (!!hero && !dirty)} onClick={async () => { const c = hero ? await put<Character>(`/api/characters/${hero.id}`, h) : await post<Character>(`/api/worlds/${world.id}/characters`, h); toast(hero ? "Saved" : `${c.name} is ready`, "good"); await onChanged(c); }}>{hero ? "Save" : "Make them"}</Busy>
@@ -52,11 +52,11 @@ function HeroForm({ world, rs, hero, onClose, onChanged }: { world: World; rs: R
         )}
         <div className="col">
           <div className="row nowrap"><Field label="Name" className="grow"><input autoFocus value={h.name} onChange={(e) => up({ name: e.target.value })} /></Field><Field label="Colour"><input type="color" value={h.color} onChange={(e) => up({ color: e.target.value })} /></Field></div>
-          {lost && <Field label="Calling" hint="The one they had isn't in these rules. With another they start over as the same person: their scores, skills and gear are new."><Pick value={cls ? h.classKey : undefined} empty={`${hero.classKey}, not in these rules`} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => up({ classKey: v || hero.classKey })} /></Field>}
+          {lost && <Field label="Calling" hint="This calling is unavailable. Choosing another resets scores, skills and gear."><Pick value={cls ? h.classKey : undefined} empty={`${hero.classKey}, not in these rules`} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => up({ classKey: v || hero.classKey })} /></Field>}
           {!hero && <><div className="row nowrap"><Field label="Calling" className="grow"><Pick value={h.classKey} options={classes.map((c) => ({ key: c.key, label: c.name }))} onChange={(v) => v && up({ classKey: v })} /></Field><Field label="Level"><Num width={72} min={1} max={rs.progression?.xp.length ?? 20} value={h.level} onChange={(v) => up({ level: v ?? 1 })} /></Field></div>
-            {cls && <p className="muted small" style={{ margin: 0 }}>{cls.summary} Scores, skills and gear start as recommended, and the player can change them.</p>}</>}
+            {cls && <p className="muted small" style={{ margin: 0 }}>{cls.summary} Players can change the suggested scores, skills and gear.</p>}</>}
           <div className="row nowrap"><Field label="People" className="grow"><input value={h.ancestry} onChange={(e) => up({ ancestry: e.target.value })} placeholder="dwarf" /></Field><Field label="Background" className="grow"><input value={h.background} onChange={(e) => up({ background: e.target.value })} placeholder="ferry pilot" /></Field></div>
-          <Prose kind="looks" label="Looks" hint={pictures ? "Their picture is painted from this." : undefined} value={h.appearance} onChange={(v) => up({ appearance: v })} about={() => aboutThem({ ...h, role: cls?.name, appearance: "" })} />
+          <Prose kind="looks" label="Looks" hint={pictures ? "Used to generate the portrait." : undefined} value={h.appearance} onChange={(v) => up({ appearance: v })} about={() => aboutThem({ ...h, role: cls?.name, appearance: "" })} />
           <Prose kind="story" label="Story" rows={4} value={h.story} onChange={(v) => up({ story: v })} about={() => aboutThem({ ...h, role: cls?.name, story: "" })} />
         </div>
       </div>

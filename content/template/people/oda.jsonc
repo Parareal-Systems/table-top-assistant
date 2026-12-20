@@ -16,11 +16,11 @@
   "motivation": "She wants the chapel lamp burning again before one of the false lights leads a boat into deep water. She also wants to know that the keeper's long watch will finally be allowed to end.",
   "secrets": "Oda has known for years that the keeper is dead. When the others stopped going to the chapel, she continued taking him oil in secret. Nine nights ago her knees finally failed her. Pell offered to make the next crossing, and she has not told him that the keeper was never alive to begin with.",
   "knows": ["keeper"],
-  "greeting": "Come in out of that damp. There's eel stew on the stove and bread under the cloth. Sit where it's warm. The ferry's done for the night, mind, but there's room at my table.",
+  "greeting": "Come warm yourself. Eel stew’s on the stove, bread’s under the cloth. Ferry’s done for the night, but there’s room at my table.",
   "topics": [
-    { "key": "lamp", "ask": "What happened to the lamp?", "reply": "Went out nine nights ago. Two hundred years that lamp showed the safe channel, through fog and flood and every foolish shortcut a boat could take. Then, the next night, I saw three lights moving out on the marsh. No houses there. No boats, neither. One stopped when I looked straight at it. That's the trouble with a false light: it wants you to think it's waiting for you.", "setFlags": ["asked.lamp"] },
-    { "key": "cross", "ask": "Will you take us to the chapel?", "reply": "Aye. I'll take you to the landing. I won't charge you, and I won't wait there; the tide's no friend to a boat left sitting. When you're ready to come back, put a candle on the chapel steps where I can see it. And if another light comes drifting toward you, let it drift. Don't wave, don't call, don't follow. Mind your light." },
-    { "key": "pell", "ask": "Who's that by the stove?", "reply": "Pell Harrow. Best lamplighter this village ever had. Ten years he went from door to door, and you could set your clock by him. Since the chapel went dark, he hasn't lit so much as a wick. There's a thing weighing on him. I won't pull it out of him, but you might get him talking if you ask about that pole. He likes explaining the pole." },
+    { "key": "lamp", "ask": "What happened to the lamp?", "reply": "Went out nine nights ago. For two hundred years it showed us the safe channel. Next night I saw three lights on the marsh. No houses there. No boats, neither. When I looked straight at one, it stopped. Like it was waiting for me.", "setFlags": ["asked.lamp"] },
+    { "key": "cross", "ask": "Will you take us to the chapel?", "reply": "Aye. Free passage to the landing, but the tide won’t let me wait. Set a candle on the chapel steps when you want me back. If a light drifts your way, don’t wave, don’t call, don’t follow." },
+    { "key": "pell", "ask": "Who's that by the stove?", "reply": "Pell Harrow. For ten years you could set your clock by his rounds. Since the chapel went dark he hasn’t lit a wick. Ask him about that pole. He loves explaining the pole." },
   ],
   "shop": [
     { "item": "potion-healing", "price": 40, "currency": "gp" },

@@ -115,7 +115,7 @@ export function TurnHud({ s, t, send, aim, setAim }: { s: TableState; t: Turn; s
       <div className="th-end">
         <button className={anythingLeft ? "" : "primary"} disabled={turn.deathSave === "pending"} onClick={() => { setAim(null); send({ t: "turn.end" }); }}>End turn</button>
         {anythingLeft && <small className="muted">You can still act</small>}
-        <button className="small ghost" onClick={() => { if (confirm("Run from this fight? You fall back, and the foes stay where they are.")) send({ t: "fight.flee" }); }}>Run away</button>
+        <button className="small ghost" onClick={() => { if (confirm("Retreat? Enemies stay where they are.")) send({ t: "fight.flee" }); }}>Run away</button>
       </div>
     </div>
   );

@@ -25,7 +25,7 @@
     {
       "key": "message",
       "ask": "What's it transmitting?",
-      "reply": "Withdraw. It is finished. Those four words, and eleven seconds to listen for an answer, and then the four words again. It cannot stop until it is acknowledged. An officer must say, received, understood, aloud, on the open channel, where everyone will hear it. No officer has dared, and I have logged a hundred and eighty-four days. Wait. No. No, that was only the pipes.",
+      "reply": "Withdraw. It is finished. Eleven seconds for a reply. Then it repeats. An officer must say ‘Received, understood’ aloud on the open channel. Everyone will hear. A hundred and eighty-four days and no one’s dared. Wait. No. Just the pipes.",
       "setFlags": ["knows_ack"],
     },
     {

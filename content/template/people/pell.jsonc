@@ -10,13 +10,13 @@
   "voiceStyle": "Quiet and slightly hesitant. Sentences run together with 'and' and 'only', then trail off. Apologises too often. When he talks about lamps his voice becomes precise and confident; when the chapel is mentioned, that confidence disappears.",
   "motivation": "He wants the chapel lamp restored, but first he needs to know whether the keeper blamed him for turning back. He has mistaken a sensible act of caution for a terrible betrayal.",
   "secrets": "Nine nights ago it was Pell's turn to carry oil to the chapel. Halfway across the marsh he saw a second light where no light belonged. He remembered the old warning and turned back. He believes the keeper was left waiting for him, and that the lamp went out because he was afraid.",
-  "greeting": "Oh. Hello. Were you wanting the stove? I can shift over. Mind the pole, though; it rolls if you nudge it, and I've only just got it to sit still.",
+  "greeting": "Oh, did you want the stove? I can shift over. Mind the pole. I’ve only just got it to sit still.",
   "topics": [
     // "trust" is what they gain from being asked. "needs" is how much must be there first.
     { "key": "pole", "ask": "That's a fine pole.", "reply": "Oh, thank you. It's for the high lamps, see. You hook the little door open with this end, then lift the taper up to the wick. There's a knack to it, especially when the wind comes off the water. I could do every lamp along the quay before Oda's kettle boiled. Could, anyway. It's a good pole. Nothing wrong with the pole.", "trust": 1 },
     { "key": "dark", "ask": "Does the dark never bother you, in your trade?", "reply": "It never used to. The children would follow me on the rounds, and I'd tell them the dark was only a room with the lamp put out. They liked that. I thought it was a comfort. Then I saw a light moving over the marsh, and it looked just like the chapel lamp from a distance. Only it wasn't. I haven't been out after dusk since. Oda lets me sit here. She doesn't ask.", "trust": 1 },
     { "key": "fault", "ask": "What isn't the pole's fault, Pell?", "needs": 2, "reveals": true,
-      "reply": "The chapel lamp. It was my turn to take the oil over. I got halfway there and saw a light out on the water, where there shouldn't have been one. I knew the old warning. I knew what it meant. And I turned back. I told Oda, but I didn't tell her how frightened I was. The keeper would have been waiting for that oil. I keep thinking he wrote it down, that he wrote down how I left him there. I only want to know what he thought of me." },
+      "reply": "I was taking oil to the chapel. Halfway across, I saw a light where no boat should be. I turned back. I told Oda that much. Never told her how scared I was. The keeper would’ve been waiting. Do you think he wrote it down? What he thought of me?" },
   ],
   "recruit": {
     "classKey": "rogue",

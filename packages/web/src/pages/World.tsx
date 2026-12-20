@@ -81,8 +81,8 @@ function PlayDialog({ world, onClose }: { world: World; onClose: () => void }) {
   return (
     <Modal title="Where do you want to play?" onClose={onClose}>
       <div className="col" style={{ paddingBottom: 10 }}>
-        <button className="play-where" autoFocus onClick={() => setWhere("there")}><span>🏠</span><span><b>On another Table Top Assistant</b><small>One that's running on your computer or network. Friends can join, and with Parley connected people speak. It opens in a new tab and takes this world along.</small></span></button>
-        <button className="play-where" onClick={() => setWhere("here")}><span>{backend().here ? "🌐" : "🔧"}</span><span><b>{backend().here ? "Here, in this browser" : "Here, in the workshop"}</b><small>{backend().here ? "Nothing to install. Just you: nobody can join. People answer in writing, or out loud with a Parley connected." : "The table opens on the server you're building on."}</small></span></button>
+        <button className="play-where" autoFocus onClick={() => setWhere("there")}><span>🏠</span><span><b>On another Table Top Assistant</b><small>Send a copy to a server on your computer or network. Friends can join. Parley adds voices.</small></span></button>
+        <button className="play-where" onClick={() => setWhere("here")}><span>{backend().here ? "🌐" : "🔧"}</span><span><b>{backend().here ? "Here, in this browser" : "Here, in the workshop"}</b><small>{backend().here ? "Play solo without installing anything. Replies are text only unless you connect Parley." : "Play on this server."}</small></span></button>
       </div>
     </Modal>
   );
@@ -105,17 +105,17 @@ function PlayThere({ world, onClose, onBack }: { world: World; onClose: () => vo
   return (
     <Modal title="Play on another Table Top Assistant" onClose={onClose} footer={<>
       <button onClick={onBack}>Back</button>
-      {state === "taken" ? <button className="primary" onClick={onClose}>Done</button> : <button className="primary" disabled={!bundle.data || !to || own} onClick={open}>{bundle.loading && !bundle.data ? <><span className="spinner" /> Packing…</> : state ? "Open it again" : "Open it there"}</button>}
+      {state === "taken" ? <button className="primary" onClick={onClose}>Done</button> : <button className="primary" disabled={!bundle.data || !to || own} onClick={open}>{bundle.loading && !bundle.data ? <><span className="spinner" /> Packing…</> : state ? "Reopen tab" : "Open in new tab"}</button>}
     </>}>
       <div className="col">
-        <Field label="Its address" hint="The one you type in to open it. It has to be up to date."><input autoFocus value={at} onChange={(e) => { setAt(e.target.value); setState(""); }} onKeyDown={(e) => { if (e.key === "Enter" && bundle.data && to && !own) open(); }} placeholder="http://192.168.1.20:8800" spellCheck={false} /></Field>
-        {own && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>That's this workshop. Enter the address of the other one, or go back and play here.</p>}
+        <Field label="Server address" hint="Use the URL of an up-to-date Table Top Assistant server."><input autoFocus value={at} onChange={(e) => { setAt(e.target.value); setState(""); }} onKeyDown={(e) => { if (e.key === "Enter" && bundle.data && to && !own) open(); }} placeholder="http://192.168.1.20:8800" spellCheck={false} /></Field>
+        {own && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>That's this workshop. Enter a different address or go back to play here.</p>}
         {bundle.error && <p className="small" style={{ margin: 0, color: "var(--danger)" }}>{bundle.error}. “Try &amp; pack” shows what to fix.</p>}
-        {state === "" && <p className="muted small" style={{ margin: 0 }}>It opens in a new tab and asks you there before it adds anything. This world stays here as it is; changes you make later have to be sent again.</p>}
+        {state === "" && <p className="muted small" style={{ margin: 0 }}>Confirm the copy in the new tab. Your original stays here. Send it again to share later changes.</p>}
         {state === "waiting" && <p className="small" style={{ margin: 0 }} role="status"><span className="spinner" /> Waiting for the other tab…</p>}
-        {state === "late" && <div className="col small" role="status" style={{ gap: 8 }}><span>Nothing has answered yet. Is it running at that address? An older version can't take a world in this way: update it, or download the bundle and add it on its start page.</span><div>{keep}</div></div>}
-        {state === "asked" && <p className="small" style={{ margin: 0 }} role="status">It's there. Go on in the other tab.</p>}
-        {state === "taken" && <p className="small" style={{ margin: 0, color: "var(--good)" }} role="status">✓ Added. Have a good game!</p>}
+        {state === "late" && <div className="col small" role="status" style={{ gap: 8 }}><span>No response. Check the address and server version. For older versions, download the bundle and add it on the server's start page.</span><div>{keep}</div></div>}
+        {state === "asked" && <p className="small" style={{ margin: 0 }} role="status">Continue in the other tab.</p>}
+        {state === "taken" && <p className="small" style={{ margin: 0, color: "var(--good)" }} role="status">✓ World added.</p>}
       </div>
     </Modal>
   );
@@ -151,12 +151,12 @@ function PlayHere({ world, onClose, onBack }: { world: World; onClose: () => voi
           <Seg value={mode} onChange={setMode} options={[...(backend().here ? [] : [{ key: "party" as const, label: "Party" }]), { key: "solo-dm", label: "Solo DM" }, { key: "solo-player", label: "Solo player" }]} />
         </Field>
         <p className="muted small" style={{ margin: 0 }}>
-          {mode === "party" && "You are the DM. Friends join with the table code on their own devices, or everyone gathers around this screen."}
-          {mode === "solo-dm" && "You run the world alone: test encounters, talk to your NPCs, prepare a session."}
-          {mode === "solo-player" && "You are the player. The storyteller is your game master: it narrates, asks for rolls and moves the quest along."}
+          {mode === "party" && "You’re the DM. Share this screen or give friends the table code to join."}
+          {mode === "solo-dm" && "Test encounters, talk to NPCs and prepare a session on your own."}
+          {mode === "solo-player" && "The storyteller runs the quest and prompts you to roll."}
         </p>
         <Field label="Table name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        {mode === "party" && <Field label="PIN (optional)" hint="Players need it to join. You can leave it empty on a home network."><input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" /></Field>}
+        {mode === "party" && <Field label="PIN (optional)" hint="If set, players need this PIN to join."><input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" /></Field>}
       </div>
     </Modal>
   );
@@ -189,7 +189,7 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
           <span className="grow" />
           <Busy title="The whole world as one file, for “Import world” on the start page. Pictures stay here: pack a bundle to send those too" onClick={async () => downloadJson(`${slug(world.name)}.world.json`, await get(`/api/worlds/${world.id}/export`))}>Export all</Busy>
           <Busy className="danger" onClick={async () => {
-            if (prompt(`This deletes ${world.name} with all its maps, NPCs, lore and quests. Type the world's name to confirm.`) !== world.name) return;
+            if (prompt(`Delete "${world.name}" and all its maps, NPCs, lore and quests? Type the world name to confirm.`) !== world.name) return;
             await del(`/api/worlds/${world.id}`);
             go("/");
           }}>Delete</Busy>

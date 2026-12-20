@@ -10,7 +10,7 @@
   "voiceStyle": "Quick, dry and technical. Uses analogies from engines and plumbing. Swears at equipment, never at people.",
   "motivation": "Keep the atmospheric processor and generator running long enough to give Haven a future.",
   "secrets": "He knows the Steward network did not simply fail. He helped disconnect a control relay after it began locking people out of life-support systems.",
-  "greeting": "Mind the cable. It is live, mostly. If it sparks, do not grab it. If it stops sparking, definitely do not grab it.",
+  "greeting": "Mind the cable. If it sparks, don’t grab it. If it stops sparking, definitely don’t grab it.",
   "disposition": "friendly",
   "casting": { "sex": "man", "age": 41 },
   "voice": "breeze: Irish_Deep",
@@ -19,7 +19,7 @@
     {
       "key": "processor",
       "ask": "Can you fix the processor?",
-      "reply": "I can keep it breathing. Fixing it is a word for when you have the right parts and the machine agrees it wants to live. We have neither.",
+      "reply": "I can keep it breathing. To fix it I’d need spare parts and a machine that wants to live. We’re short on both.",
       "reveals": true,
     },
     {

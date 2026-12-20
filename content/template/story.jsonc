@@ -17,7 +17,7 @@
       "id": "ferry-house", "type": "start", "title": "The Ferry House", "map": "village", "arriveAt": "The Ferry House",
       "safe": true,                                  // the party can rest here
       "people": ["oda", "pell"],
-      "text": "The Ferry House is warm with stove heat and the smell of eel stew. Nets hang from the rafters to dry. Oda Marsh mends one by the window, where a candle burns against the fog. A thin man sits near the stove with a lamplighter's pole across his knees. He keeps his back to the glass.",
+      "text": "The Ferry House smells of eel stew. Oda Marsh mends a net by the candlelit window. A thin man by the stove grips a lamplighter’s pole across his knees. Each time the flame flickers, he looks down at his hands.",
       "dmNotes": "Oda knows the keeper is undead and has secretly kept the chapel lamp supplied with oil for years. Her knees finally gave out nine nights ago. Pell turned back on his first delivery after seeing a false light; he can be recruited after the party earns his trust and brings him the keeper's log. His guilt is misplaced: the keeper's final entry shows he was glad Pell turned back rather than follow the lure.",
       "enter": { "narrate": "Every house in Reedmouth has a candle in its window. Not one is missing. The people here may be frightened, but they have not forgotten the old rules." },
       "checks": [

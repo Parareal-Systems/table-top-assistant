@@ -19,7 +19,7 @@ export function Creatures({ rs, set, world, dirty, start, onWorld }: { rs: Rules
   const all = rs.bestiary ?? [], [sel, setSel] = useState(start ?? all[0]?.key ?? ""), m = all.find((x) => x.key === sel);
   const up = (p: Partial<MonsterDef>) => set({ ...rs, bestiary: all.map((x) => (x.key === sel ? { ...x, ...p } : x)) });
   const copy = () => {
-    const name = prompt("What is the new creature called?", m ? `Another ${m.name}` : "")?.trim();
+    const name = prompt("New creature name", m ? `Another ${m.name}` : "")?.trim();
     if (!name) return;
     const key = keyFor(name, all.map((x) => x.key)), from: MonsterDef = m ? structuredClone(m) : { key, name, summary: "", color: "#9a7f66", xp: 25, maxHp: 10, stats: {}, attacks: [] };
     set({ ...rs, bestiary: [...all, { ...from, key, name, art: undefined }] });
@@ -119,7 +119,7 @@ export function ItemModal({ item, rs, onSave, onClose }: { item: ItemDef; rs: Ru
           <Field label="Icon"><input value={it.icon ?? ""} maxLength={4} style={{ width: 56, textAlign: "center" }} onChange={(e) => up({ icon: e.target.value || undefined })} /></Field>
           <Field label="Name" className="grow"><input value={it.name} onChange={(e) => up({ name: e.target.value })} /></Field><Field label="Key"><input className="mono" value={it.key} onChange={(e) => up({ key: e.target.value })} /></Field>
         </div>
-        <Prose kind="summary" label="Description" hint="Shown when somebody hovers over it." value={it.description ?? ""} onChange={(v) => up({ description: v })} about={() => `An item called ${it.name}.`} />
+        <Prose kind="summary" label="Description" hint="Shown on hover." value={it.description ?? ""} onChange={(v) => up({ description: v })} about={() => `An item called ${it.name}.`} />
         <div className="row nowrap">
           <Field label="Rarity" className="grow"><select value={it.rarity ?? ""} onChange={(e) => up({ rarity: e.target.value || undefined })}><option value="" />{rs.rarities.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</select></Field>
           <Field label="Worth" className="grow"><input value={it.value ?? ""} onChange={(e) => up({ value: e.target.value || undefined })} /></Field>

@@ -28,7 +28,7 @@ export function Survival({ rs, set }: { rs: Ruleset; set: (r: Ruleset) => void }
       <div className="card row" style={{ alignItems: "flex-end" }}>
         <Field label="The place is called" className="grow"><input value={s.camp} onChange={(e) => up({ camp: e.target.value })} /></Field>
         <Field label="People there"><Num width={90} min={0} value={s.people} onChange={(v) => up({ people: v ?? 0 })} /></Field>
-        <button className="danger" onClick={() => { if (confirm("Take survival out of these rules? Conditions and items stay.")) { const { survival: _s, ...rest } = rs; set(rest); } }}>Take it out</button>
+        <button className="danger" onClick={() => { if (confirm("Remove survival rules? Conditions and items stay.")) { const { survival: _s, ...rest } = rs; set(rest); } }}>Remove survival</button>
       </div>
 
       <div className="card col">

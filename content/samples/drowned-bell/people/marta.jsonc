@@ -17,13 +17,13 @@
     {
       "key": "bell",
       "ask": "What was that ringing?",
-      "reply": "That was a bell, love, and we haven't got one. The old one went down through the temple floor in the great storm, in my great-grandmother's day. Now it rings every night, and every morning there's somebody in here who swears they heard their name in it. You'd want to ask Brother Fenn, up at the temple. I've asked him twice and he told me about the roof.",
+      "reply": "A bell, love. Trouble is, ours fell through the temple floor in the great storm. Now it rings every night. Some folks hear their names in it. Ask Brother Fenn at the temple. I’ve asked twice. Both times he told me about the roof.",
       "setFlags": ["asked.bell"],
     },
     {
       "key": "tobias",
       "ask": "Is it true somebody's gone missing?",
-      "reply": "Tobias Fenwick, the acolyte up at the temple. He's a good lad, he carries my flour in for me. Three days he's been gone. The sea took his little sister in the spring and he's not been right since, and now Brother Fenn tells me he's off on a pilgrimage. Well, his boots are still by my back door, and who goes on a pilgrimage with no boots on?",
+      "reply": "Tobias Fenwick, the temple acolyte. He’s been gone three days. Lost his little sister to the sea this spring. Brother Fenn says he’s on a pilgrimage. So why are his boots still by my back door?",
     },
     {
       "key": "tamsin",

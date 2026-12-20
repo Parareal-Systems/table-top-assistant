@@ -32,7 +32,7 @@ export function CampaignTab({ world }: { world: World }) {
   const pack = async () => {
     const send = (replace: boolean) => post<{ key: string; file: string; bytes: number }>(`/api/worlds/${world.id}/pack`, { ...about, key, replace });
     let r;
-    try { r = await send(false); } catch (e) { if (!(e instanceof ApiError) || e.status !== 409) throw e; if (!confirm(`There is already a campaign called "${key}". Replace it? Games that were started from it go on as they are.`)) return; r = await send(true); }
+    try { r = await send(false); } catch (e) { if (!(e instanceof ApiError) || e.status !== 409) throw e; if (!confirm(`Replace the existing campaign "${key}"? Existing games won't change.`)) return; r = await send(true); }
     setDone(r); toast("Packed. It's on the start page now.", "good");
   };
   const c = check.data;

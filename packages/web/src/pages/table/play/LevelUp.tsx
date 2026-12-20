@@ -22,7 +22,7 @@ export function LevelUp({ ch, rs, send, onClose }: { ch: Character; rs: Ruleset;
       <div className="level-up">
         <section>
           <h4>You get</h4>
-          {plan.features.map((f) => <div key={f.key} className="lu-gain"><b>{f.name}</b><div>{f.summary}</div>{f.tip && <div className="small muted">Good to know: {f.tip}</div>}</div>)}
+          {plan.features.map((f) => <div key={f.key} className="lu-gain"><b>{f.name}</b><div>{f.summary}</div>{f.tip && <div className="small muted">Note: {f.tip}</div>}</div>)}
           {plan.growth.map((g) => <div key={g.name} className="lu-gain"><b>{g.name}: {g.from} → {g.to}</b><div className="small">{g.summary}</div></div>)}
           {plan.proficiency && <div className="lu-gain"><b>Proficiency bonus +{plan.proficiency.from} → +{plan.proficiency.to}</b><div className="small">Added to every attack, spell and skill you're trained in.</div></div>}
         </section>
@@ -30,8 +30,8 @@ export function LevelUp({ ch, rs, send, onClose }: { ch: Character; rs: Ruleset;
           <h4>{sheet.hpName}</h4>
           {h.kind === "flat" ? <div className="lu-gain"><b>{h.from} → {h.to}</b><div className="small">{h.to > h.from ? "You can take more punishment from now on." : "This doesn't change this time."}</div></div> : (
             <div className="row">
-              <button className={`lu-opt${hp === "average" ? " on" : ""}`} onClick={() => setHp("average")}><b>Take the average: +{h.average + h.con}</b><small>No luck involved. {h.con ? `${h.average} and ${h.con} from Constitution. ` : ""}The usual choice.</small></button>
-              <button className={`lu-opt${hp === "roll" ? " on" : ""}`} onClick={() => setHp("roll")}><b>Roll {h.die}{h.con ? (h.con > 0 ? ` + ${h.con}` : ` − ${-h.con}`) : ""}</b><small>Could be great, could be a 1. You can't take it back.</small></button>
+              <button className={`lu-opt${hp === "average" ? " on" : ""}`} onClick={() => setHp("average")}><b>Take the average: +{h.average + h.con}</b><small>{h.con ? `${h.average} and ${h.con} from Constitution.` : "Guaranteed."}</small></button>
+              <button className={`lu-opt${hp === "roll" ? " on" : ""}`} onClick={() => setHp("roll")}><b>Roll {h.die}{h.con ? (h.con > 0 ? ` + ${h.con}` : ` − ${-h.con}`) : ""}</b><small>You must keep the roll, even a 1.</small></button>
             </div>
           )}
         </section>
