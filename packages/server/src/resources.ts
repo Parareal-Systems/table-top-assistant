@@ -4,6 +4,7 @@
 // can show a loading screen with progress while it happens.
 
 import { run, type Forge } from "./adapters/forge.ts";
+import type { Ollama, OllamaStatus } from "./adapters/ollama.ts";
 import type { Parley, ParleyStatus } from "./adapters/parley.ts";
 import type { Config } from "./config.ts";
 
@@ -19,6 +20,8 @@ export interface ResourceState {
   services: {
     /** `ready`: connected, so whatever needs it can be offered. The two don't need each other. */
     parley: (ParleyStatus & { ready: boolean; /** Its language model can be asked to write things, too. */ drafts: boolean }) | null;
+    /** A language model without voices. `shares`: on ComfyUI's machine, so it makes room for painting. */
+    ollama?: (OllamaStatus & { ready: boolean; shares: boolean }) | null;
     forge: { up: boolean; mock: boolean; ready: boolean; busy?: number; problem?: string | null } | null;
   };
   /** Which of Parley's two gave up the GPU to the forge, and so are resting now. */
@@ -42,12 +45,14 @@ export class Resources {
   private cfg: Config;
   private parley: Parley;
   private forge: Forge;
+  private ollama: Ollama | undefined;
   private saveTimings: (t: Record<string, number>) => void;
 
-  constructor(cfg: Config, parley: Parley, forge: Forge, timings: Record<string, number>, saveTimings: (t: Record<string, number>) => void) {
+  constructor(cfg: Config, parley: Parley, forge: Forge, timings: Record<string, number>, saveTimings: (t: Record<string, number>) => void, ollama?: Ollama) {
     this.cfg = cfg;
     this.parley = parley;
     this.forge = forge;
+    this.ollama = ollama;
     this.saveTimings = saveTimings;
     this.state = { mode: "table", transition: null, error: null, services: { parley: null, forge: null }, resting: { llm: false, voice: false }, shares: { llm: true, voice: true }, timings, checkedAt: 0 };
   }
@@ -77,26 +82,27 @@ export class Resources {
   }
 
   /** When each last answered. Busy, it may miss a question: that's no reason to take its buttons away. */
-  private seen = { parley: 0, forge: 0 };
-  private lately(who: "parley" | "forge", up: boolean): boolean {
+  private seen = { parley: 0, ollama: 0, forge: 0 };
+  private lately(who: "parley" | "ollama" | "forge", up: boolean): boolean {
     if (up) this.seen[who] = Date.now();
     return up || Date.now() - this.seen[who] < 60_000;
   }
   /** Connected to something else, so what was heard before doesn't count. */
   moved(): Promise<void> {
-    this.seen = { parley: 0, forge: 0 };
+    this.seen = { parley: 0, ollama: 0, forge: 0 };
     this.state.error = null;
     return this.refresh();
   }
 
   async refresh(): Promise<void> {
-    const [p, f, shares] = await Promise.all([this.parley.status().then((s) => this.adopt(s)), this.forge.health(), this.sharing()]), problem = this.forge.problem();
+    const [p, f, shares, o, near] = await Promise.all([this.parley.status().then((s) => this.adopt(s)), this.forge.health(), this.sharing(), this.ollama?.cfg.url ? this.ollama.status() : null, this.ollamaShares()]), problem = this.forge.problem();
     this.state.shares = shares;
     // what's drafted goes straight to the model, and one that runs at a company can't be reached that way
     const m = p.model, hosted = !!m?.current && (m.items?.find((i) => i.id === m.current)?.hosted ?? m.current.includes(":"));
     const talks = this.lately("parley", p.up), paints = this.lately("forge", f.up);
     this.state.services = {
       parley: { ...p, ready: this.cfg.parley.enabled && talks, drafts: this.cfg.parley.enabled && talks && !!this.cfg.parley.llmUrl && !hosted },
+      ollama: o && { ...o, ready: !!o.model && this.lately("ollama", o.up), shares: near },
       // the asset engine is started when it's needed, so its folder is enough
       forge: { up: f.up, mock: this.forge.mock, busy: f.busy, problem, ready: !problem && (!this.forge.byUrl || paints || this.state.mode === "forge") },
     };
@@ -153,6 +159,13 @@ export class Resources {
     return { llm, voice };
   }
 
+  /** Ollama loads its model whenever it's asked, so it needs no hold: it's unloaded once, and not asked while the forge burns. */
+  private async ollamaShares(): Promise<boolean> {
+    if (!this.ollama?.on || this.forge.mock || this.cfg.page) return false;
+    return this.forge.sharesGpuWith(this.ollama.cfg.url).catch(() => true);
+  }
+  get ollamaRests(): boolean { return this.state.mode === "forge" && !!this.state.services.ollama?.shares; }
+
   get busy(): boolean { return !!this.state.transition; }
 
   /** Switches mode. Resolves when the switch is done (or failed). */
@@ -177,11 +190,13 @@ export class Resources {
     const shares = target === "forge"
       ? { llm: talks && this.state.shares.llm, voice: talks && this.state.shares.voice }
       : { llm: talks && this.holding.llm, voice: talks && this.holding.voice };
+    const near = target === "forge" && await this.ollamaShares();
     const steps: Step[] = target === "forge"
       ? [
-        { key: "tales", label: "The storyteller writes down a few tales", state: shares.llm ? "pending" : "skipped" },
+        { key: "tales", label: "The storyteller writes down a few tales", state: shares.llm || near ? "pending" : "skipped" },
         { key: "llm-hold", label: "Unloading the language model", state: shares.llm && this.cfg.swap.holdLlm ? "pending" : "skipped" },
         { key: "voice-hold", label: "Resting the voices", state: shares.voice && this.cfg.swap.holdVoice ? "pending" : "skipped" },
+        ...(near ? [{ key: "ollama-unload", label: "Unloading Ollama's model", state: "pending" as const }] : []),
         { key: "forge-start", label: "Lighting the forge (ComfyUI)", state: "pending" },
       ]
       : [
@@ -238,6 +253,8 @@ export class Resources {
             s.detail = "voice service stopped until the forge is done";
           }
         });
+        // it may be asleep or gone, and then it isn't in the way
+        if (near) await step("ollama-unload", async (s) => { s.detail = await this.ollama!.unload().then(() => "unloaded", (e: Error) => e.message); });
         this.holding = { ...shares };
         this.startRenewing();
         await step("forge-start", async (s) => {
@@ -334,5 +351,5 @@ export class Resources {
 }
 
 function defaultTiming(key: string): number {
-  return ({ tales: 15, "llm-hold": 10, "voice-hold": 3, "forge-start": 90, "forge-stop": 15, "voice-release": 2, "llm-release": 40 } as Record<string, number>)[key] ?? 10;
+  return ({ tales: 15, "ollama-unload": 3, "llm-hold": 10, "voice-hold": 3, "forge-start": 90, "forge-stop": 15, "voice-release": 2, "llm-release": 40 } as Record<string, number>)[key] ?? 10;
 }

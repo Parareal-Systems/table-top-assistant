@@ -50,6 +50,7 @@ What's asked for, what's done and what's next. Order within a section is the ord
 - [x] Connect Parley and ComfyUI in the app, each without the other: voices show only with Parley, painting only with ComfyUI. Also at the table, for trying out
 - [x] Let the storyteller draft a trigger from a sentence ("when they open the box, the dead wake up")
 - [x] "Bring in" and "Save to a file" on every tab, for everything a world is made of, from worlds, bundles and files
+- [x] Connect an Ollama for dialog and drafts without voices
 - [x] "Rewrite" on the writing fields, with Parley: shorter, plainer, more vivid, or in your own words. Nothing changes until you take it
 
 Left for later:
@@ -57,10 +58,13 @@ Left for later:
 - [ ] A drafted trigger should say what it had to guess. Ask for a door that isn't on the map and it picks one that is
 - [ ] Rewrites bend a fact now and then (a 12B model). Mark what changed, next to the old text
 - [ ] "Rewrite" is missing on a world's tagline, quest summaries, map notes, a need's task and the hint before a roll
+- [ ] Try Ollama from the page on GitHub, with `OLLAMA_ORIGINS` set
+- [ ] A campaign build only unloads an Ollama it knows from the settings, or from an app that keeps its worlds in the same folder. One picked in the app in Docker is only mentioned
 
 ## 4. Art
 
 - [x] All three sample campaigns and the template, every picture looked at
+- [ ] The Last Shelter: Mara has no slate in her hands, the feral stalker has patches like cloth, the root tendril stands like a person
 
 ## 5. Play-through checks (in the browser)
 

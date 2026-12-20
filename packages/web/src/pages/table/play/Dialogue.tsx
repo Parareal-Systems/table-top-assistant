@@ -8,6 +8,7 @@ import { initials } from "../../../components/ui.tsx";
 import { assetUrl } from "../../../lib/api.ts";
 import { controls, inParty, myHero } from "../../../lib/play.ts";
 import type { Send, TableState } from "../../../lib/table.ts";
+import { hushed } from "../../../lib/session.ts";
 import type { NpcView } from "../../../lib/types.ts";
 
 const STAGE: Record<string, { text: string; help: string }> = {
@@ -31,7 +32,7 @@ export function Dialogue({ s, send, npc }: { s: TableState; send: Send; npc: Npc
   const last = [...lines].reverse().find((e) => e.type === "npc");
   const said = [...lines].reverse().find((e) => e.type === "chat");
   const afterMine = !!said && !!last && s.log.indexOf(said) > s.log.indexOf(last);
-  const resting = s.resources?.mode === "forge" || !!s.resources?.transition;
+  const resting = hushed(s.resources);
   const canSteer = s.you?.role === "dm" || !!s.room?.lead;
   const speech = live ? live.chunks.join(" ") : thinking || afterMine ? "" : last?.text ?? "";
   useEffect(() => { setText(""); setView("talk"); setMore(false); }, [npc.id]);
@@ -74,7 +75,7 @@ export function Dialogue({ s, send, npc }: { s: TableState; send: Send; npc: Npc
                 {st.stage === "willing" && <button className="primary" onClick={() => send({ t: "recruit.join", npcId: npc.id })}>Ask {shortName(npc.name)} to join you</button>}
               </div>
             )}
-            {resting && <div className="small" style={{ color: "var(--warn)" }}>The voices are resting while the forge burns, so answers come from a few set lines.</div>}
+            {resting && <div className="small" style={{ color: "var(--warn)" }}>Nobody can talk freely while the forge burns, so answers come from a few set lines.</div>}
             {asks.length > 0 && (
               <div className="dl-asks">
                 {[...fresh, ...(more ? old : [])].map((a) => <button key={a.key} className={`${a.reveals ? "reveal" : ""}${a.done ? " done" : ""}`} disabled={thinking || !!live} onClick={() => send({ t: "npc.ask", npcId: npc.id, key: a.key })}>{a.ask}</button>)}

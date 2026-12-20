@@ -42,7 +42,7 @@ export function exportWorld(store: Store, assets: Assets, world: World, o: Expor
   if (quests.length > 1 && quest) warnings.push(`A campaign has one story: "${quest.title}" goes along, and the other ${quests.length - 1} ${quests.length > 2 ? "quests stay" : "quest stays"} behind.`);
   for (const q of quest ? [quest] : []) for (const n of q.nodes) if (n.mapId && !mapKey.has(n.mapId)) warnings.push(`Scene "${n.title}" is on a map that has been deleted.`);
 
-  for (const n of npcs) if (isBreeze(n.voice) && !isShared(n.voice)) warnings.push(`${n.name} speaks with somebody's own recording. That stays here, and another table gives them a voice that suits them.`);
+  for (const n of npcs) if (isBreeze(n.voice) && !isShared(n.voice)) warnings.push(`${n.name} has a voice that only some tables have (${n.voice.replace(/^breeze: /, "").replace(/_/g, " ")}). It isn't packed, so other tables pick one that suits them. To choose it yourself, give them a voice every table has.`);
 
   const pictures: Exported["pictures"] = [], figures: CampaignArt["figures"] = [];
   const take = (name: string, id: string | undefined): boolean => {

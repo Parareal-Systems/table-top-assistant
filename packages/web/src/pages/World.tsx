@@ -181,7 +181,7 @@ function Overview({ world, onSaved }: { world: World; onSaved: (w: World) => voi
           </select>
         </Field>
         <Prose kind="tone" label="Tone and setting" hint={drafts ? "The storyteller reads this before writing NPCs, lore, quests and narration." : "What it feels like to be there."} value={w.tone} onChange={(v) => set("tone", v)} rows={4} about={() => `World: ${w.name}. ${w.tagline}`} />
-        {pictures && <Field label="Art direction" hint="Added to every texture and portrait prompt in the forge."><input value={w.artDirection} onChange={(e) => set("artDirection", e.target.value)} /></Field>}
+        {pictures && <Field label="Art direction" hint="Added to every texture and portrait prompt in the forge. Say how things are painted, not where: scenery in here ends up on people's clothes."><input value={w.artDirection} onChange={(e) => set("artDirection", e.target.value)} /></Field>}
         <Field label="World seed" hint="Maps, chests and NPC tables roll from this, so the same seed gives the same world."><input className="mono" value={w.seed} onChange={(e) => set("seed", e.target.value)} /></Field>
         <div className="row">
           <Busy className="primary" disabled={!dirty} onClick={async () => { const nw = await put<World>(`/api/worlds/${w.id}`, w); onSaved(nw); setW(nw); toast("Saved", "good"); }}>Save</Busy>

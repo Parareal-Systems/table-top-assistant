@@ -18,7 +18,7 @@ import { Recruit, Shop, Topics } from "./NpcExtras.tsx";
 import { flagsOf } from "./stage.tsx";
 
 type Voice = { voice: string; hint: string; builtin: boolean };
-type Voices = { voices: Voice[]; effects: { id: string; label: string }[]; narrator: string };
+type Voices = { voices: Voice[]; shared: Voice[]; effects: { id: string; label: string }[]; narrator: string };
 
 export function NpcsTab({ world, selected, onWorld }: { world: World; selected?: string; onWorld: (w: World) => void }) {
   const npcs = useLoad(() => get<Npc[]>(`/api/worlds/${world.id}/npcs`), [world.id]);
@@ -102,7 +102,7 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
   const [n, setN] = useState(npc);
   useEffect(() => setN(npc), [npc]);
   const { voices: talks, pictures } = useGear();
-  const voices = useLoad(() => (talks ? get<Voices>("/api/parley/voices") : Promise.resolve(undefined)), [talks]);
+  const voices = useLoad(() => get<Voices>("/api/parley/voices"), [talks]);
   const lore = useLoad(() => get<LoreEntry[]>(`/api/worlds/${world.id}/lore`), [world.id]);
   const jobs = useLoad(() => get<Job[]>("/api/jobs"), []), { meshes } = useSignal(session);
   const rs = useLoad(() => get<Ruleset>(`/api/rulesets/${world.rulesetId}`), [world.rulesetId]);
@@ -114,7 +114,7 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
   const up = (p: Partial<Npc>) => setN({ ...n, ...p });
   const mine = (jobs.data ?? []).filter((j) => j.input.npcId === npc.id && (j.status === "queued" || j.status === "running"));
   const save = async () => { await put(`/api/npcs/${n.id}`, n); onChanged(); toast("Saved", "good"); };
-  const v = voices.data?.voices ?? [], effects = voices.data?.effects ?? [];
+  const here = voices.data?.voices ?? [], v = here.length ? here : voices.data?.shared ?? [], effects = voices.data?.effects ?? [];
   return (
     <div className="col" style={{ gap: 14 }}>
       <div className="row">
@@ -137,13 +137,13 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
             {mine.length > 0 && <div className="small muted">{mine.map((j) => `${j.title}: ${j.status}`).join(" · ")}. Jobs run when the forge is lit (Forge tab).</div>}
           </div>
           {npc.mesh && <MeshViewer url={assetUrl(npc.mesh)} height={340} />}
-          {talks && <div className="card col">
+          <div className="card col">
             <h3 style={{ margin: 0 }}>Voice</h3>
             <select aria-label="Voice" value={n.voice ?? ""} onChange={(e) => up({ voice: e.target.value })}>
               <option value="">Pick for me</option>
               {v.filter((x) => x.builtin).map((x) => <option key={x.voice} value={x.voice}>{voiceName(x.voice)} ({x.hint}){x.voice === voices.data?.narrator ? ", the narrator's" : ""}</option>)}
               {v.some((x) => !x.builtin) && <optgroup label="Your recorded voices">{v.filter((x) => !x.builtin).map((x) => <option key={x.voice} value={x.voice}>{voiceName(x.voice)}</option>)}</optgroup>}
-              {n.voice && !v.some((x) => x.voice === n.voice) && <option value={n.voice}>{voiceName(n.voice)} (not here)</option>}
+              {n.voice && !v.some((x) => x.voice === n.voice) && <option value={n.voice}>{voiceName(n.voice)} ({here.length ? "not here" : "only some tables have it"})</option>}
             </select>
             <select aria-label="Voice effect" title="Makes one voice into many: a rat, a giant, somebody on a radio" value={n.fx ?? ""} onChange={(e) => up({ fx: e.target.value })}>
               <option value="">Effect: whatever suits what they are</option>
@@ -151,8 +151,9 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
               {effects.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
               {n.fx && n.fx !== "none" && !effects.some((x) => x.id === n.fx) && <option value={n.fx}>{n.fx}</option>}
             </select>
-            {voices.data && !v.length && <div className="small" style={{ color: "var(--warn)" }}>Parley has no Breeze voices right now, so people here only write. Switch them on in Parley's settings.</div>}
-            <div className="row nowrap">
+            {!talks && <div className="muted tiny">No Parley is connected, so nobody speaks out loud here. Your choice is saved and goes along when you pack the campaign.</div>}
+            {talks && voices.data && !here.length && <div className="small" style={{ color: "var(--warn)" }}>Parley has no Breeze voices right now, so people here only write. Switch them on in Parley's settings.</div>}
+            {talks && <><div className="row nowrap">
               <input value={preview} onChange={(e) => setPreview(e.target.value)} placeholder={n.greeting || "Say something…"} />
               <Busy className="small" disabled={dirty} title={dirty ? "Save first" : "Hear this NPC"} onClick={async () => {
                 const res = await api<Response>("/api/parley/preview", { method: "POST", body: { npcId: n.id, text: preview || n.greeting }, raw: true });
@@ -162,8 +163,8 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
               }}>▶ Hear</Busy>
             </div>
             <div className="muted tiny">{npc.parleyId ? `Parley knows them as character #${npc.parleyId}. Send them again after you change who they are.` : "Parley makes a character of them, with a voice, a manner and the lore they know. It happens by itself the first time someone talks to them, or now:"}</div>
-            <Busy className={`small${npc.parleyId ? "" : " primary"}`} disabled={dirty} title={dirty ? "Save first" : ""} onClick={async () => { await post(`/api/npcs/${npc.id}/sync`); onChanged(); toast(npc.parleyId ? "Parley is up to date" : `${npc.name} is a Parley character now`, "good"); }}>{npc.parleyId ? "Send to Parley again" : "Send to Parley"}</Busy>
-          </div>}
+            <Busy className={`small${npc.parleyId ? "" : " primary"}`} disabled={dirty} title={dirty ? "Save first" : ""} onClick={async () => { await post(`/api/npcs/${npc.id}/sync`); onChanged(); toast(npc.parleyId ? "Parley is up to date" : `${npc.name} is a Parley character now`, "good"); }}>{npc.parleyId ? "Send to Parley again" : "Send to Parley"}</Busy></>}
+          </div>
         </div>
         <div className="col">
         <div className="card col">

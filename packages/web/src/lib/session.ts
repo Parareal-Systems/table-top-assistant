@@ -15,16 +15,19 @@ export const resources = new Signal<ResourceState | null>(null);
 export const otherHalf = (other: string) => (other.startsWith(":") ? `${location.protocol}//${location.hostname}${other}` : other);
 
 /** What can be offered: voices need Parley, drafts its language model as well (which
- *  a page can't reach), painting needs ComfyUI. Never ask for one to show the other. */
-export const gear = (r: ResourceState | null | undefined) => ({ voices: !!r?.services.parley?.ready, drafts: !!r?.services.parley?.drafts, pictures: !!r?.services.forge?.ready });
+ *  a page can't reach) or Ollama's, painting needs ComfyUI. Never ask for one to show the other. */
+export const gear = (r: ResourceState | null | undefined) => ({ voices: !!r?.services.parley?.ready, drafts: !!r?.services.parley?.drafts || !!r?.services.ollama?.ready, ollama: !!r?.services.ollama?.ready, pictures: !!r?.services.forge?.ready });
 /** Whether Parley has a language model to answer with: without one, nobody does. "" when it isn't connected or lent it out. */
 export const brain = (r: ResourceState | null | undefined): "" | "ready" | "loading" | "none" => {
   const p = r?.services.parley, m = p?.model;
   return !p?.ready || !m || p.hold?.held || r!.resting.llm ? "" : m.status === "loaded" ? "ready" : m.status === "loading" ? "loading" : "none";
 };
+/** Whether nobody can answer in their own words because of the forge. */
+export const hushed = (r: ResourceState | null | undefined) => !!r?.transition || (r?.mode === "forge" && (r.services.ollama?.ready ? r.services.ollama.shares : r.resting.llm));
 /** What painting would quiet, in words, or "" when ComfyUI is on a machine of its own. */
 export const quiets = (r: ResourceState | null | undefined, now = false) => {
-  const s = now ? r?.resting : r?.shares ?? { llm: true, voice: true };
+  const own = now ? r?.resting : r?.shares ?? { llm: true, voice: true }, o = r?.services.ollama;
+  const s = own && { ...own, llm: own.llm || (!!o?.ready && o.shares) };
   return s?.llm && s.voice ? "the voices and the storyteller" : s?.voice ? "the voices" : s?.llm ? "the storyteller" : "";
 };
 /** The same as the start of a sentence: "The voices rest", "The storyteller rests", or "". */

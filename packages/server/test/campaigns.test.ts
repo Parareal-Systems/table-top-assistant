@@ -2,10 +2,11 @@
 // against a real server with the voices and the forge switched off.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { buildSheet, cellsApart, checkQuest, type Npc, type World } from "@tta/engine";
+import { checkFolder } from "../src/campaign/build.ts";
 import { checkCampaign } from "../src/campaign/check.ts";
 import { Library, openPackage } from "../src/campaign/library.ts";
 import { cardFields } from "../src/npcs.ts";
@@ -34,6 +35,13 @@ test("campaign data holds together", () => {
     assert.deepEqual([...report.errors, ...report.warnings], [], s.title);
     assert.ok(s.triggers!.length >= 3, `${s.key} shows what triggers can do`);
   }
+});
+
+test("the campaigns that come along only use voices every table has", () => {
+  for (const key of readdirSync(join(CONTENT, "campaigns"))) assert.deepEqual(checkFolder(join(CONTENT, "campaigns", key)).warnings.filter((w) => w.includes("only some tables have")), [], key);
+  const d = structuredClone(samples()[0]!.data);
+  d.npcs[0]!.voice = "breeze: Clear_Young";
+  assert.match(checkCampaign(d, samples()[0]!.ruleset!).warnings.join(), /Clear_Young" is a voice that only some tables have/);
 });
 
 test("the checker says what a story can't do", () => {

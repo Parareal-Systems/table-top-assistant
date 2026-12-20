@@ -52,6 +52,8 @@ const kind = (voice: string): Kind | undefined => CAST[voice.slice(PREFIX.length
 export const isShared = (voice: string | undefined): boolean => isBreeze(voice) && !!kind(voice);
 
 export interface VoiceChoice { voice: string; hint: string; builtin: boolean }
+/** Every voice that other tables know too, to pick from while no Parley is connected. */
+export const shared = (): VoiceChoice[] => choices(Object.keys(CAST).map((k) => PREFIX + k));
 /** The Breeze voices among everything the voice service lists. */
 export function choices(names: string[]): VoiceChoice[] {
   return names.filter(isBreeze).map((voice) => { const k = kind(voice); return { voice, hint: k ? `${k.sex} of about ${k.age}, ${k.sound}` : "", builtin: !!k }; });

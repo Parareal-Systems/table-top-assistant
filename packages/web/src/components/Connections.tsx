@@ -1,5 +1,5 @@
-// What the app is connected to: a Parley for the voices and the storyteller, a
-// ComfyUI for the pictures. Each does without the other, and whatever needs one
+// What the app is connected to: a Parley for the voices and the storyteller, an
+// Ollama for the storyteller alone, a ComfyUI for the pictures. Each does without the other, and whatever needs one
 // that isn't there is left out of the pages (see gear() in lib/session.ts).
 //
 // With a server it's the server that talks to them. Where the app runs inside
@@ -11,12 +11,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { get, pickFile, post, put } from "../lib/api.ts";
 import { backend } from "../lib/backend.ts";
 import { brain, gear, refreshResources, refreshSession, resources } from "../lib/session.ts";
-import { toast, useInterval, useLoad, useSignal } from "../lib/store.ts";
+import { toast, toastError, useInterval, useLoad, useSignal } from "../lib/store.ts";
 import type { ParleyModel, ResourceState } from "../lib/types.ts";
 import { Busy, Dot, Field, Loading, Modal } from "./ui.tsx";
 
 interface Connected {
   parley: { url: string; token: boolean; given: string; suggest: string };
+  ollama: { url: string; model: string; given: string; suggest: string };
   comfy: { url: string; workflow: string | null; given: string; suggest: string; engine: boolean };
 }
 
@@ -34,6 +35,7 @@ function readAddress(given: string, port: string): string {
 /** What tells a service apart from anything else at its address, and how it lets a page in. */
 interface Known { name: string; path: string; is: (body: Record<string, unknown>) => boolean; letIn: string }
 const PARLEY: Known = { name: "Parley", path: "/api/models", is: (b) => "current" in b && "status" in b, letIn: `PARLEY_ALLOWED_ORIGINS=${location.origin}` };
+const OLLAMA: Known = { name: "Ollama", path: "/api/tags", is: (b) => Array.isArray(b.models), letIn: `OLLAMA_ORIGINS=${location.origin}` };
 const COMFY: Known = { name: "ComfyUI", path: "/system_stats", is: (b) => Array.isArray(b.devices), letIn: `--enable-cors-header ${location.origin}` };
 
 async function reach(url: string, it: Known, token = ""): Promise<void> {
@@ -66,14 +68,14 @@ function LetIn({ it, how }: { it: Known; how: string }) {
 
 /** In the top bar: what's connected, and the way to change it. */
 export function ConnectChip({ state }: { state: ResourceState | null }) {
-  const [open, setOpen] = useState(false), { voices, pictures } = gear(state);
-  const busy = state?.mode === "forge" || !!state?.transition, nothing = !voices && !pictures, mind = brain(state);
+  const [open, setOpen] = useState(false), { voices, ollama, pictures } = gear(state);
+  const busy = state?.mode === "forge" || !!state?.transition, nothing = !voices && !ollama && !pictures, mind = ollama && brain(state) === "none" ? "ready" : brain(state);
   if (!state) return null;
   return (
     <>
-      <button className="small connect" onClick={() => setOpen(true)} title="Voices come from Parley, pictures from ComfyUI. Click to connect either">
+      <button className="small connect" onClick={() => setOpen(true)} title="Voices come from Parley, written answers from Ollama, pictures from ComfyUI. Click to connect any of them">
         {nothing ? "Connect voices or pictures" : <>
-          <span title={mind === "none" ? "Parley has no language model loaded, so nobody can answer. Click to pick one" : undefined}>{mind === "loading" ? <span className="spinner" /> : <Dot tone={!voices ? "off" : mind === "none" ? "warn" : "good"} />} {mind === "none" ? "Pick a model" : mind === "loading" ? "Loading model" : "Voices"}</span>
+          <span title={mind === "none" ? "Parley has no language model loaded, so nobody can answer. Click to pick one" : undefined}>{mind === "loading" ? <span className="spinner" /> : <Dot tone={!voices && !ollama ? "off" : mind === "none" ? "warn" : "good"} />} {mind === "none" ? "Pick a model" : mind === "loading" ? "Loading model" : !voices && ollama ? "Dialog" : "Voices"}</span>
           <span>{state.transition ? <span className="spinner" /> : <Dot tone={!pictures ? "off" : busy ? "warn" : "good"} />} {busy ? "Painting" : "Pictures"}</span>
         </>}
       </button>
@@ -92,6 +94,7 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
       {!now.data ? <Loading what="the connections" /> : (
         <div className="col" style={{ gap: 14 }}>
           <Voices now={now.data.parley} again={now.reload} />
+          <Dialog now={now.data.ollama} again={now.reload} />
           <Pictures now={now.data.comfy} again={now.reload} />
         </div>
       )}
@@ -137,6 +140,32 @@ function Voices({ now, again }: { now: Connected["parley"]; again: () => Promise
           if (here && (token || !now.token || to !== now.url)) await reach(to, PARLEY, token);
           await change({ parley: { url: to, ...(token ? { token } : {}) } }, again); setToken(""); toast("Parley is connected", "good");
         }}>{now.url ? "Connect again" : "Connect Parley"}</Busy>
+      </div>
+    </Service>
+  );
+}
+
+/** Answers without voices: a language model of your own. */
+function Dialog({ now, again }: { now: Connected["ollama"]; again: () => Promise<void> }) {
+  const [url, setUrl] = useState(now.url || now.suggest), res = useSignal(resources), { ollama, voices } = gear(res), here = backend().here;
+  const items = res?.services.ollama?.items ?? [], chosen = items.find((i) => i.id === now.model);
+  return (
+    <Service name="Ollama" on={!!now.url} up={ollama} what="Dialog without voices: people answer in their own words, in writing, and the storyteller drafts people, lore, quests and triggers. If Parley is connected and has a model loaded, Parley answers instead.">
+      {now.url && items.length > 0 && <Field label="Language model" hint={chosen?.hosted ? "This one runs online: what's said at the table is sent there." : "Bigger ones talk better and answer slower. It's loaded when somebody first speaks."}><select value={now.model} onChange={(e) => void change({ ollama: { url: now.url, model: e.target.value } }, again).catch(toastError)}>
+        {!chosen && <option value={now.model}>{now.model} (not there)</option>}
+        {items.map((i) => <option key={i.id} value={i.id}>{i.id}{i.hosted ? " · online" : i.size_gb ? ` · ${i.size_gb.toFixed(1)} GB` : ""}</option>)}
+      </select></Field>}
+      <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:11434" spellCheck={false} inputMode="url" /></Field>
+      {here && <LetIn it={OLLAMA} how="Start Ollama with this in its environment:" />}
+      <div className="row">
+        {now.url && <Busy onClick={async () => { await change({ ollama: { url: "" } }, again); toast("Ollama is disconnected", "info"); }}>Disconnect</Busy>}
+        {now.given && <Busy className="ghost" title={now.given} onClick={async () => { await change({ ollama: null }, again); toast("Back to the server's own Ollama", "good"); }}>Use the server's own</Busy>}
+        <span className="grow" />
+        <Busy className={ollama || voices ? "" : "primary"} disabled={!url.trim()} onClick={async () => {
+          const to = here ? readAddress(url, "11434") : url;
+          if (here) await reach(to, OLLAMA);
+          await change({ ollama: { url: to } }, again); toast("Ollama is connected", "good");
+        }}>{now.url ? "Connect again" : "Connect Ollama"}</Busy>
       </div>
     </Service>
   );

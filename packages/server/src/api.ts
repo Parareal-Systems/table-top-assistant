@@ -27,7 +27,7 @@ import { heroSubject } from "./campaign/folder.ts";
 import { exportWorld, freshCopy, type ExportOptions } from "./campaign/export.ts";
 import { PACKAGE_EXT, baseRules, openPackage, packCampaign, type Campaign, type Library } from "./campaign/library.ts";
 import { importBundle, loadSave, readSave, worldBundle, type WorldBundle } from "./campaign/saves.ts";
-import { EFFECTS } from "./voices.ts";
+import { EFFECTS, shared } from "./voices.ts";
 
 export interface Deps {
   cfg: Config; connections: Connecting; forge: Forge; store: Store; parley: Parley; llm: Llm; npcs: NpcService; resources: Resources; jobs: Jobs; assets: Assets; hub: Hub; library: Library; hostKey: string;
@@ -620,7 +620,7 @@ export function buildApi(d: Deps): Router {
     const { w, m } = creature(ctx), b = await body<{ looks?: string }>(ctx);
     return d.jobs.add({ worldId: w.id, kind: "creature", title: m.name, input: { monster: m.key, subject: b?.looks?.trim() || `${m.name}. ${m.summary}` } });
   }));
-  r.get("/api/parley/voices", H(async () => ({ voices: await d.npcs.voices(), effects: EFFECTS, narrator: d.cfg.parley.narratorVoice })));
+  r.get("/api/parley/voices", H(async () => ({ voices: await d.npcs.voices(), shared: shared(), effects: EFFECTS, narrator: d.cfg.parley.narratorVoice })));
   r.post("/api/parley/preview", H(async (ctx) => {
     const b = await body<{ text: string; npcId?: string }>(ctx);
     const n = b.npcId ? doc<Npc>("npc", b.npcId) : undefined;

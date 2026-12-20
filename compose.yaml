@@ -41,6 +41,9 @@ services:
       TTA_PARLEY_VOICE_URL: ${TTA_PARLEY_VOICE_URL:-}
       TTA_PARLEY_LLM_URL: ${TTA_PARLEY_LLM_URL:-}
       TTA_PARLEY_TOKEN: ${TTA_PARLEY_TOKEN:-}
+      # Dialog and drafts without voices: an Ollama, and which of its models
+      TTA_OLLAMA_URL: ${TTA_OLLAMA_URL:-}
+      TTA_OLLAMA_MODEL: ${TTA_OLLAMA_MODEL:-}
       # Lets players have a new picture of their hero painted
       TTA_COMFY_URL: ${TTA_COMFY_URL:-}
       TTA_COMFY_WORKFLOW: ${TTA_COMFY_WORKFLOW:-}
@@ -73,6 +76,9 @@ services:
       TTA_PARLEY_VOICE_URL: ${TTA_PARLEY_VOICE_URL:-}
       TTA_PARLEY_LLM_URL: ${TTA_PARLEY_LLM_URL:-}
       TTA_PARLEY_TOKEN: ${TTA_PARLEY_TOKEN:-}
+      # Dialog and drafts without voices: an Ollama, and which of its models
+      TTA_OLLAMA_URL: ${TTA_OLLAMA_URL:-}
+      TTA_OLLAMA_MODEL: ${TTA_OLLAMA_MODEL:-}
       TTA_HOST_KEY: ${TTA_HOST_KEY:-}
       # What "Play" opens
       TTA_PLAY_URL: ${TTA_PLAY_URL:-:${TTA_PLAY_PORT:-8800}}

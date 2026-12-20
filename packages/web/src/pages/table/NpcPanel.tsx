@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../../components/ui.tsx";
 import { assetUrl } from "../../lib/api.ts";
 import type { Send, TableState } from "../../lib/table.ts";
+import { hushed } from "../../lib/session.ts";
 import { voiceName } from "../../lib/voices.ts";
 
 export function NpcPanel({ s, send, dm, solo, talkTo, setTalkTo }: { s: TableState; send: Send; dm: boolean; solo: boolean; talkTo: string | null; setTalkTo: (id: string | null) => void }) {
@@ -14,7 +15,7 @@ export function NpcPanel({ s, send, dm, solo, talkTo, setTalkTo }: { s: TableSta
   const [topic, setTopic] = useState("");
   const end = useRef<HTMLDivElement>(null);
   // talking needs the storyteller; without the voices people still write
-  const resting = !!s.resources?.resting.llm || !!s.resources?.transition;
+  const resting = hushed(s.resources);
   const lines = npc ? s.log.filter((e) => e.data?.npcId === npc.id).slice(-40) : [];
   const active = s.room?.activeNpcId === npc?.id;
   const live = s.live && s.live.npcId === npc?.id && !s.live.done ? s.live : null;

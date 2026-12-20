@@ -4,7 +4,7 @@
 import { TERRAIN, stockKeys, checkQuest, closest, checkTriggers, createCharacter, findArea, generateMap, itemDef, placeUnits, testFlags, validateRuleset, type MapDoc, type Ruleset, type Trigger } from "@tta/engine";
 import type { CampaignData, CampaignMap } from "./types.ts";
 import { spawnCells } from "../triggers.ts";
-import { FX, isBreeze } from "../voices.ts";
+import { FX, isBreeze, isShared } from "../voices.ts";
 
 export interface Report { errors: string[]; warnings: string[]; maps: Map<string, MapDoc> }
 const KINDS = ["dungeon", "cave", "overland", "town", "wilds", "battlefield", "blank"], GRIDS = ["hex", "square", "none"];
@@ -95,6 +95,7 @@ export function checkCampaign(c: CampaignData, rs: Ruleset): Report {
     if (!n.name) err(at, "has no name");
     if (!n.greeting) warn(at, "has no greeting, so they open with \"Yes?\"");
     if (n.voice && !isBreeze(n.voice)) err(at, `"${n.voice}" isn't a Breeze voice; they look like "breeze: Warm_Low"`);
+    else if (n.voice && !isShared(n.voice)) warn(at, `"${n.voice}" is a voice that only some tables have; the others pick one that suits them`);
     for (const f of n.fx && n.fx !== "none" ? n.fx.split("+") : []) if (!FX.includes(f)) err(at, `there is no voice effect "${f}" (${FX.join(", ")})`);
     for (const k of n.knows ?? []) if (!lore.has(k)) err(at, `knows "${k}", which isn't in the lore`);
     for (const x of n.shop ?? []) { item(`${at}, shop`, x.item); if (!coins.has(x.currency)) err(`${at}, shop`, `"${x.currency}" isn't money here (${[...coins].join(", ")})`); }

@@ -4,6 +4,7 @@
 import { BUILTIN_RULESETS, type Ruleset, type World } from "@tta/engine";
 import { Forge } from "./adapters/forge.ts";
 import { Llm, talesPrompt } from "./adapters/llm.ts";
+import { Ollama } from "./adapters/ollama.ts";
 import { Parley } from "./adapters/parley.ts";
 import { buildApi, type Deps } from "./api.ts";
 import { Assets } from "./assets.ts";
@@ -29,18 +30,19 @@ export function assemble(cfg: Config, store: Store, hostKey: string): Deps & { a
 
   const connections = new Connecting(cfg, store);
   const parley = new Parley(cfg.parley);
+  const ollama = new Ollama(cfg.ollama);
   const forge = new Forge(cfg.forge, cfg.dataDir);
-  const resources = new Resources(cfg, parley, forge, store.meta<Record<string, number>>("timings") ?? {}, (t) => store.meta("timings", t));
+  const resources = new Resources(cfg, parley, forge, store.meta<Record<string, number>>("timings") ?? {}, (t) => store.meta("timings", t), ollama);
   const llm = new Llm(parley, {
-    allowed: () => {
+    allowed: (whose) => {
       const t = resources.state.transition;
       // the one LLM job during a switch: writing loading-screen tales before the model is unloaded
       const writingTales = t?.steps.some((s) => s.key === "tales" && s.state === "running");
       if (t && !writingTales) return { ok: false, reason: "the table is switching modes" };
-      if (resources.state.resting.llm) return { ok: false, reason: "the storyteller rests while the forge burns" };
+      if (whose === "parley" ? resources.state.resting.llm : resources.ollamaRests) return { ok: false, reason: "the storyteller rests while the forge burns" };
       return { ok: true };
     },
-  });
+  }, ollama);
   const assets = new Assets(store, cfg.dataDir);
   const jobs = new Jobs(store, forge, assets, resources);
   const npcs = new NpcService(store, parley, llm);

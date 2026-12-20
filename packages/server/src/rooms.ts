@@ -14,6 +14,7 @@ import {
   type Character, type Chest, type LoreEntry, type MapDoc, type MapObject, type Npc, type NpcTopic, type QuestLine, type Ruleset, type Token, type World,
 } from "@tta/engine";
 import { dmPrompt, type Llm } from "./adapters/llm.ts";
+import type { Line } from "./adapters/ollama.ts";
 import type { Frame, Parley, Session } from "./adapters/parley.ts";
 import type { Assets } from "./assets.ts";
 import { heroSubject } from "./campaign/folder.ts";
@@ -21,7 +22,7 @@ import { slug, type Library } from "./campaign/library.ts";
 import { makeSave, type SaveFile } from "./campaign/saves.ts";
 import { newId, type Store } from "./db.ts";
 import type { Jobs } from "./jobs.ts";
-import { worldBrief, type NpcService } from "./npcs.ts";
+import { persona, spoken, worldBrief, type NpcService } from "./npcs.ts";
 import { Play, checkOpen, type FightState, type PlayCtx } from "./play.ts";
 import type { Resources } from "./resources.ts";
 import { Triggers } from "./triggers.ts";
@@ -772,6 +773,7 @@ export class Hub {
         if (!text) return;
         const npc = this.needNpc(r, npcId);
         this.addLog(r, { type: "chat", by: this.speakerName(r, me), text: `(to ${npc.name}) ${text}`, data: { color: me.color, npcId } });
+        if (this.writes()) { await this.converse(r, npc, text); return; }
         let s: Session;
         try { s = await this.talk(r, npcId); } catch (e) {
           if (!npc.topics?.length && !npc.recruit) throw e;
@@ -792,6 +794,7 @@ export class Hub {
       }
       case "npc.topic": {
         needDm();
+        if (this.writes()) { await this.converse(r, this.needNpc(r, str("npcId", 100)), "", str("topic", 500)); return; }
         const s = await this.talk(r, str("npcId", 100));
         s.sayTopic(str("topic", 500));
         return;
@@ -803,11 +806,13 @@ export class Hub {
         return;
       }
       case "npc.interrupt": {
+        this.cutIn(r);
         for (const [k, s] of this.talks) if (k.startsWith(`${r.id}/`)) s.interrupt();
         return;
       }
       case "npc.close": {
         const key = `${r.id}/${str("npcId", 100)}`;
+        this.cutIn(r);
         this.talks.get(key)?.close();
         this.talks.delete(key);
         if (r.activeNpcId === m.npcId) r.activeNpcId = undefined;
@@ -1039,8 +1044,55 @@ export class Hub {
 
   /** Parley is about to be another one, or none: everybody's conversation ends here. */
   hangUp(): void {
+    for (const a of this.answering.values()) a.abort();
     for (const s of this.talks.values()) s.close();
     this.talks.clear();
+  }
+
+  /** Ollama answers for people when it's there and Parley has nobody who could. */
+  private writes(): boolean {
+    const p = this.resources.state.services.parley, m = p?.model?.status;
+    return this.llm.written().ok && !(p?.ready && !this.resources.state.resting.llm && !p.hold?.held && (m === "loaded" || m === "loading"));
+  }
+
+  /** The answer Ollama is working on at each table. */
+  private answering = new Map<string, AbortController>();
+  private cutIn(r: RoomDoc): void { this.answering.get(r.id)?.abort(); }
+
+  /** Somebody answers in their own words, by way of Ollama. Out loud if there are voices. */
+  private async converse(r: RoomDoc, given: Npc, text: string, nudge = ""): Promise<void> {
+    this.cutIn(r);
+    const turn = new AbortController(), key = `${r.id}/${given.id}`;
+    this.answering.set(r.id, turn);
+    this.broadcastRoom(r, { t: "npc.state", npcId: given.id, state: "thinking", speaker: given.name });
+    try {
+      const npc = this.needNpc(r, given.id), world = this.store.get<World>("world", r.worldId)!;
+      const past = r.log.filter((e) => (e.data as { npcId?: string } | undefined)?.npcId === npc.id && (e.type === "npc" || e.type === "chat")).slice(-16);
+      const lines: Line[] = [];
+      for (const e of past) {
+        const role = e.type === "npc" ? "assistant" : "user", content = role === "user" ? `${e.by}: ${e.text.replace(/^\(to [^)]*\)\s*/, "")}` : e.text, last = lines.at(-1);
+        if (last?.role === role) last.content += `\n${content}`; else lines.push({ role, content });
+      }
+      if (nudge) lines.push({ role: "user", content: `(Nobody said anything. ${npc.name} brings this up unasked: ${nudge})` });
+      const party = this.play.party(r.worldId).filter((x) => x.npcId !== npc.id);
+      const now = [sceneText(r, this.getMap(r.mapId)), party.length ? `Talking to {{char}}: ${party.map((x) => `${x.name} (${[x.ancestry, x.classKey.replace(/-/g, " ")].filter(Boolean).join(" ")})`).join(", ")}.` : "", this.mind(npc), this.play.campNews(world) ?? ""];
+      const system = persona(npc, world, this.store.list<LoreEntry>("lore", world.id), lines.slice(-4).map((l) => l.content).join("\n"), now);
+      const answer = spoken(await this.llm.reply([{ role: "system", content: system }, ...lines], turn.signal), npc.name);
+      turn.signal.throwIfAborted();
+      if (!answer) throw new Error("it had nothing to say");
+      await this.npcSays(r, npc, answer);
+      if (text) { this.lastSaid.set(key, text); void this.weigh(r, npc.id, answer).catch(() => undefined); }
+    } catch (e) {
+      if (turn.signal.aborted) return;
+      this.broadcastRoom(r, { t: "toast", level: "error", text: `No answer from Ollama: ${(e as Error).message}` }, (c) => c.role === "dm");
+      // what's written on their card still does
+      if (text) await this.scripted(r, given.id, text);
+    } finally {
+      if (this.answering.get(r.id) === turn) {
+        this.answering.delete(r.id);
+        this.broadcastRoom(r, { t: "npc.state", npcId: given.id, state: "idle" });
+      }
+    }
   }
 
   private onNpcFrame(r: RoomDoc, npcId: string, f: Frame): void {
@@ -1153,7 +1205,7 @@ export class Hub {
     this.saveRoom(r);
     if (first) await this.npcSays(r, npc, npc.greeting || "Yes?");
     // open the real conversation in the background, so the first answer is quick
-    void this.talk(r, npc.id).catch(() => undefined);
+    if (!this.writes()) void this.talk(r, npc.id).catch(() => undefined);
   }
 
   /** A written line, in the NPC's own voice when the voices are awake. */
