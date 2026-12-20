@@ -18,7 +18,7 @@
     {
       "key": "songs",
       "ask": "What do you do with the songs?",
-      "reply": "They are eaten. I have a lodger in the cellar, called the Hush, and I take its supper down on a tray at six o'clock. For as long as it is fed it is quiet, and for as long as it is quiet it does not ask me for mine.",
+      "reply": "My lodger eats them. The Hush, down in the cellar. I serve supper at six sharp. As long as it’s fed, it never asks for my song.",
     },
     {
       "key": "yours",
@@ -30,7 +30,7 @@
       "key": "verse",
       "when": "learned.fennick",
       "ask": "Fennick Reed sold you something. May we have it back?",
-      "reply": "Ah. Item two hundred and twelve. One verse, from a fox, at midsummer. It ought to have gone down to the Hush in July, and I find that I have not sent it. It goes up at the end, you see. I paid for it, so I cannot simply hand it to you. You may win it from me at riddles, or you may bring me something I would rather have.",
+      "reply": "Item two hundred and twelve. One verse, bought at midsummer. I should have fed it to the Hush in July. But the way it goes up at the end… Well. You may win it at riddles or trade me something I’d rather have.",
       "setFlags": ["asked.verse"],
     },
   ],

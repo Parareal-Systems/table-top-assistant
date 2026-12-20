@@ -62,11 +62,11 @@ function NewMap({ world, onClose, onCreated }: { world: World; onClose: () => vo
           ))}
         </div>
         <div className="grid two">
-          <Field label="Name" hint="Leave empty for a generated one."><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="Name" hint="Leave blank to generate a name."><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label="Seed" hint="The same seed and size always give the same map."><input className="mono" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="random" /></Field>
           <Field label={`Width (${kind === "battlefield" ? "inches" : "cells"})`}><input type="number" min={16} max={200} value={w} onChange={(e) => setW(Number(e.target.value))} /></Field>
           <Field label={`Height (${kind === "battlefield" ? "inches" : "cells"})`}><input type="number" min={16} max={200} value={h} onChange={(e) => setH(Number(e.target.value))} /></Field>
-          <Field label="Grid" hint={own ? undefined : "This world's rules decide what is picked here first."}><GridPick value={grid} onChange={setGrid} /></Field>
+          <Field label="Grid" hint={own ? undefined : "Defaults to this world's grid rules."}><GridPick value={grid} onChange={setGrid} /></Field>
         </div>
       </div>
     </Modal>
@@ -287,7 +287,7 @@ function Regenerate({ m, world, onClose, onDone }: { m: MapDoc; world: World; on
       <button onClick={onClose}>Cancel</button>
       <Busy className="primary" onClick={async () => onDone(await post<MapDoc>(`/api/worlds/${world.id}/maps/generate`, { kind: m.kind, name: m.name, seed: seed || undefined, width: m.width, height: m.height, replaceId: m.id }))}>Regenerate</Busy>
     </>}>
-      <p className="muted">Draws a new {m.kind} in place of this one, keeping its name, size and tokens. Hand-painted changes, doors and chests are replaced. Undo brings this one back.</p>
+      <p className="muted">Regenerate this {m.kind}? The name, size and tokens stay. Manual edits, doors and chests are replaced. You can undo this.</p>
       <Field label="Seed" hint={`Current: ${m.seed}`}><input className="mono" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="random" /></Field>
     </Modal>
   );

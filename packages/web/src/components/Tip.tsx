@@ -75,7 +75,7 @@ export function ActionTip({ a, rs, reason }: { a: SheetAction; rs: Ruleset; reas
       <div className="row nowrap" style={{ gap: 8 }}><span className="tip-icon">{a.icon ?? "◆"}</span><div><b>{a.name}</b><div className="tiny muted">{slot ? `Uses your ${slot.name.toLowerCase()}` : "Free: costs nothing"}</div></div></div>
       {facts.length > 0 && <div className="tip-facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>}
       <div>{a.summary}</div>
-      {a.tip && <div className="small muted">Good to know: {a.tip}</div>}
+      {a.tip && <div className="small muted">Note: {a.tip}</div>}
       {reason && <div className="small" style={{ color: "var(--danger)" }}>{reason}</div>}
     </div>
   );

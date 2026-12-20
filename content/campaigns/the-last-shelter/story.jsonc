@@ -1,16 +1,16 @@
 {
-  "title": "Act 1 – Three Weeks of Water",
+  "title": "Act 1 – Three Weeks of Food",
   "summary": "Haven has three weeks of food and a failing water system. A distress beacon from Greenhouse 06 offers the first real chance to secure food, seeds and a working recycler. The signal has begun addressing a living person by name.",
   "scenes": [
     {
       "id": "haven-start",
       "type": "start",
-      "title": "Three Weeks of Water",
+      "title": "Three Weeks of Food",
       "map": "haven",
       "arriveAt": "Council Room",
       "safe": true,
       "people": ["mara", "ivo", "sera", "niko"],
-      "text": "Haven smells of wet concrete, boiled roots and hot insulation. A queue has formed outside the ration store. At the far end of the settlement, the atmospheric processor coughs and the lights dim. Mara Venn has gathered the people who can still walk beyond the fence. A signal from Greenhouse 06 has changed. The complex may contain food, seed stock and a water recycler. It may also contain whatever has been transmitting for eleven years.",
+      "text": "The lights dim over the ration queue. In the council room, Mara Venn unrolls a map of Greenhouse 06. The old complex may still hold seeds, food and a water recycler. For eleven years its beacon sent the same distress call. Last night it called someone by name.",
       "dmNotes": "Introduce the settlement ledger and daily upkeep. Let players speak with Mara, Ivo, Sera and Niko. The first expedition should be possible without combat; the threat is time, weather and limited carrying capacity.",
       "enter": {
         "narrate": "The processor cycles down. For four seconds the whole settlement is quiet enough to hear the wind pushing grit against the windows.",

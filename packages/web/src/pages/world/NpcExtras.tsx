@@ -57,7 +57,7 @@ export function Recruit({ n, rs, flags, up }: P) {
   const set = (p: Partial<RecruitDef>) => up({ recruit: { ...r!, ...p } });
   return (
     <div className="card col">
-      <label className="check"><input type="checkbox" checked={!!r} onChange={(e) => { if (e.target.checked) up({ recruit: blank }); else if (!r?.need || confirm("Forget what they need, and how they join?")) up({ recruit: undefined, topics: n.topics?.map(({ reveals: _r, ...t }) => t) }); }} /> <b>Can join the party</b></label>
+      <label className="check"><input type="checkbox" checked={!!r} onChange={(e) => { if (e.target.checked) up({ recruit: blank }); else if (!r?.need || confirm("Delete recruitment requirements and dialogue clues?")) up({ recruit: undefined, topics: n.topics?.map(({ reveals: _r, ...t }) => t) }); }} /> <b>Can join the party</b></label>
       {!r ? <span className="muted small">Players win their trust by talking, find out what they need, see to it, and gain a companion they can play.</span> : (
         <>
           <div className="row nowrap">

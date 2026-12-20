@@ -29,7 +29,7 @@ export function Arrive() {
           {!got ? (
             <div className="card col">
               <h2 style={{ margin: 0 }}>{late ? "Nothing arrived" : "Waiting for the world…"}</h2>
-              {late && <p className="muted" style={{ margin: 0 }}>This page takes in a world sent from a workshop. Go back to the workshop and press Play there again.</p>}
+              {late && <p className="muted" style={{ margin: 0 }}>Return to the workshop and select Play again to send your world.</p>}
               {late && <div><button onClick={() => go("/")}>Go to the start page</button></div>}
             </div>
           ) : (

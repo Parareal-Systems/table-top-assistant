@@ -38,7 +38,7 @@
     {
       "key": "need",
       "ask": "What happened at midsummer, Fennick?",
-      "reply": "We'd nothing to eat in the house. The Heron Miller gave me a purse of silver for one verse, and I thought, one, I've got hundreds. But it was the last verse of Wren's song, that I made the night she was born. Next morning she hummed it as far as that and stopped, and looked at me for the rest. And I hadn't got it. I've tried to write it again and I can't. I can't go home until I've got it back for her.",
+      "reply": "We were hungry. The Heron Miller paid silver for one verse. I had hundreds to spare, I thought. Then Wren sang the song I wrote the night she was born. She stopped at the last verse and looked up at me. That was the one I’d sold. I can’t go home without it.",
       "needs": 2,
       "reveals": true,
     },

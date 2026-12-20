@@ -10,7 +10,7 @@
       "arriveAt": "Gilded Tankard",
       "safe": true,
       "people": ["marta", "tamsin"],
-      "text": "Midnight, and the whole inn is awake. A bell has just stopped tolling somewhere below the floorboards. The innkeeper is pouring tea with a shaking hand. In the corner, a woman with a cracked shield hasn't looked up from her bowl.",
+      "text": "Midnight. The last note fades beneath the floorboards. Everyone in the inn is wide awake. The innkeeper’s hand shakes as she pours tea. In the corner, a woman with a cracked shield hasn’t looked up from her bowl.",
       "dmNotes": "Marta wants rats cleared from the cellar and someone to talk to Tamsin. Tamsin is the recruit; don't reveal her brother until she trusts the party.",
       "enter": {
         "setFlags": ["heard_bell"],

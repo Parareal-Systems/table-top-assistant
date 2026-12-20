@@ -67,7 +67,7 @@ export function SheetPanel({ s, send, who, setWho, onLevel }: { s: TableState; s
           {ch.story && <div><b>Story</b><div>{ch.story}</div></div>}
           {ch.appearance && <div className="muted">{ch.appearance}</div>}
           {mine && <label className="field"><span>Your notes</span><textarea defaultValue={ch.notes} key={ch.id} onBlur={(e) => { if (e.target.value !== ch.notes) send({ t: "pc.notes", charId: ch.id, notes: e.target.value }); }} placeholder="Names, debts, suspicions…" /></label>}
-          {mine && !fight && <div className="row">{gear(s.resources).pictures && <button className="small" onClick={() => send({ t: "pc.paint", charId: ch.id })} title={rests(s.resources) ? `Needs the forge: ${rests(s.resources).toLowerCase()} for a few minutes while it paints` : "Paints a new picture"}>Paint a new picture</button>}{ch.kind === "pc" && <button className="small ghost" onClick={() => { if (confirm(`Leave ${ch.name} behind and pick someone else?`)) send({ t: "pc.leave", charId: ch.id }); }}>Play someone else</button>}</div>}
+          {mine && !fight && <div className="row">{gear(s.resources).pictures && <button className="small" onClick={() => send({ t: "pc.paint", charId: ch.id })} title={rests(s.resources) ? `Needs the forge: ${rests(s.resources).toLowerCase()} for a few minutes while it paints` : "Paints a new picture"}>Paint a new picture</button>}{ch.kind === "pc" && <button className="small ghost" onClick={() => { if (confirm(`Switch from ${ch.name} to another hero?`)) send({ t: "pc.leave", charId: ch.id }); }}>Play someone else</button>}</div>}
         </div>
       )}
     </div>
@@ -108,7 +108,7 @@ function Bag({ s, ch, send, mine, fight }: { s: TableState; ch: Character; send:
               if (a) send({ t: "pc.act", charId: ch.id, action: a.key });
             }}>Use it</button>}
             {!fight && others.map((o) => <button key={o.id} className="small" onClick={() => send({ t: "pc.give", charId: ch.id, to: o.id, itemId: it.id, qty: 1 })}>Give to {shortName(o.name)}</button>)}
-            {!d?.tags?.includes("quest") && <button className="small ghost" onClick={() => { if (confirm(`Leave ${it.name} behind? You won't get it back.`)) { send({ t: "pc.drop", charId: ch.id, itemId: it.id, qty: 1 }); setOpen(null); } }}>Drop</button>}
+            {!d?.tags?.includes("quest") && <button className="small ghost" onClick={() => { if (confirm(`Drop ${it.name} permanently?`)) { send({ t: "pc.drop", charId: ch.id, itemId: it.id, qty: 1 }); setOpen(null); } }}>Drop</button>}
           </div>}
           {fight && d?.use && <div className="tiny muted">In a fight you use things from the bar at the bottom, on your turn.</div>}
         </div>

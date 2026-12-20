@@ -43,7 +43,7 @@
     {
       "key": "need",
       "ask": "Who were they looking for, Tamsin?",
-      "reply": "My brother. Corin. He was younger than me. His boat turned over in the sea caves, right under this town, and he drowned, and I never got him back. He had a silver whistle with our name scratched in it. We say here that the dead can't find their way home without it. I can't leave until it's found. I've been as far as Marta's cellar door, and I can't make myself go down there alone.",
+      "reply": "My little brother, Corin. He drowned in the sea caves under town. We never found him. He carried a silver whistle with our name scratched on it. They say the dead need that whistle to find the way home. I’ve got as far as Marta’s cellar door. I can’t go down there alone.",
       "needs": 3,
       "reveals": true,
     },

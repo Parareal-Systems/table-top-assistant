@@ -14,7 +14,7 @@
   "motivation": "Wants the relay back so she can ask it one question: who told us to go home?",
   "secrets": "When the Quiet Order came, she almost obeyed it.",
   "knows": ["order"],
-  "greeting": "Captain Holt, Seventh Meridian Foot. You'll be the replacements. I asked for forty. Well, come in out of the ash, and I'll tell you what is wanted.",
+  "greeting": "Captain Holt, Seventh Meridian Foot. You’re the replacements? I asked for forty. Get out of the ash. Here’s your briefing.",
   "topics": [
     {
       "key": "mission",
@@ -24,13 +24,13 @@
     {
       "key": "order",
       "ask": "What was the Quiet Order?",
-      "reply": "Four words. 'Withdraw. It is finished.' It came over every set on the front, theirs as well as ours, and no one has ever owned to sending it. I had eighty of this company standing with their packs on when Command ruled it a trick, and some of them had already gone. There is a penalty laid down for that. It needs an officer's signature, and I signed. If you find out who sent it, I want to be told before Command is.",
+      "reply": "‘Withdraw. It is finished.’ Every set on both sides picked it up. I had eighty soldiers packed to leave when Command called it a trick. Some had already left. Their punishment took an officer’s signature. Mine. If you find the sender, tell me before you tell Command.",
       "setFlags": ["asked.order"],
     },
     {
       "key": "dresk",
       "ask": "Who's the big man by the stores?",
-      "reply": "That's Gunner Morrow, of the Ninth. Strictly speaking he is the Ninth, since the other eight are still out in Sector Seven. He's the best heavy gunner I have, and he hasn't fired a round in six months. If I ordered him out with you he would go, and for that reason I won't do it. You may ask him. Be civil about it, and don't hurry him.",
+      "reply": "Gunner Morrow. He’s all that’s left of the Ninth. The other eight are still in Sector Seven. Best gunner I’ve got. Hasn’t fired in six months. He’d go if I ordered him. That’s why I won’t. Ask him yourself. Give him time.",
       "setFlags": ["asked.dresk"],
     },
   ],

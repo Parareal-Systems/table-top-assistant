@@ -65,7 +65,7 @@ export function ModeChip({ state, canSwitch, onSwitch }: { state: ResourceState 
               : <Busy className="primary" onClick={async () => { await onSwitch?.("forge"); setOpen(false); }}>Light the forge</Busy>}
           </>
         )}>
-          <p className="muted">One graphics card runs one thing at a time. <b>Table mode</b> runs the storyteller and the voices (Parley, or Ollama for the storyteller alone). <b>Forge mode</b> runs the game asset engine, which paints textures and portraits and builds 3D meshes. Switching takes a minute or two, and everyone at the table sees a loading screen.</p>
+          <p className="muted">The GPU runs one mode at a time. <b>Table mode</b> runs the storyteller and voices. <b>Forge mode</b> creates images and 3D models. Switching pauses play for everyone for 1–2 minutes.</p>
           <dl className="kv">
             <dt>Mode</dt><dd>{forge ? "Forge" : "Table"}{state.transition ? ` → ${state.transition.target}` : ""}</dd>
             <dt>Parley</dt><dd>{p ? (p.up ? `up · ${p.model?.current ?? "no model"} (${p.model?.status ?? "?"})${p.hold?.held ? ` · lent to ${p.hold.by}` : ""}` : `down${p.error ? ` · ${p.error}` : ""}`) : "unknown"}</dd>
@@ -110,7 +110,7 @@ export function HostKeyPrompt() {
   return (
     <div className="card" style={{ borderColor: "var(--accent)" }}>
       <h3>{s.only === "play" ? "Starting a game" : "World building"} needs the host key</h3>
-      <p className="muted small">You're on another device, or the server runs in a container, so this page asks for the key the server printed when it started. Players joining a table don't need it.</p>
+      <p className="muted small">Enter the host key shown when the server started. Players can join without it.</p>
       <div className="row nowrap">
         <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="Host key" type="password" autoComplete="off" />
         <Busy className="primary" onClick={async () => {

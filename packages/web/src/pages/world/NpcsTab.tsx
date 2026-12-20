@@ -71,16 +71,16 @@ function NewNpc({ world, onClose, onCreated }: { world: World; onClose: () => vo
     setSource(r.source === "llm" ? "Written by the storyteller" : `Rolled from the tables${r.note ? ` (${r.note})` : ""}`);
   };
   return (
-    <Modal title="A new NPC" onClose={onClose} wide footer={<>
+    <Modal title="New NPC" onClose={onClose} wide footer={<>
       <button onClick={onClose}>Cancel</button>
       <Busy onClick={() => make(false)}>Roll from tables</Busy>
       {drafts && <Busy onClick={() => make(true)}>✨ Draft with the storyteller</Busy>}
-      {draft && <Busy className="primary" onClick={async () => onCreated((await post<Npc>(`/api/worlds/${world.id}/npcs`, draft)).id)}>Keep</Busy>}
+      {draft && <Busy className="primary" onClick={async () => onCreated((await post<Npc>(`/api/worlds/${world.id}/npcs`, draft)).id)}>Create NPC</Busy>}
     </>}>
       <div className="col">
-        {drafts ? <Field label="A few words about them" hint="Optional. The storyteller takes 15 to 40 seconds and needs table mode; the tables are instant.">
+        {drafts ? <Field label="A few words about them" hint="Optional. Roll instantly or draft in table mode (15–40 seconds).">
           <input autoFocus value={hints} onChange={(e) => setHints(e.target.value)} placeholder="a lighthouse keeper who has seen something in the fog" />
-        </Field> : !draft && <p className="muted small" style={{ margin: 0 }}>Rolls a name, a trade, looks, a manner and a secret. Roll again until you like somebody; you can change everything after.</p>}
+        </Field> : !draft && <p className="muted small" style={{ margin: 0 }}>Roll again for a different NPC. You can edit everything later.</p>}
         {draft && (
           <div className="card flat col" style={{ gap: 6 }}>
             <div className="muted tiny">{source}</div>
@@ -196,7 +196,7 @@ function NpcEditor({ world, npc, onChanged, onBack }: { world: World; npc: Npc; 
           </Field>
           <div className="row">
             <span className="grow" />
-            <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${npc.name}?${npc.parleyId ? " Their Parley character goes too." : ""}`)) return; await del(`/api/npcs/${npc.id}`); onChanged(); onBack(); }}>Delete NPC</Busy>
+            <Busy className="danger" onClick={async () => { if (!confirm(`Delete ${npc.name}?${npc.parleyId ? " This also deletes their Parley character." : ""}`)) return; await del(`/api/npcs/${npc.id}`); onChanged(); onBack(); }}>Delete NPC</Busy>
           </div>
         </div>
         {rs.data && <><Topics n={n} rs={rs.data} flags={flags} up={up} /><Recruit n={n} rs={rs.data} flags={flags} up={up} /><Shop n={n} rs={rs.data} flags={flags} up={up} /></>}

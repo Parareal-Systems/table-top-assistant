@@ -10,7 +10,7 @@
       "arriveAt": "Command Dugout",
       "safe": true,
       "people": ["holt", "dresk", "juno"],
-      "text": "Duckboards, sandbags, and a kettle. An officer with a brass arm is looking at a map with nothing on it. By the stores, a very large man is cleaning a very large gun, and doesn't look up when the shelling starts.",
+      "text": "Shells fall beyond the trench. In the dugout, an officer with a brass arm studies a blank map. By the stores, a gunner keeps cleaning his weapon. He doesn’t even blink.",
       "dmNotes": "Holt briefs. Dresk is the recruit: gun first, squad later. Juno trades.",
       "enter": {
         "narrate": "Ash drifts across the lenses of a hundred rifles. Somewhere out in the dark, a dead radio clears its throat.",

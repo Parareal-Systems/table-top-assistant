@@ -238,10 +238,10 @@ function DraftQuest({ world, onClose, onCreated }: { world: World; onClose: () =
     <Modal title="Draft a quest line" onClose={onClose} wide footer={<>
       <button onClick={onClose}>Cancel</button>
       <Busy onClick={async () => setDraft(await post<{ quest: QuestLine; problems: string[] }>(`/api/worlds/${world.id}/quests/draft`, { request }))}>{draft ? "Try again" : "Write it"}</Busy>
-      {draft && <Busy className="primary" onClick={async () => onCreated((await post<QuestLine>(`/api/worlds/${world.id}/quests`, draft.quest)).id)}>Keep it</Busy>}
+      {draft && <Busy className="primary" onClick={async () => onCreated((await post<QuestLine>(`/api/worlds/${world.id}/quests`, draft.quest)).id)}>Save</Busy>}
     </>}>
       <div className="col">
-        <Field label="What is it about?" hint="The storyteller uses the world's lore, NPCs and maps. A branching quest takes up to a minute to write, and needs table mode.">
+        <Field label="What is it about?" hint="Uses this world's lore, NPCs and maps. Requires table mode (up to a minute).">
           <input autoFocus value={request} onChange={(e) => setRequest(e.target.value)} placeholder="the smugglers want the party to steal the lighthouse lens" />
         </Field>
         {draft && (

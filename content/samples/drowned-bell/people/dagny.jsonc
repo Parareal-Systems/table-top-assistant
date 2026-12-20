@@ -11,12 +11,12 @@
   "voiceStyle": "quick and bright, talks over herself, has every price by heart, laughs at her own jokes; calls customers 'friend'",
   "motivation": "Wants to know what's in the water, for science, and for profit.",
   "secrets": "The salt in her best healing potion comes from the Undercroft drain.",
-  "greeting": "Come in, friend, come in, and mind the leeches! Now then, what's hurting? Don't say nothing is, I can see how you're standing.",
+  "greeting": "Mind the leeches, friend! Where does it hurt? Don’t say nowhere. I’ve seen how you stand.",
   "topics": [
     {
       "key": "water",
       "ask": "Anything strange in town lately?",
-      "reply": "The tide, that's what's strange. It goes out when the almanac says it should, and then it comes back in under the streets, and it hums! I got down and put my ear to the drain, in my good coat, and it hummed back at me. I've bottled some, that's it on the top shelf, and I can't make head or tail of it. Don't drink that one, will you? The red ones are for drinking.",
+      "reply": "The tide comes back in under the streets. And it hums! I put my ear to the drain, in my good coat, and it hummed back. I bottled some. Top shelf. Drink the red ones, mind.",
     },
     {
       "key": "drowned",

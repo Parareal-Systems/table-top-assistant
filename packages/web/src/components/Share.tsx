@@ -91,7 +91,7 @@ function Dialog({ out, world, kind, onClose, onDone }: { out: boolean; world: Wo
     setFrom(`file:${r.file}`);
   };
   return (
-    <Modal title={out ? "Save to a file" : "Bring in from elsewhere"} wide onClose={onClose} footer={<>
+    <Modal title={out ? "Save to a file" : "Bring in content"} wide onClose={onClose} footer={<>
       <button onClick={onClose}>Cancel</button>
       <Busy className="primary" disabled={!plan || !(coming || plan.here.length)} onClick={async () => {
         if (out) { await save(world, want); toast(`Saved ${coming} thing${coming > 1 ? "s" : ""}. “Bring in” reads the file again, in any world`, "good"); onClose(); return; }
@@ -105,7 +105,7 @@ function Dialog({ out, world, kind, onClose, onDone }: { out: boolean; world: Wo
       <div className="col" style={{ gap: 12 }}>
         {!out && <div className="row nowrap">
           <select className="grow" aria-label="Where from" value={from} onChange={(e) => setFrom(e.target.value)}>
-            <option value="">Choose a bundle or another of your worlds…</option>
+            <option value="">Choose a bundle or world…</option>
             {file && <optgroup label="File"><option value={`file:${file.id}`}>{file.name}</option></optgroup>}
             {ready.length > 0 && <optgroup label="Bundles">{ready.map((c) => <option key={c.key} value={`campaign:${c.key}`}>{c.title}</option>)}</optgroup>}
             {others.length > 0 && <optgroup label="Worlds">{others.map((w) => <option key={w.id} value={`world:${w.id}`}>{w.name}</option>)}</optgroup>}
@@ -113,7 +113,7 @@ function Dialog({ out, world, kind, onClose, onDone }: { out: boolean; world: Wo
           <span className="muted small">or</span>
           <Busy title="A file saved here, a .campaign bundle, or an older export of a map, quest, lore, rules, heroes or a world" onClick={choose}>Open a file…</Busy>
         </div>}
-        {!from && <p className="muted small" style={{ margin: 0 }}>Everything is copied: what you change here doesn't touch the original, and the other way round.</p>}
+        {!from && <p className="muted small" style={{ margin: 0 }}>You’ll get a separate copy. Changes won’t sync.</p>}
         {from && !s && (shelf.error ? <div className="small" style={{ color: "var(--danger)" }}>{shelf.error}</div> : <Loading what="what's there" />)}
         {s && (
           <div className="bring">
@@ -123,8 +123,8 @@ function Dialog({ out, world, kind, onClose, onDone }: { out: boolean; world: Wo
                 <input className="grow" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
                 {list.length > 1 && !shut && <button className="small" onClick={() => setPicked((p) => (all ? p.filter((x) => !list.some((l) => x === `${tab}:${l.id}`)) : [...new Set([...p, ...list.map((l) => `${tab}:${l.id}`)])]))}>{all ? "None" : "All"}</button>}
               </div>
-              {shut && <div className="small" style={{ color: "var(--warn)" }}>These were made for other rules ({s.rules}), and their numbers mean nothing in this world's.{s.goods.ruleset.length ? " Take all the rules as well, and they fit." : ""}</div>}
-              {tab === "ruleset" && !out && <div className="small muted">These take the place of the rules here. The old ones stay in the list on the Rules tab.</div>}
+              {shut && <div className="small" style={{ color: "var(--warn)" }}>These items require different rules ({s.rules}).{s.goods.ruleset.length ? " Select the full rule set to include them." : ""}</div>}
+              {tab === "ruleset" && !out && <div className="small muted">These rules replace the current set. The old set stays on the Rules tab.</div>}
               <div className="panel list bring-list">
                 {list.map((x) => (
                   <label key={x.id} className={`item bring-item${shut ? " off" : ""}`}>
@@ -134,11 +134,11 @@ function Dialog({ out, world, kind, onClose, onDone }: { out: boolean; world: Wo
                     {x.here && <span className="badge" title={of(tab).bound || tab === "ruleset" ? "The same is in this world's rules" : "Something of that name is in this world"}>here too</span>}
                   </label>
                 ))}
-                {!list.length && <div className="muted small" style={{ padding: 10 }}>{q ? "Nothing matches." : "There's nothing of the kind there."}</div>}
+                {!list.length && <div className="muted small" style={{ padding: 10 }}>{q ? "Nothing matches." : "No entries in this category."}</div>}
               </div>
             </div>
             <div className="card col small" style={{ gap: 8, alignSelf: "start" }}>
-              {!plan && !bad && <span className="muted">{out ? "Tick what should go into the file. What it needs is listed here, and goes along with its pictures." : "Tick what you'd like to have. What it needs is listed here, before anything is copied."}</span>}
+              {!plan && !bad && <span className="muted">{out ? "Select what to save. Related content appears here. Pictures are included." : "Select what to copy. Review related content here first."}</span>}
               {bad && <span style={{ color: "var(--danger)" }}>{bad}</span>}
               {plan && <>
                 {plan.picked.length > 0 && <div><b>You chose</b><div className="muted">{plan.picked.map((l) => l.name).join(", ")}</div></div>}
@@ -146,10 +146,10 @@ function Dialog({ out, world, kind, onClose, onDone }: { out: boolean; world: Wo
                   <label key={key(l)} className="check" title={l.why ? `${l.why} needs it` : undefined}><input type="checkbox" checked={!l.off} onChange={() => setWithout((w) => (l.off ? w.filter((x) => x !== key(l)) : [...w, key(l)]))} /> <span>{l.name} <span className="muted">({of(l.kind).one}{l.why ? `, for ${l.why}` : ""})</span></span></label>
                 ))}</div>}
                 {(plan.items.length > 0 || plan.tables.length > 0) && <div><b>{out ? "From the rules" : "Goes into the rules"}</b><div className="muted">{[...plan.items, ...plan.tables].join(", ")}</div></div>}
-                {plan.here.length > 0 && <div><b>Here already, so that's what is used</b><div className="muted">{plan.here.map((l) => `${l.name} (${of(l.kind).one})`).join(", ")}</div></div>}
+                {plan.here.length > 0 && <div><b>Reused from this world</b><div className="muted">{plan.here.map((l) => `${l.name} (${of(l.kind).one})`).join(", ")}</div></div>}
                 {plan.notes.map((n) => <div key={n} style={{ color: "var(--warn)" }}>⚠ {n}</div>)}
               </>}
-              {!out && scenes && !!quests.data?.length && <label className="field"><span>Scenes go into</span><select value={quest} onChange={(e) => setQuest(e.target.value)}><option value="">The quest that's running, or the first</option>{quests.data.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}<option value="new">A quest of their own</option></select></label>}
+              {!out && scenes && !!quests.data?.length && <label className="field"><span>Scenes go into</span><select value={quest} onChange={(e) => setQuest(e.target.value)}><option value="">Active quest or first available</option>{quests.data.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}<option value="new">New quest</option></select></label>}
             </div>
           </div>
         )}

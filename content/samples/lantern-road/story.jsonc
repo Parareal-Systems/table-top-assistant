@@ -10,7 +10,7 @@
       "arriveAt": "Copper Kettle",
       "safe": true,
       "people": ["bracken", "fennick"],
-      "text": "Firelight, steam, and the smell of toast. Everyone in Candlewick is here, and nobody is humming. A badger is pouring tea. By the window, a fox sits with a fiddle that has no strings.",
+      "text": "Everyone in Candlewick has squeezed in by the fire. The room smells of toast. A badger pours tea. Nobody hums. By the window, a fox rests his bow on a fiddle with no strings.",
       "dmNotes": "Fennick is the recruit. Bracken knows the Hush can be sung to sleep.",
       "enter": { "narrate": "It's a lovely fire. It takes you a moment to notice that it doesn't crackle." },
       "checks": [

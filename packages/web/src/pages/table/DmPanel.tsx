@@ -97,7 +97,7 @@ function TriggerList({ s, send }: { s: TableState; send: Send }) {
   const list = [...all].sort((a, b) => rank(a) - rank(b)), shown = open ? list : list.slice(0, 6);
   return (
     <div className="card col" style={{ gap: 6 }}>
-      <div className="row"><h4 className="grow" style={{ margin: 0 }}>Triggers</h4><button className="small ghost" title="Forget what has gone off, the countdowns and the counts" onClick={() => { if (confirm("Start the triggers over? They can all go off again.")) send({ t: "trigger.reset" }); }}>Start over</button></div>
+      <div className="row"><h4 className="grow" style={{ margin: 0 }}>Triggers</h4><button className="small ghost" title="Clear trigger history, timers and counts" onClick={() => { if (confirm("Reset all trigger timers and counts? All triggers can fire again.")) send({ t: "trigger.reset" }); }}>Start over</button></div>
       {Object.entries(story.timers).filter(([, t]) => t.left > 0).map(([k, t]) => <div key={k} className="small">⏳ {t.label ?? k}: {clock(t.left)}{t.label ? "" : <span className="muted"> (players don't see it)</span>}</div>)}
       {shown.map((t) => {
         const say = sayTrigger(t, names), on = isOn(t, story), n = story.fired[t.id] ?? 0;
