@@ -24,7 +24,8 @@
   "look": "drowned-bell",
 
   // Goes into every picture the forge paints. Leave it out to match "look", so
-  // that borrowed pictures and painted ones belong together.
+  // that borrowed pictures and painted ones belong together. Say how things are
+  // painted, not where they are: scenery in here ends up on people's clothes.
   // "art": "Painterly fantasy illustration, muted greens, lantern light",
 
   // Ground you'd rather have painted, by terrain name. What you list here comes

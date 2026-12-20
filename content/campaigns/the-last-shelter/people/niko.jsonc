@@ -13,7 +13,7 @@
   "greeting": "You heard it too, right? The signal. It changed. I know everyone says it is a loop, but loops do not ask for a person by name.",
   "disposition": "friendly",
   "casting": { "sex": "nonbinary", "age": 26 },
-  "voice": "breeze: Clear_Young",
+  "voice": "breeze: Quick_Wry",
   "knows": ["blackout"],
   "topics": [
     {
@@ -49,5 +49,5 @@
     "thanks": "These coordinates are real. There is more under the greenhouse than the colony ever admitted.",
     "joinLine": "I know the signal patterns. If something calls us again, I want to be there when it does.",
   },
-  "prompt": "Niko Vale, young radio operator with shaved sidecut, patched thermal hood and old survey headset.",
+  "prompt": "Niko Vale, an androgynous radio operator of twenty-six, narrow shoulders, hair in a shaved sidecut, a patched thermal jacket with its hood down and an old survey headset with one ear missing",
 }

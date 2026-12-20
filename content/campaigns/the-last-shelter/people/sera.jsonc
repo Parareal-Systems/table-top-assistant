@@ -13,7 +13,7 @@
   "greeting": "Wash your hands. Both of them. I have enough problems without introducing whatever you found out there to the infirmary.",
   "disposition": "neutral",
   "casting": { "sex": "woman", "age": 38 },
-  "voice": "breeze: Gentle_Soft",
+  "voice": "breeze: Wren_c",
   "knows": ["root"],
   "topics": [
     {

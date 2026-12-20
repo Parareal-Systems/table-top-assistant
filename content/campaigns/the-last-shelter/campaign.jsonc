@@ -9,7 +9,10 @@
   "rules": "survival-d6",
   "tone": "Grounded, tense science-fiction survival. Practical people, failing machines, hard weather and small acts of kindness. Violence is frightening, ammunition is finite, and every victory costs something.",
   "seed": "vesper-nine",
-  "art": "Grounded science-fiction survival concept art. Weathered colony technology, improvised shelters, overgrown industrial agriculture, muted mineral colors, cold blue-grey skies, amber work lights and small human figures dwarfed by hostile landscapes. Avoid glossy space-opera styling.",
+  // Only how things are painted. This goes into every portrait too, so a place
+  // described here ends up printed on people's clothes.
+  "art": "Painterly realistic science-fiction illustration, visible oil brushwork, natural skin and lifelike faces, muted mineral colors with small amber accents, worn and patched practical gear, no outlines, no cartoon or flat shading",
+  "groundArt": "Grounded science-fiction survival concept art. Weathered colony technology, improvised shelters, overgrown industrial agriculture, muted mineral colors, cold blue-grey skies, amber work lights and small human figures dwarfed by hostile landscapes. Avoid glossy space-opera styling.",
   "cover": "A small fortified settlement built around a failing atmospheric processor on a remote alien moon, a vast overgrown greenhouse complex on the horizon beneath a cold storm sky, a few survivors carrying packs walking toward it, grounded cinematic science fiction survival art.",
   "textures": {
     "floor": "worn composite colony flooring with grit, boot scuffs and exposed cable channels",
