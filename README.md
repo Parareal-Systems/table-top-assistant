@@ -5,7 +5,7 @@ maps, keeps the rules, rolls the dice, plays the monsters, gives every NPC a
 face and a voice, and lets a DM build whole campaigns. Play it alone, with
 friends around one screen, or each on their own device.
 
-It's for private play, not for sale. The rule sets that ship with it are a
+The rule sets that ship with it are a
 5E-compatible one (from the SRD 5.2.1, CC-BY-4.0), a grim far-future one, a
 survival one and a 2d6 story game. The last three are original, and use no
 publisher's setting.
