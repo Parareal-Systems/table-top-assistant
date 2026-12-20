@@ -13,7 +13,7 @@ import { Busy, Dot, Modal } from "./ui.tsx";
 
 export const REPO = "https://github.com/Parareal-Systems/table-top-assistant";
 /** The workshop that runs in a browser page (packages/browser). */
-const WORKSHOP = "https://parareal-systems.github.io/table-top-assistant/";
+const WORKSHOP = "https://parareal.systems/table-top-assistant/";
 
 export function TopBar({ children, right }: { children?: ReactNode; right?: ReactNode }) {
   return (
