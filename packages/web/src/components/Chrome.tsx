@@ -31,7 +31,7 @@ export function TopBar({ children, right }: { children?: ReactNode; right?: Reac
 
 /** From playing to building, and back, where each is an app of its own. If the
  *  other one isn't running, the workshop on GitHub Pages is always there to build,
- *  and to play there's how to start it. */
+ *  and instead of Play there's How to start, which leads to the README. */
 export function OtherHalf() {
   const { only, other } = useSignal(session), here = backend().here, play = only === "play";
   const at = addressOf(here ? localStorage.getItem(PLAY_AT) ?? "" : otherHalf(other))?.href ?? "";
@@ -39,7 +39,7 @@ export function OtherHalf() {
   const up = useLoad(async () => !!at && (here || await fetch(`${at}api/health`, { mode: "no-cors", signal: AbortSignal.timeout(4000) }).then(() => true, () => false)), [at, here]);
   if (!only || up.data === undefined) return null;
   const title = play ? (up.data ? "Make campaigns, in the workshop" : "Make campaigns, in the workshop on GitHub Pages") : up.data ? "Play campaigns, alone or with friends" : "How to start your own table, to play with friends";
-  return <a className="btn small" href={up.data ? at : play ? WORKSHOP : `${REPO}#start-it`} {...(up.data ? {} : { target: "_blank", rel: "noreferrer" })} title={title}>{play ? "🔧 Build" : "▶ Play"}</a>;
+  return <a className="btn small" href={up.data ? at : play ? WORKSHOP : `${REPO}#start-it`} {...(up.data ? {} : { target: "_blank", rel: "noreferrer" })} title={title}>{play ? "🔧 Build" : up.data ? "▶ Play" : "How to start"}</a>;
 }
 
 /** Whose turn it is on the GPU. With only voices or only pictures, or the two on different machines, there are no turns to take. */

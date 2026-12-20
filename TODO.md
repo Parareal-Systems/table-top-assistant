@@ -97,7 +97,7 @@ Left for later:
 
 ## 7. The workshop on GitHub Pages
 
-- [x] A link to the sample bundles beside "Worlds", since a first visit starts with nothing
+- [x] A link to the sample bundles beside "Bundles", since a first visit starts with nothing
 - [x] "Play" asks where: in the browser, or on a Table Top Assistant of your own, which gets the world handed over
 - [x] A link to the project on GitHub in the header
 - [x] Links between playing and building: **Build** and **Play** on the two start pages, and from a table back to its world
