@@ -2,6 +2,7 @@
   "name": "table-top-assistant",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Self-hosted tabletop companion: procedural maps, editable rule sets and lore, voiced NPCs (Parley), generated textures and meshes (game asset engine), dice and loot, multiplayer or solo.",
   "workspaces": [
@@ -13,12 +14,13 @@
   "scripts": {
     "dev": "node scripts/dev.ts",
     "build": "npm run build -w @tta/web",
-    "pages:build": "npm run build -w @tta/browser",
+    "pages:build": "npm run build -w @tta/browser && cp LICENSE THIRD_PARTY_NOTICES.md packages/browser/dist/",
     "start": "node packages/server/src/main.ts",
     "campaign:new": "node scripts/campaign.ts new",
     "campaign:check": "node scripts/campaign.ts check",
     "campaign:build": "node scripts/campaign.ts build",
     "campaign:unpack": "node scripts/campaign.ts unpack",
+    "notices": "node scripts/notices.mjs",
     "test": "node --test \"packages/engine/test/*.test.ts\" \"packages/server/test/*.test.ts\" \"packages/web/test/*.test.ts\" \"packages/browser/test/*.test.ts\"",
     "typecheck": "tsc -p packages/engine --noEmit && tsc -p packages/server --noEmit && tsc -p packages/web --noEmit && tsc -p packages/browser --noEmit"
   },

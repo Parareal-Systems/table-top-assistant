@@ -89,7 +89,7 @@ Left for later:
 - [x] Only Breeze voices, the narrator's too, with effects for rats, giants, ghosts and radios; every line equally loud
 - [x] Everybody speaks in lines of their own, also when Parley makes up the answer
 - [x] On GitHub, with changes made on branches
-- [ ] Choose a licence for the code, and add a file with the notices of what we use from others (before any of 8 or 9 ships)
+- [x] A licence for the code (MIT), and a file with the notices of what we use from others: `npm run notices` after a dependency changes
 
 ## 7. The workshop on GitHub Pages
 

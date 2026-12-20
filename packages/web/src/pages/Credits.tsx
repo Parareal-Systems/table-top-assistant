@@ -15,6 +15,7 @@ export function Credits() {
         <div className="container" style={{ maxWidth: 820 }}>
           <h1>Credits and licences</h1>
           <p>Table Top Assistant is a non-commercial tool for friends playing together. It ships with its own mechanics, tables and text, plus open-licensed game rules where noted below.</p>
+          <p>Its own code is under the MIT License. The licences of everything it comes with are in the <a href="https://github.com/Parareal-Systems/table-top-assistant/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer">third-party notices</a>.</p>
           <h2>Rule sets</h2>
           {installed.data?.map((r) => (
             <div key={r.id} className="card" style={{ marginBottom: 10 }}>
