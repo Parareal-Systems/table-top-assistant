@@ -1,6 +1,8 @@
 # Only what the app is made of: no campaigns, no settings of this machine.
 *
 !package.json
+!LICENSE
+!THIRD_PARTY_NOTICES.md
 !package-lock.json
 !tsconfig.base.json
 !packages

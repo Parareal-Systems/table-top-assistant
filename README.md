@@ -301,3 +301,9 @@ only when something it's made of, or a campaign the tests use, has changed.
 After changing a campaign, pack it again: `npm run campaign:build -- drowned-bell`.
 For the template and the samples, a test makes sure that the bundles are what their
 folders say. For the two in `content/campaigns` nothing does.
+
+## Licence
+
+The code is under the [MIT License](LICENSE). The rules from the SRD, the pictures and the software it's built with
+have licences of their own: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). After changing a dependency, run
+`npm run notices`.
