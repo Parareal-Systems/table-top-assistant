@@ -136,7 +136,7 @@ Set these on the command line or in a file called `.env`:
 | `TTA_HOST_KEY` | both | A host key of your own, instead of a made-up one |
 | `TTA_HOST_IP` | both | This machine's address on your network, such as `192.168.1.20`. A container can't see it, so it tells the app that a ComfyUI or Parley given by that address is on the same machine as one given as `host.docker.internal`. Only needed when you mix the two |
 | `TTA_PLAY_PORT`, `TTA_CREATE_PORT` | both | Other ports |
-| `TTA_CREATE_URL`, `TTA_PLAY_URL` | `play`, `create` | Where **Build** and **Play**, at the top of the start page, lead: each to the other one. Only needed if that isn't at its port of the same machine. If the other one isn't running, **Build** opens the workshop on GitHub Pages |
+| `TTA_CREATE_URL`, `TTA_PLAY_URL` | `play`, `create` | Where **Build** and **Play**, at the top of the start page, lead: each to the other one. Only needed if that isn't at its port of the same machine. If the other one isn't running, **Build** opens the workshop on GitHub Pages, and **How to start** takes the place of **Play** |
 
 Both work without any of these services: people then write instead of speak, and you
 bring your own pictures. You can also connect them later, in the app.
