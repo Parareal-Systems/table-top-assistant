@@ -12,7 +12,7 @@ publisher's setting.
 
 ## Make a campaign without installing anything
 
-**[Open the workshop in your browser](https://parareal-systems.github.io/table-top-assistant/)**
+**[Open the workshop in your browser](https://parareal.systems/table-top-assistant/)**
 
 That page is the whole workshop: maps, people, quests, triggers, rules, trying it
 out, and packing it into a bundle. There's no server behind it. What you make is
@@ -30,9 +30,9 @@ nothing goes through GitHub. Each has to let the page in first:
 
 | | Address, for example | What to add |
 | --- | --- | --- |
-| Parley, for the voices | `http://127.0.0.1:8770` | `PARLEY_ALLOWED_ORIGINS=https://parareal-systems.github.io` in its `.env` |
-| Ollama, for dialog without voices | `http://127.0.0.1:11434` | `OLLAMA_ORIGINS=https://parareal-systems.github.io` in its environment |
-| ComfyUI, for the pictures | `http://127.0.0.1:8188` | `--enable-cors-header https://parareal-systems.github.io` to its command |
+| Parley, for the voices | `http://127.0.0.1:8770` | `PARLEY_ALLOWED_ORIGINS=https://parareal.systems` in its `.env` |
+| Ollama, for dialog without voices | `http://127.0.0.1:11434` | `OLLAMA_ORIGINS=https://parareal.systems` in its environment |
+| ComfyUI, for the pictures | `http://127.0.0.1:8188` | `--enable-cors-header https://parareal.systems` to its command |
 
 That's the address the page ends up at; for a copy of your own, the dialog shows
 the line with yours. Start each again after that. Use Chrome or Edge: they ask once
