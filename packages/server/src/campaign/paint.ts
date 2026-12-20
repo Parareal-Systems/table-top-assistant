@@ -6,6 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { COVER_SIZE, Forge, GROUND_SIZE, coverPrompt, groundPrompt, spritePrompt } from "../adapters/forge.ts";
+import { Ollama } from "../adapters/ollama.ts";
 import { Parley } from "../adapters/parley.ts";
 import { ROOT, type Config } from "../config.ts";
 import { makeSeamless } from "../pictures.ts";
@@ -48,7 +49,7 @@ export interface PaintOptions { artDirection: (j: PaintJob) => string; say: Say;
 export async function paintAll(cfg: Config, jobs: PaintJob[], o: PaintOptions): Promise<string[]> {
   if (!jobs.length) return [];
   const { say } = o, { work, forge } = painter(cfg);
-  const parley = new Parley(cfg.parley), res = new Resources(cfg, parley, forge, {}, () => undefined);
+  const parley = new Parley(cfg.parley), res = new Resources(cfg, parley, forge, {}, () => undefined, new Ollama(cfg.ollama));
   const name = (j: PaintJob) => `${o.prefix ?? ""}${j.id}`.replace(/[^\w-]/g, "-");
   const failed: string[] = [], done = new Set<string>();
   const finish = async (j: PaintJob, png: string) => {

@@ -38,6 +38,8 @@ export interface Config {
     /** Name the platform gives itself in Parley holds and character notes. */
     clientName: string;
   };
+  /** A language model in Ollama, for people's answers and drafts when Parley has none. Without an address there's none. */
+  ollama: { url: string; model: string };
   forge: {
     /** "comfy" runs the game asset engine from its folder; "url" paints with
      *  whatever ComfyUI answers at comfyUrl, which somebody else starts; "mock"
@@ -98,6 +100,7 @@ const DEFAULTS: Config = {
     narratorVoice: "breeze: Low_Storyteller",
     clientName: "table-top-assistant",
   },
+  ollama: { url: "", model: "" },
   forge: {
     mode: "comfy",
     repo: resolve(ROOT, "../game-asset-engine"),
@@ -163,6 +166,8 @@ export function loadConfig(): Config {
   if (env.TTA_PARLEY_TOKEN) cfg.parley.token = env.TTA_PARLEY_TOKEN;
   // "auto": only if somebody named an address, as in the create image
   if (env.TTA_PARLEY_ENABLED) cfg.parley.enabled = env.TTA_PARLEY_ENABLED === "auto" ? !!env.TTA_PARLEY_URL : env.TTA_PARLEY_ENABLED !== "0" && env.TTA_PARLEY_ENABLED !== "false";
+  if (env.TTA_OLLAMA_URL) cfg.ollama.url = address(env.TTA_OLLAMA_URL, "Ollama", "http://192.168.1.20:11434");
+  if (env.TTA_OLLAMA_MODEL) cfg.ollama.model = env.TTA_OLLAMA_MODEL;
   if (env.TTA_COMFY_URL) Object.assign(cfg.forge, { mode: "url", comfyUrl: address(env.TTA_COMFY_URL, "ComfyUI", "http://192.168.1.20:8188") });
   if (env.TTA_COMFY_WORKFLOW) cfg.forge.urlWorkflow = env.TTA_COMFY_WORKFLOW;
   if (env.TTA_FORGE_MODE === "mock" || env.TTA_FORGE_MODE === "comfy" || env.TTA_FORGE_MODE === "url") cfg.forge.mode = env.TTA_FORGE_MODE;

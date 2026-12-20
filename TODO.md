@@ -50,6 +50,7 @@ What's asked for, what's done and what's next. Order within a section is the ord
 - [x] Connect Parley and ComfyUI in the app, each without the other: voices show only with Parley, painting only with ComfyUI. Also at the table, for trying out
 - [x] Let the storyteller draft a trigger from a sentence ("when they open the box, the dead wake up")
 - [x] "Bring in" and "Save to a file" on every tab, for everything a world is made of, from worlds, bundles and files
+- [x] Connect an Ollama for dialog and drafts without voices
 - [x] "Rewrite" on the writing fields, with Parley: shorter, plainer, more vivid, or in your own words. Nothing changes until you take it
 
 Left for later:

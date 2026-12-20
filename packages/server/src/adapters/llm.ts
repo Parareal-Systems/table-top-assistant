@@ -1,4 +1,4 @@
-// Structured writing with the language model Parley runs.
+// Structured writing with the language model Parley runs, or else the one in Ollama.
 //
 // Parley's own protocol is for talking as a character, so for drafting NPC
 // cards, lore, quest lines and loading-screen tales we ask the same model
@@ -6,19 +6,37 @@
 // Parley has loaded. We never ask while Parley has lent the GPU out: a request
 // naming a model would make the router load it again behind the hold's back.
 
+import type { Line, Ollama } from "./ollama.ts";
 import type { Parley } from "./parley.ts";
 
-export interface LlmGate { allowed(): { ok: boolean; reason?: string } }
+export interface LlmGate { allowed(whose: "parley" | "ollama"): { ok: boolean; reason?: string } }
+interface Ready { ok: boolean; reason?: string; model?: string; by?: "parley" | "ollama" }
 
 export class Llm {
   private parley: Parley;
   private gate: LlmGate;
+  private ollama: Ollama | undefined;
   private busy = Promise.resolve();
 
-  constructor(parley: Parley, gate: LlmGate) { this.parley = parley; this.gate = gate; }
+  constructor(parley: Parley, gate: LlmGate, ollama?: Ollama) { this.parley = parley; this.gate = gate; this.ollama = ollama; }
 
-  async available(): Promise<{ ok: boolean; reason?: string; model?: string }> {
-    const g = this.gate.allowed();
+  /** Parley's model if it can be asked, or else Ollama's. */
+  async available(): Promise<Ready> {
+    const o = this.written();
+    if (!this.parley.cfg.enabled && this.ollama?.on) return o;
+    const p = await this.parleys();
+    return p.ok || !this.ollama?.on ? p : o;
+  }
+
+  /** Whether Ollama can answer for people right now. */
+  written(): Ready {
+    if (!this.ollama?.on) return { ok: false, reason: "Ollama isn't connected" };
+    const g = this.gate.allowed("ollama");
+    return g.ok ? { ok: true, model: this.ollama.cfg.model, by: "ollama" } : g;
+  }
+
+  private async parleys(): Promise<Ready> {
+    const g = this.gate.allowed("parley");
     if (!g.ok) return g;
     if (!this.parley.cfg.llmUrl) return { ok: false, reason: "only the app itself reaches Parley's language model, not a page" };
     const st = await this.parley.status();
@@ -26,16 +44,17 @@ export class Llm {
     if (st.hold?.held) return { ok: false, reason: `Parley has lent the GPU to ${st.hold.by}` };
     if (st.model?.status === "loading") return { ok: false, reason: `Parley is still loading ${st.model.current ?? "its language model"}. Try again in a moment` };
     if (!st.model?.current || st.model.status !== "loaded") return { ok: false, reason: "Parley has no language model loaded. Pick one under Voices, at the top right" };
-    return { ok: true, model: st.model.current };
+    if (st.model.current.includes(":")) return { ok: false, reason: "Parley is using a hosted model; drafting needs the local one" };
+    return { ok: true, model: st.model.current, by: "parley" };
   }
 
   /** One completion. Requests are serialised: llama.cpp has a single slot that
    *  Parley's own replies also need. */
   async complete(prompt: string, opts: { json?: boolean; maxTokens?: number; temperature?: number } = {}): Promise<string> {
-    const run = async () => {
+    return this.queued(async () => {
       const a = await this.available();
       if (!a.ok) throw new Error(a.reason);
-      if (a.model!.includes(":")) throw new Error("Parley is using a hosted model; drafting needs the local one");
+      if (a.by === "ollama") return this.ollama!.chat([{ role: "user", content: prompt }], opts);
       const res = await fetch(`${this.parley.cfg.llmUrl}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -52,7 +71,20 @@ export class Llm {
       if (!res.ok) throw new Error(`the model answered HTTP ${res.status}`);
       const j = await res.json() as { choices?: { message?: { content?: string } }[] };
       return j.choices?.[0]?.message?.content ?? "";
-    };
+    });
+  }
+
+  /** The next line of a conversation, from Ollama. */
+  async reply(messages: Line[], signal: AbortSignal): Promise<string> {
+    return this.queued(async () => {
+      signal.throwIfAborted();
+      const a = this.written();
+      if (!a.ok) throw new Error(a.reason);
+      return this.ollama!.chat(messages, { maxTokens: 220, temperature: 0.8, signal });
+    });
+  }
+
+  private queued<T>(run: () => Promise<T>): Promise<T> {
     const p = this.busy.then(run, run);
     this.busy = p.then(() => undefined, () => undefined);
     return p;

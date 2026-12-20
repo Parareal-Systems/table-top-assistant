@@ -15,12 +15,12 @@ import { slug } from "../World.tsx";
 import { Pick } from "./stage.tsx";
 
 /** Where in the workshop a problem is fixed. */
-const tabFor = (m: string) => (/^trigger/.test(m) ? "triggers" : /^(map|unit|location)/.test(m) ? "maps" : /^player/.test(m) ? "heroes" : /^person|recruit|topic/.test(m) ? "npcs" : /^(scene|link|story|quest|there's no quest|a campaign has)/i.test(m) ? "quests" : /^(item|creature|rules|loot)/.test(m) ? "rules" : /^lore/.test(m) ? "lore" : "");
+const tabFor = (m: string) => (/^trigger/.test(m) ? "triggers" : /^(map|unit|location)/.test(m) ? "maps" : /^player/.test(m) ? "heroes" : /^person|recruit|topic|has a voice that only some tables have/.test(m) ? "npcs" : /^(scene|link|story|quest|there's no quest|a campaign has)/i.test(m) ? "quests" : /^(item|creature|rules|loot)/.test(m) ? "rules" : /^lore/.test(m) ? "lore" : "");
 
 export function CampaignTab({ world }: { world: World }) {
   const check = useLoad(() => get<{ key: string; errors: string[]; warnings: string[] }>(`/api/worlds/${world.id}/check`), [world.id]);
   const quests = useLoad(() => get<QuestLine[]>(`/api/worlds/${world.id}/quests`), [world.id]);
-  const [scene, setScene] = useState(""), [connecting, setConnecting] = useState(false), { voices, pictures } = useGear();
+  const [scene, setScene] = useState(""), [connecting, setConnecting] = useState(false), { voices, ollama, pictures } = useGear();
   const [about, setAbout] = useState({ title: world.name, tagline: world.tagline, blurb: "", genre: "", length: "" });
   const [done, setDone] = useState<{ key: string; file: string; bytes: number } | null>(null);
   // packed before, or opened from a bundle: the front page says what it said
@@ -58,7 +58,7 @@ export function CampaignTab({ world }: { world: World }) {
             <div className="row nowrap small" style={{ gap: 6 }}>from <Pick value={scene} empty="the start" options={(quests.data ?? []).flatMap((q) => q.nodes.map((n) => ({ key: n.id, label: n.title, group: (quests.data?.length ?? 0) > 1 ? q.title : undefined })))} onChange={setScene} /></div>
           </div>
           <span className="muted tiny">As the DM you see every trigger go off in the log, and can set any of them off yourself from the DM tab. Starting at a later scene works for the DM.</span>
-          {(!voices || !pictures) && <div className="row small"><span className="grow muted">{voices ? "People speak out loud." : "People answer in writing, with the lines you wrote."} {pictures ? "Players can have their hero painted." : "Heroes keep the pictures they come with."}</span><button className="small" onClick={() => setConnecting(true)}>{voices ? "Connect ComfyUI" : pictures ? "Connect Parley" : "Connect voices or pictures"}</button></div>}
+          {(!voices || !pictures) && <div className="row small"><span className="grow muted">{voices ? "People speak out loud." : ollama ? "People answer in writing, in their own words." : "People answer in writing, with the lines you wrote."} {pictures ? "Players can have their hero painted." : "Heroes keep the pictures they come with."}</span><button className="small" onClick={() => setConnecting(true)}>{voices ? "Connect ComfyUI" : pictures ? "Connect Parley" : "Connect voices or pictures"}</button></div>}
           {connecting && <ConnectDialog onClose={() => setConnecting(false)} />}
         </div>
       </div>

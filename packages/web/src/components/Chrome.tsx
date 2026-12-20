@@ -45,8 +45,8 @@ export function OtherHalf() {
 /** Whose turn it is on the GPU. With only voices or only pictures, or the two on different machines, there are no turns to take. */
 export function ModeChip({ state, canSwitch, onSwitch }: { state: ResourceState | null; canSwitch: boolean; onSwitch?: (mode: "table" | "forge") => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
-  const { voices, pictures } = gear(state);
-  if (!state || !voices || !pictures || !quiets(state)) return null;
+  const { voices, ollama, pictures } = gear(state);
+  if (!state || !(voices || ollama) || !pictures || !quiets(state)) return null;
   const p = state.services.parley;
   const f = state.services.forge;
   const forge = state.mode === "forge";
@@ -65,11 +65,12 @@ export function ModeChip({ state, canSwitch, onSwitch }: { state: ResourceState 
               : <Busy className="primary" onClick={async () => { await onSwitch?.("forge"); setOpen(false); }}>Light the forge</Busy>}
           </>
         )}>
-          <p className="muted">One graphics card runs one thing at a time. <b>Table mode</b> runs the storyteller and the voices (Parley). <b>Forge mode</b> runs the game asset engine, which paints textures and portraits and builds 3D meshes. Switching takes a minute or two, and everyone at the table sees a loading screen.</p>
+          <p className="muted">One graphics card runs one thing at a time. <b>Table mode</b> runs the storyteller and the voices (Parley, or Ollama for the storyteller alone). <b>Forge mode</b> runs the game asset engine, which paints textures and portraits and builds 3D meshes. Switching takes a minute or two, and everyone at the table sees a loading screen.</p>
           <dl className="kv">
             <dt>Mode</dt><dd>{forge ? "Forge" : "Table"}{state.transition ? ` → ${state.transition.target}` : ""}</dd>
             <dt>Parley</dt><dd>{p ? (p.up ? `up · ${p.model?.current ?? "no model"} (${p.model?.status ?? "?"})${p.hold?.held ? ` · lent to ${p.hold.by}` : ""}` : `down${p.error ? ` · ${p.error}` : ""}`) : "unknown"}</dd>
             <dt>Voices</dt><dd>{p?.voice?.up ? (p.voice.held ? "resting" : p.voice.breeze ? "ready" : "Breeze is off in Parley, so people only write") : "not reachable"}</dd>
+            {state.services.ollama && <><dt>Ollama</dt><dd>{state.services.ollama.up ? `up · ${state.services.ollama.model}` : "not reachable"}</dd></>}
             <dt>Forge</dt><dd>{f ? (f.mock ? "mock (placeholder art)" : f.up ? `running${f.busy ? ` · ${f.busy} jobs in ComfyUI` : ""}` : `stopped${f.problem ? ` · ${f.problem}` : ""}`) : "unknown"}</dd>
           </dl>
           {state.error && <p style={{ color: "var(--danger)" }}>{state.error}</p>}

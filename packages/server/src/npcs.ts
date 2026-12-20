@@ -188,6 +188,26 @@ export class NpcService {
   }
 }
 
+/** What Ollama is told about who it speaks for: the card Parley would get, with
+ *  the lore that came up, since it keeps no characters of its own. */
+export function persona(npc: Npc, world: World, lore: LoreEntry[], talk: string, now: string[]): string {
+  const c = cardFields(npc, world) as Record<"description" | "personality" | "scenario" | "mes_example" | "post_history_instructions", string>, said = talk.toLowerCase();
+  const knows = lore.filter((l) => (l.visibility === "public" || (l.knownBy ?? []).includes(npc.id) || npc.knows.includes(l.id)) && (l.keys.length ? l.keys : [l.title]).some((k) => k && said.includes(k.toLowerCase()))).slice(0, 6);
+  return [
+    c.description, c.personality, c.scenario, world.tone ? `Tone of the world: ${world.tone}` : "",
+    knows.length ? `What {{char}} knows about this:\n${knows.map((l) => `- ${l.title}: ${l.body.slice(0, 700)}`).join("\n")}` : "",
+    ...now, `How {{char}} sounds:\n${c.mes_example.replace("<START>\n", "")}`, c.post_history_instructions,
+  ].filter(Boolean).join("\n\n").replaceAll("{{char}}", npc.name).replaceAll("{{user}}", "the players");
+}
+
+/** Only what's said: models like to put a name, quotation marks or stage directions around it. */
+export function spoken(answer: string, name: string): string {
+  let t = answer.trim().replace(/\*[^*\n]+\*/g, " ");
+  for (const n of [name, name.split(" ")[0]!]) if (t.trimStart().toLowerCase().startsWith(`${n.toLowerCase()}:`)) t = t.trimStart().slice(n.length + 1);
+  t = t.replace(/\s+/g, " ").trim();
+  return (/^["“]([^"“”]*)["”]$/.exec(t)?.[1] ?? t).trim();
+}
+
 export function cardFields(npc: Npc, world: World): Record<string, unknown> {
   const desc = [
     `${npc.name} is ${article(npc.role)} ${npc.role}${npc.ancestry ? `, ${npc.ancestry}` : ""}, in the world of ${world.name}.`,

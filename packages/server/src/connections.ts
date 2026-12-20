@@ -1,11 +1,12 @@
-// Which Parley and which ComfyUI this app uses. The server is started with an
+// Which Parley, Ollama and ComfyUI this app uses. The server is started with an
 // address for each, or none; the host can pick another in the app, and that
-// choice is kept with the worlds. Neither needs the other: Parley gives voices
-// and the storyteller, ComfyUI gives pictures.
+// choice is kept with the worlds. None needs another: Parley gives voices and
+// the storyteller, Ollama the storyteller alone, ComfyUI gives pictures.
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { engineAt } from "./adapters/forge.ts";
+import { firstOf, modelsIn } from "./adapters/ollama.ts";
 import { address, parleyAt, type Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import { HttpError } from "./http.ts";
@@ -13,6 +14,7 @@ import { HttpError } from "./http.ts";
 /** What was chosen in the app. An empty address is "none, thank you". */
 interface Chosen {
   parley?: { url: string; token: string };
+  ollama?: { url: string; model: string };
   comfy?: { url: string; workflow: string | null };
 }
 /** What the app may know. The token stays here: it only hears whether there is one. */
@@ -20,12 +22,15 @@ export interface Connections {
   /** `url`: empty when there is none. `given`: what the server was started with, if that isn't
    *  what's in use. `suggest`: where to look first. */
   parley: { url: string; token: boolean; given: string; suggest: string };
+  ollama: { url: string; model: string; given: string; suggest: string };
   /** `engine`: painted by the asset engine, from its folder, which is started when it's needed. */
   comfy: { url: string; workflow: string | null; given: string; suggest: string; engine: boolean };
 }
 export interface Change {
   /** null: back to what the server was started with. */
   parley?: { url: string; token?: string } | null;
+  /** Without a model: the one it had, or the first that can talk. */
+  ollama?: { url: string; model?: string } | null;
   comfy?: { url: string; workflow?: { name: string; text: string } | null } | null;
 }
 
@@ -34,11 +39,11 @@ const KEY = "connections";
 export class Connecting {
   private cfg: Config;
   private store: Store;
-  private given: Pick<Config, "parley" | "forge">;
+  private given: Pick<Config, "parley" | "ollama" | "forge">;
   constructor(cfg: Config, store: Store) {
     this.cfg = cfg;
     this.store = store;
-    this.given = structuredClone({ parley: cfg.parley, forge: cfg.forge });
+    this.given = structuredClone({ parley: cfg.parley, ollama: cfg.ollama, forge: cfg.forge });
     this.apply();
   }
 
@@ -47,16 +52,18 @@ export class Connecting {
 
   /** Writes into the settings everybody already holds. */
   private apply(): void {
-    const { parley: p, comfy: c } = this.chosen, { parley, forge } = this.given;
+    const { parley: p, ollama: o, comfy: c } = this.chosen, { parley, ollama, forge } = this.given;
+    Object.assign(this.cfg.ollama, ollama, o ?? {});
     Object.assign(this.cfg.parley, parley, !p ? {} : !p.url ? { enabled: false } : { enabled: true, token: p.token, ...(this.cfg.page ? fromPage(p.url) : p.url === parley.url ? {} : parleyAt(p.url)) });
     Object.assign(this.cfg.forge, forge, !c ? {} : { mode: "url", comfyUrl: c.url, urlWorkflow: c.workflow ? this.flow : forge.urlWorkflow });
   }
 
   view(): Connections {
-    const { parley, forge } = this.cfg, c = this.chosen, { parley: p, forge: f } = this.given;
+    const { parley, ollama, forge } = this.cfg, c = this.chosen, { parley: p, ollama: o, forge: f } = this.given;
     const byUrl = forge.mode === "url", engine = f.mode === "mock" || (f.mode === "comfy" && engineAt(f.repo));
     return {
       parley: { url: parley.enabled ? parley.url : "", token: parley.enabled && !!parley.token, given: c.parley && p.enabled && (c.parley.url !== p.url) ? p.url : "", suggest: p.url },
+      ollama: { url: ollama.url, model: ollama.model, given: c.ollama && o.url && c.ollama.url !== o.url ? o.url : "", suggest: o.url || "http://127.0.0.1:11434" },
       comfy: {
         url: byUrl ? forge.comfyUrl : "", workflow: c.comfy ? c.comfy.workflow : byUrl && forge.urlWorkflow ? forge.urlWorkflow.split("/").pop()! : null,
         given: !c.comfy ? "" : engine ? "the game asset engine" : f.mode === "url" && f.comfyUrl !== c.comfy.url ? f.comfyUrl : "", suggest: f.comfyUrl || "http://127.0.0.1:8188", engine: !byUrl && engine,
@@ -77,6 +84,16 @@ export class Connecting {
         // the browser has looked already: only it can say why it wasn't let in
         if (!this.cfg.page) await findParley(url, token);
         now.parley = { url, token };
+      }
+    }
+    if (b.ollama !== undefined) {
+      if (b.ollama === null) delete now.ollama;
+      else if (!b.ollama.url) now.ollama = { url: "", model: "" };
+      else {
+        const url = read(b.ollama.url, "Ollama", "http://192.168.1.20:11434"), items = await findOllama(url), want = b.ollama.model || this.cfg.ollama.model;
+        if (b.ollama.model && !items.some((i) => i.id === want)) throw new HttpError(400, `Ollama has no model called "${want}"`);
+        now.ollama = { url, model: items.some((i) => i.id === want) ? want : firstOf(items) };
+        if (!now.ollama.model) throw new HttpError(502, "Ollama is there, but it has no model that can talk. Get one first, such as: ollama pull qwen3.5:9b");
       }
     }
     if (b.comfy !== undefined) {
@@ -116,6 +133,11 @@ async function findParley(url: string, token: string): Promise<void> {
   const r = await ask(url, "/api/models", "Parley", token ? { Authorization: `Bearer ${token}` } : {});
   if (r.status === 401) throw new HttpError(502, token ? "Parley doesn't accept that token" : "Parley asks for a token");
   if (r.status !== 200 || !r.body || !("current" in r.body) || !("status" in r.body)) throw new HttpError(502, `Something answers at ${url}, but it isn't Parley${typeof r.body?.error === "string" ? `: ${r.body.error.slice(0, 200)}` : ` (HTTP ${r.status})`}`);
+}
+async function findOllama(url: string): Promise<NonNullable<ReturnType<typeof modelsIn>>> {
+  const r = await ask(url, "/api/tags", "Ollama"), items = modelsIn(r.body);
+  if (r.status !== 200 || !items) throw new HttpError(502, `Something answers at ${url}, but it isn't Ollama (HTTP ${r.status})`);
+  return items;
 }
 async function findComfy(url: string): Promise<void> {
   const r = await ask(url, "/system_stats", "ComfyUI");

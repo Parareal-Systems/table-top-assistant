@@ -31,6 +31,7 @@ nothing goes through GitHub. Each has to let the page in first:
 | | Address, for example | What to add |
 | --- | --- | --- |
 | Parley, for the voices | `http://127.0.0.1:8770` | `PARLEY_ALLOWED_ORIGINS=https://parareal-systems.github.io` in its `.env` |
+| Ollama, for dialog without voices | `http://127.0.0.1:11434` | `OLLAMA_ORIGINS=https://parareal-systems.github.io` in its environment |
 | ComfyUI, for the pictures | `http://127.0.0.1:8188` | `--enable-cors-header https://parareal-systems.github.io` to its command |
 
 That's the address the page ends up at; for a copy of your own, the dialog shows
@@ -38,8 +39,8 @@ the line with yours. Start each again after that. Use Chrome or Edge: they ask o
 whether the page may reach your network, other browsers may just refuse. Give
 machines by number (`http://192.168.1.20:8188`), because browsers don't let a secure
 page call other names without encryption. Parley's language model lets no page in,
-so people answer in their own words there, but **Rewrite** and the drafts need the
-app itself.
+so people answer in their own words there, but **Rewrite** and the drafts need
+Ollama or the app itself.
 
 ## Start it
 
@@ -53,13 +54,16 @@ Node 24 or newer. Everything works without a graphics card or any other
 service: NPCs then answer from their written lines, and new pictures are simple
 stand-ins.
 
-For voices, conversation and painted art it uses two other projects:
+For voices, conversation and painted art it uses other projects:
 
 - **Parley** plays the NPCs: each one becomes a Parley character with its own
   voice, manner and knowledge. Only its Breeze voices are used, so switch them
   on there (`PARLEY_BREEZE=on`); without them people write and don't speak.
   Effects make a rat sound tiny and a giant huge. A voice that's somebody's own
   recording is only used when a DM picks it.
+- **Ollama** is enough if you don't want voices. Connect it in the app, pick a
+  model, and people answer in their own words, in writing; the drafts and
+  **Rewrite** work too. With a Parley that has a model loaded, Parley answers.
 - **The game asset engine** (ComfyUI in Docker) paints textures, people and
   creatures, and can build 3D meshes.
 
@@ -126,6 +130,7 @@ Set these on the command line or in a file called `.env`:
 | --- | --- | --- |
 | `TTA_PARLEY_URL` | both | Where Parley is. With `PARLEY_LAN=on` that's port 8781 of its machine's network address, such as `http://192.168.1.20:8781`. Its voices and language model are found from that; `TTA_PARLEY_VOICE_URL` and `TTA_PARLEY_LLM_URL` say otherwise. A Parley behind a proxy (on a Mac, say) has its voices at `/voice` of its address, and they're found there by themselves. Its language model isn't let through, so give `TTA_PARLEY_LLM_URL` for the storyteller |
 | `TTA_COMFY_URL` | both | Where ComfyUI is, such as `http://192.168.1.20:8188`. It needs the Krea 2 Turbo models, or name a workflow of your own with `TTA_COMFY_WORKFLOW` |
+| `TTA_OLLAMA_URL`, `TTA_OLLAMA_MODEL` | both | Where Ollama is, such as `http://192.168.1.20:11434`, and which of its models to use, for dialog without voices. Both can be picked in the app as well |
 | `TTA_BUNDLES` | `play` | Another folder of bundles. Saves are written there too |
 | `TTA_HOST_KEY` | both | A host key of your own, instead of a made-up one |
 | `TTA_HOST_IP` | both | This machine's address on your network, such as `192.168.1.20`. A container can't see it, so it tells the app that a ComfyUI or Parley given by that address is on the same machine as one given as `host.docker.internal`. Only needed when you mix the two |
