@@ -88,13 +88,13 @@ export function TriggersTab({ world, sub, onWorld }: { world: World; sub?: strin
       </div>
       {adding && (
         <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setAdding(false); }}>
-          <div className="modal wide" role="dialog" aria-modal="true" aria-label="A new trigger">
-            <div className="modal-head"><h2 className="grow">A new trigger{blank.area ? ` for ${blank.area}` : ""}</h2><button className="ghost icon" aria-label="Close" onClick={() => setAdding(false)}>✕</button></div>
+          <div className="modal wide" role="dialog" aria-modal="true" aria-label="New trigger">
+            <div className="modal-head"><h2 className="grow">New trigger{blank.area ? ` for ${blank.area}` : ""}</h2><button className="ghost icon" aria-label="Close" onClick={() => setAdding(false)}>✕</button></div>
             <div className="modal-body col" style={{ gap: 14 }}>
               {drafts && <FromWords world={world} area={blank.area} onMade={(t) => { setList([...list, t]); setSel(t.id); setAdding(false); }} />}
               <div className="grid" style={{ gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
               {RECIPES.map((r) => <button key={r.key} className="recipe" onClick={() => add(r.make(st, blank))}><b>{r.name}</b><span className="muted small">{r.about}</span></button>)}
-              <button className="recipe" onClick={() => add({ when: blank.area ? [{ k: "area", map: blank.map, area: blank.area, who: "any" }] : [], do: [] })}><b>Empty</b><span className="muted small">Choose the conditions and actions yourself.</span></button>
+              <button className="recipe" onClick={() => add({ when: blank.area ? [{ k: "area", map: blank.map, area: blank.area, who: "any" }] : [], do: [] })}><b>Empty</b><span className="muted small">Set your own conditions and actions.</span></button>
             </div></div>
           </div>
         </div>
@@ -108,7 +108,7 @@ function FromWords({ world, area, onMade }: { world: World; area: string; onMade
   const [say, setSay] = useState("");
   return (
     <div className="card flat col" style={{ gap: 8 }}>
-      <Field label="Say what should happen, and when" hint="The storyteller picks the conditions and actions from what's in this world. It knows the triggers, maps and people you've saved. You can change everything after.">
+      <Field label="What should happen and when?" hint="The storyteller uses saved triggers, maps and NPCs. You can edit the result.">
         <textarea autoFocus rows={2} value={say} onChange={(e) => setSay(e.target.value)} placeholder={area ? `When somebody walks into ${area}, the lights go out and three skeletons attack` : "When they open the old chest, the dead wake up"} />
       </Field>
       <div><Busy className="primary" disabled={!say.trim()} onClick={async () => {

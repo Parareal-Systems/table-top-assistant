@@ -10,7 +10,7 @@
   "voiceStyle": "Soft, precise and curious. Asks questions before answering. When upset, becomes clinically exact.",
   "motivation": "Understand the changes in Vesper-9’s ecosystem before they become another cause of death.",
   "secrets": "She has preserved samples from people who developed unusual tissue growth after drinking from the lower cistern. She has not told Mara because she fears the water supply will be shut off.",
-  "greeting": "Wash your hands. Both of them. I have enough problems without introducing whatever you found out there to the infirmary.",
+  "greeting": "Wash your hands. Both of them. Whatever you picked up out there stays out of my infirmary.",
   "disposition": "neutral",
   "casting": { "sex": "woman", "age": 38 },
   "voice": "breeze: Wren_c",

@@ -4,7 +4,7 @@
   "scenes": [
     {
       "id": "kettle", "type": "start", "title": "The Last Kettle", "map": "village", "arriveAt": "The Last Kettle", "safe": true, "people": ["berrit", "mitten", "corvin"],
-      "text": "Snow has come up to the sills of the Last Kettle. Berrit Osk is drying a cup she has already dried. By the door there's a column of names in chalk, everyone who has gone over the bridge this winter. A peddler has his boots on the fender. At the end of the bar sits a young woman in odd mittens, and on the hook behind her hangs a good blue coat that nobody has claimed.",
+      "text": "Snow reaches the windowsills of the Last Kettle. Berrit Osk dries the same cup twice. By the door, chalk marks list everyone who crossed the bridge this winter. A peddler warms his boots by the fire. Behind a young woman in mismatched mittens hangs a blue coat nobody claims.",
       "dmNotes": "Mitten is Berrit's daughter, Sunniva Osk. She gave her name at the bridge four days ago, and neither of them knows it. The coat is hers. Whoever finds the tally with her name and gives it back undoes it for both of them. Let the players put it together: the chalk wall, the coat, and a guest who never has to ask where anything is.",
       "enter": { "narrate": "There is one road open over the mountain, and one fire at the bottom of it. Everyone you can see is sitting closer to it than they need to." },
       "checks": [

@@ -14,17 +14,17 @@
   "motivation": "Wants the lanterns lit before winter, and wants Fennick to eat something.",
   "secrets": "She knows what the Hush is. Her grandmother sang it to sleep.",
   "knows": ["hush"],
-  "greeting": "In you come, my dears, and shut the dark out after you. Hang your coats by the fire and sit where you like, the tea's just made.",
+  "greeting": "In you come, my dears. Shut the dark out behind you. Coats by the fire. Tea’s ready.",
   "topics": [
     {
       "key": "lanterns",
       "ask": "Why have the lanterns gone out?",
-      "reply": "Because you light them by singing, my dears, and the songs are going, one house and then the next. Yesterday I went to hum my own over the porridge, the one I've had since I was a cub, and there was just a sort of draught where it used to be. I've not told the others yet, and I'd be glad if you didn't, not till they've had their supper.",
+      "reply": "We sing them alight, my dears. Now the songs are slipping away, house by house. Yesterday I tried to hum mine over the porridge. Just a draught where the tune used to be. Don’t tell the others till they’ve had supper.",
     },
     {
       "key": "fennick",
       "ask": "Who's the fox by the window?",
-      "reply": "That's Fennick Reed, and he was the best fiddler in the Hollow Wood, the last time anybody heard him. He's sat there since midsummer with not a string on the thing, and he leaves most of his dinner. He'll tell you he's resting. I should let the fiddle alone to begin with, and ask him how he takes his tea.",
+      "reply": "Fennick Reed. Best fiddler in the Hollow Wood. Since midsummer he’s sat there with a bare fiddle and barely touched his dinner. Start by asking how he takes his tea.",
       "setFlags": ["asked.fennick"],
     },
     {

@@ -10,7 +10,7 @@
   "voiceStyle": "Fast, hesitant and full of unfinished thoughts. Repeats important words under their breath.",
   "motivation": "Find out whether anyone beyond Vesper-9 is still listening.",
   "secrets": "Niko has been answering the Greenhouse 06 beacon with short-range bursts, despite the standing order not to respond to unknown automated signals.",
-  "greeting": "You heard it too, right? The signal. It changed. I know everyone says it is a loop, but loops do not ask for a person by name.",
+  "greeting": "You heard the change too, right? Everyone says it’s a loop. Since when does a loop call you by name?",
   "disposition": "friendly",
   "casting": { "sex": "nonbinary", "age": 26 },
   "voice": "breeze: Quick_Wry",
@@ -19,7 +19,7 @@
     {
       "key": "signal",
       "ask": "What did the signal say?",
-      "reply": "At first it was a standard distress ping. Then it started including a maintenance token. Last night it said, “Niko Vale, report to sublevel control.” I have never been to Greenhouse 06.",
+      "reply": "First a distress ping, then a maintenance token. Last night it said, “Niko Vale, report to sublevel control.” I’ve never set foot in Greenhouse 06.",
     },
     {
       "key": "reply",

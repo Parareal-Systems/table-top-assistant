@@ -26,7 +26,7 @@ const nearby = (host: string) => /^(localhost|\[?::1\]?|127\.\d+\.\d+\.\d+|10\.\
 
 function readAddress(given: string, port: string): string {
   const text = given.trim(), full = /^\w+:\/\//.test(text) ? text : `http://${text}`;
-  if (!URL.canParse(full) || !/^https?:/.test(full)) throw new Error(`That isn't an address. It looks like http://127.0.0.1:${port}`);
+  if (!URL.canParse(full) || !/^https?:/.test(full)) throw new Error(`Enter a valid address, such as http://127.0.0.1:${port}`);
   const u = new URL(full);
   if (location.protocol === "https:" && u.protocol === "http:" && !nearby(u.hostname)) throw new Error(`Browsers only let a secure page call "${u.hostname}" by its number. Use the machine's address on your network, like http://192.168.1.20:${u.port || port}`);
   return full.replace(/\/+$/, "");
@@ -52,7 +52,7 @@ async function reach(url: string, it: Known, token = ""): Promise<void> {
   const own = /^(localhost|\[::1\]|127\.)/.test(new URL(url).hostname), states = await Promise.all(["local-network-access", own ? "loopback-network" : "local-network"].map((name) => navigator.permissions?.query({ name: name as PermissionName }).then((p) => p.state, () => "")));
   if (states.includes("denied")) throw new Error("The browser doesn't let this page into your network. Allow \"Local network access\" in the site settings beside the address, then try again");
   if (await ask({ mode: "no-cors" }).then(() => true, () => false)) throw new Error(`${it.name} is there, but it doesn't let this page in. Start it with ${it.letIn}`);
-  throw new Error(`Nothing answers at ${url}. Is ${it.name} running? Some browsers also block this kind of call without asking: Chrome and Edge allow it`);
+  throw new Error(`No response from ${url}. Check that ${it.name} is running or try Chrome or Edge.`);
 }
 
 function LetIn({ it, how }: { it: Known; how: string }) {
@@ -61,7 +61,7 @@ function LetIn({ it, how }: { it: Known; how: string }) {
       <b>It has to let this page in</b>
       <span>{how}</span>
       <code style={{ userSelect: "all", overflowWrap: "anywhere" }}>{it.letIn}</code>
-      <span className="muted">Chrome and Edge then ask once whether this page may reach your local network.</span>
+      <span className="muted">Chrome and Edge may ask for local network access.</span>
     </div>
   );
 }
@@ -75,7 +75,7 @@ export function ConnectChip({ state }: { state: ResourceState | null }) {
     <>
       <button className="small connect" onClick={() => setOpen(true)} title="Voices come from Parley, written answers from Ollama, pictures from ComfyUI. Click to connect any of them">
         {nothing ? "Connect voices or pictures" : <>
-          <span title={mind === "none" ? "Parley has no language model loaded, so nobody can answer. Click to pick one" : undefined}>{mind === "loading" ? <span className="spinner" /> : <Dot tone={!voices && !ollama ? "off" : mind === "none" ? "warn" : "good"} />} {mind === "none" ? "Pick a model" : mind === "loading" ? "Loading model" : !voices && ollama ? "Dialog" : "Voices"}</span>
+          <span title={mind === "none" ? "Choose a Parley model to enable replies" : undefined}>{mind === "loading" ? <span className="spinner" /> : <Dot tone={!voices && !ollama ? "off" : mind === "none" ? "warn" : "good"} />} {mind === "none" ? "Pick a model" : mind === "loading" ? "Loading model" : !voices && ollama ? "Dialog" : "Voices"}</span>
           <span>{state.transition ? <span className="spinner" /> : <Dot tone={!pictures ? "off" : busy ? "warn" : "good"} />} {busy ? "Painting" : "Pictures"}</span>
         </>}
       </button>
@@ -123,9 +123,9 @@ function Voices({ now, again }: { now: Connected["parley"]; again: () => Promise
   const p = res?.services.parley, here = backend().here, mind = brain(res);
   return (
     <Service name="Parley" on={!!now.url} up={voices} what={here
-      ? "Voices for the narrator and everybody you meet, who then answer in their own words. It's your own copy: this browser talks to it directly, and the address is only kept here. Having the storyteller draft things takes the app itself."
-      : "Voices for the narrator and everybody you meet, and the storyteller, who answers for them and drafts people, lore, quests and triggers. Without it, people speak in the lines you wrote."}>
-      {voices && !p?.voice.breeze && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>{p?.voice.up ? "Its Breeze voices are switched off, so people only write. Switch them on in Parley's settings." : "Its voice service isn't answering, so people only write for now."}</p>}
+      ? "Adds narration, voices and NPC replies. Your browser connects directly and stores the address locally. Drafting requires the full app."
+      : "Adds narration, voices and NPC replies. The storyteller can draft NPCs, lore, quests and triggers."}>
+      {voices && !p?.voice.breeze && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>{p?.voice.up ? "Replies are text only. Enable Breeze voices in Parley settings." : "Voice service unavailable. Replies are text only."}</p>}
       {mind && p?.model && <Model key={now.url} m={p.model} mind={mind} />}
       <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8770" spellCheck={false} inputMode="url" /></Field>
       <Field label="Token" hint="Only if your Parley was set up with one."><input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={now.token ? "The one you gave" : ""} /></Field>
@@ -150,8 +150,8 @@ function Dialog({ now, again }: { now: Connected["ollama"]; again: () => Promise
   const [url, setUrl] = useState(now.url || now.suggest), res = useSignal(resources), { ollama, voices } = gear(res), here = backend().here;
   const items = res?.services.ollama?.items ?? [], chosen = items.find((i) => i.id === now.model);
   return (
-    <Service name="Ollama" on={!!now.url} up={ollama} what="Dialog without voices: people answer in their own words, in writing, and the storyteller drafts people, lore, quests and triggers. If Parley is connected and has a model loaded, Parley answers instead.">
-      {now.url && items.length > 0 && <Field label="Language model" hint={chosen?.hosted ? "This one runs online: what's said at the table is sent there." : "Bigger ones talk better and answer slower. It's loaded when somebody first speaks."}><select value={now.model} onChange={(e) => void change({ ollama: { url: now.url, model: e.target.value } }, again).catch(toastError)}>
+    <Service name="Ollama" on={!!now.url} up={ollama} what="Generates text replies and drafts NPCs, lore, quests and triggers. Parley handles replies when connected with a model loaded.">
+      {now.url && items.length > 0 && <Field label="Language model" hint={chosen?.hosted ? "This online model receives table conversations." : "Loads on the first message. Larger models may respond more slowly."}><select value={now.model} onChange={(e) => void change({ ollama: { url: now.url, model: e.target.value } }, again).catch(toastError)}>
         {!chosen && <option value={now.model}>{now.model} (not there)</option>}
         {items.map((i) => <option key={i.id} value={i.id}>{i.id}{i.hosted ? " · online" : i.size_gb ? ` · ${i.size_gb.toFixed(1)} GB` : ""}</option>)}
       </select></Field>}
@@ -179,8 +179,8 @@ function Model({ m, mind }: { m: ParleyModel; mind: "ready" | "loading" | "none"
   const name = (i: (typeof items)[number]) => `${i.id}${i.size_gb ? ` · ${i.size_gb.toFixed(1)} GB` : ""}${i.hosted ? ` · online${i.provider ? `, ${i.provider}` : ""}` : i.status === "loaded" ? " · loaded" : i.status === "failed" ? " · didn't load" : ""}`;
   return (
     <div className="col" style={{ gap: 8 }}>
-      {mind === "none" && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>No language model is loaded, so nobody can answer.{items.length ? " Pick one to load." : " Parley has none to pick from: put one in its models folder."}</p>}
-      {mind === "ready" && !!m.current && (items.find((i) => i.id === m.current)?.hosted ?? m.current.includes(":")) && <p className="small muted" style={{ margin: 0 }}>This one runs online: people answer with it, but drafts and Rewrite need one that runs in Parley itself.</p>}
+      {mind === "none" && <p className="small" style={{ margin: 0, color: "var(--warn)" }}>Replies need a language model.{items.length ? " Pick one to load." : " Add one to Parley's models folder."}</p>}
+      {mind === "ready" && !!m.current && (items.find((i) => i.id === m.current)?.hosted ?? m.current.includes(":")) && <p className="small muted" style={{ margin: 0 }}>This online model handles replies. Drafts and Rewrite require a local Parley model.</p>}
       {mind === "none" && m.error && <p className="tiny muted" style={{ margin: 0, overflowWrap: "anywhere" }}>{m.error}</p>}
       {items.length > 0 && <div>
         <div className="row nowrap" style={{ alignItems: "flex-end" }}>
@@ -191,7 +191,7 @@ function Model({ m, mind }: { m: ParleyModel; mind: "ready" | "loading" | "none"
           </select></Field>
           <Busy className={other ? "primary" : ""} disabled={!other} onClick={async () => { resources.set(await post<ResourceState>("/api/parley/model", { model: want })); }}>Load</Busy>
         </div>
-        <small className="muted">{mind === "loading" ? <><span className="spinner" /> Loading{m.progress ? `, ${Math.round(m.progress * 100)}%` : "…"}</> : other ? "Everybody who uses this Parley gets it. Loading takes a moment." : mind === "ready" ? "What's loaded is what's used." : ""}</small>
+        <small className="muted">{mind === "loading" ? <><span className="spinner" /> Loading{m.progress ? `, ${Math.round(m.progress * 100)}%` : "…"}</> : other ? "Changing models affects everyone using this Parley server." : mind === "ready" ? "Model ready." : ""}</small>
       </div>}
     </div>
   );
@@ -201,12 +201,12 @@ function Pictures({ now, again }: { now: Connected["comfy"]; again: () => Promis
   const [url, setUrl] = useState(now.url || now.suggest), [flow, setFlow] = useState<{ name: string; text: string } | null>(null), [drop, setDrop] = useState(false);
   const { pictures } = gear(useSignal(resources)), here = backend().here, name = flow?.name ?? (drop ? null : now.workflow);
   return (
-    <Service name="ComfyUI" on={!!now.url || now.engine} up={pictures} what={`Paints portraits, creatures, ground and covers from a description. ${here ? "It's your own copy: this browser talks to it directly, and the address is only kept here. " : ""}Without it you can still use your own pictures everywhere.`}>
-      {now.engine && <p className="small" style={{ margin: 0 }}>Pictures come from the game asset engine on this server, which is started when there's something to paint. Connect an address to use another ComfyUI instead.</p>}
+    <Service name="ComfyUI" on={!!now.url || now.engine} up={pictures} what={`Generates portraits, creatures, terrain and covers. ${here ? "Your browser connects directly and stores the address locally. " : ""}You can also upload images.`}>
+      {now.engine && <p className="small" style={{ margin: 0 }}>This server generates images on demand. Enter a different ComfyUI address to switch.</p>}
       <Field label="Address"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:8188" spellCheck={false} inputMode="url" /></Field>
       <div className="field"><span>Workflow</span>
         <div className="row">
-          <span className="grow small">{name ?? "The one that comes along (Krea 2 Turbo)"}</span>
+          <span className="grow small">{name ?? "Default (Krea 2 Turbo)"}</span>
           <Busy className="small" onClick={async () => {
             const f = await pickFile(".json,application/json");
             if (!f) return;
@@ -214,9 +214,9 @@ function Pictures({ now, again }: { now: Connected["comfy"]; again: () => Promis
             if (!Object.values(g).some((n) => n?.class_type === "CLIPTextEncode" && /^(positive|prompt)$/i.test(n._meta?.title ?? ""))) throw new Error("That workflow has no CLIPTextEncode node titled \"Prompt\" or \"Positive\". Export it from ComfyUI in API format");
             setFlow({ name: f.name, text: f.data }); setDrop(false);
           }}>Use another</Busy>
-          {name && <button className="small ghost" onClick={() => { setFlow(null); setDrop(true); }}>Back to the first</button>}
+          {name && <button className="small ghost" onClick={() => { setFlow(null); setDrop(true); }}>Restore default</button>}
         </div>
-        <small>Only needed if your ComfyUI has other models. Text to image, exported in API format.</small>
+        <small>For other models, upload a text-to-image workflow in API format.</small>
       </div>
       {here && <LetIn it={COMFY} how="Start ComfyUI with this added to its command:" />}
       <div className="row">

@@ -63,7 +63,7 @@ export function RulesTab({ world, onWorld }: { world: World; onWorld: (w: World)
             await Promise.all([list.reload(), b.world.rulesetId === world.rulesetId ? loaded.reload() : undefined]);
             if (made) setFresh(made);
           }} />
-          {builtin ? <Busy className="ghost" onClick={async () => { if (!confirm("Put this rule set back the way it shipped? Your edits to it are lost.")) return; loaded.setData(await post<Ruleset>(`/api/rulesets/${rs.id}/reset`)); }}>Reset</Busy>
+          {builtin ? <Busy className="ghost" onClick={async () => { if (!confirm("Restore default rules? You'll lose your edits.")) return; loaded.setData(await post<Ruleset>(`/api/rulesets/${rs.id}/reset`)); }}>Reset</Busy>
             : <Busy className="danger" onClick={async () => { await del(`/api/rulesets/${rs.id}`); toast("Deleted"); await list.reload(); }}>Delete</Busy>}
         </div>
       </div>

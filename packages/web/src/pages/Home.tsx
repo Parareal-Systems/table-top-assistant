@@ -74,7 +74,7 @@ export function Home() {
                         <p className="muted small" style={{ minHeight: 20 }}>{w.tagline || "No tagline yet"}</p>
                         <div className="row small muted">{rulesOf(w) && <span className="badge">{rulesOf(w)}</span>}<span className="grow" /><span>{timeAgo(w.updated)}</span></div>
                       </a>
-                      {newer && <div className="row small" style={{ marginTop: 10 }}><span className="grow">Its bundle has changed since.</span><Busy className="small" onClick={async () => { if (confirm(`Start "${w.name}" again from its bundle? What you changed in this world since you packed it is lost.`)) await open(newer.key, true); }}>Start again from it</Busy></div>}
+                      {newer && <div className="row small" style={{ marginTop: 10 }}><span className="grow">Bundle updated.</span><Busy className="small" onClick={async () => { if (confirm(`Reset "${w.name}" to the updated bundle? You'll lose changes made since packing.`)) await open(newer.key, true); }}>Reset from bundle</Busy></div>}
                     </div>
                   );
                 })}
@@ -95,7 +95,7 @@ export function Home() {
                             <div className="meta">{w?.name ?? "?"} · {modeName(r.mode)} · {online.length ? `${online.map((m) => m.name).join(", ")} at the table` : "empty"}{r.pin ? " · PIN" : ""}</div>
                           </div>
                           <button className="small" onClick={() => openAsDm(r)}>{r.mode === "solo-player" ? "Play" : "Open as DM"}</button>
-                          <Busy className="small danger" onClick={async () => { if (!confirm(`Close table ${r.id}? Its log is deleted.`)) return; await del(`/api/rooms/${r.id}`); await rooms.reload(); }}>Close</Busy>
+                          <Busy className="small danger" onClick={async () => { if (!confirm(`Close table ${r.id} and delete its log?`)) return; await del(`/api/rooms/${r.id}`); await rooms.reload(); }}>Close</Busy>
                         </div>
                       );
                     })}
@@ -133,7 +133,7 @@ function back(r: { room: string; mode: string; dmKey: string; missing: number })
 export async function addCampaign(f: Blob): Promise<Campaign | null> {
   try { return await upload<Campaign>("/api/campaigns", f); } catch (e) {
     if (!(e instanceof ApiError) || e.status !== 409) throw e;
-    if (!confirm(`${e.message} Games that were started from it go on as they are.`)) return null;
+    if (!confirm(`${e.message} Existing games won't change.`)) return null;
     return upload<Campaign>("/api/campaigns?replace=1", f);
   }
 }
@@ -170,7 +170,7 @@ function Campaigns({ change, onAdd }: { change?: (x: Campaign) => void; onAdd: (
               <div className="campaign-genre">{x.genre} · {x.length}</div>
               <h3>{x.title}</h3>
               <p>{x.blurb}</p>
-              {change ? <div className="row"><button className="primary" onClick={() => change(x)}>Build on this</button>{backend().here && <><Busy onClick={() => saveBundle(x.key)}>Download</Busy><Busy className="ghost" title="Removes the bundle from this browser. Worlds made from it stay." onClick={async () => { if (!confirm(`Remove "${x.title}" from this browser? Worlds made from it stay. Download it first if you want to keep the bundle.`)) return; await del(`/api/campaigns/${x.key}`); await Promise.all([list.reload(), onAdd()]); }}>Remove</Busy></>}</div> : <div className="row"><Busy className="primary" onClick={() => playCampaign(x.key, "alone")}>Play alone</Busy><Busy onClick={() => playCampaign(x.key, "friends")} title="Opens a table with a code your friends can join">With friends</Busy><Busy className="ghost" onClick={() => playCampaign(x.key, "dm")} title="You see everything and run the story; friends join as players">Be the DM</Busy></div>}
+              {change ? <div className="row"><button className="primary" onClick={() => change(x)}>Build on this</button>{backend().here && <><Busy onClick={() => saveBundle(x.key)}>Download</Busy><Busy className="ghost" title="Removes the bundle from this browser. Worlds made from it stay." onClick={async () => { if (!confirm(`Remove "${x.title}" from this browser? Existing worlds stay. Download the bundle first to keep a copy.`)) return; await del(`/api/campaigns/${x.key}`); await Promise.all([list.reload(), onAdd()]); }}>Remove</Busy></>}</div> : <div className="row"><Busy className="primary" onClick={() => playCampaign(x.key, "alone")}>Play alone</Busy><Busy onClick={() => playCampaign(x.key, "friends")} title="Opens a table with a code your friends can join">With friends</Busy><Busy className="ghost" onClick={() => playCampaign(x.key, "dm")} title="You see everything and run the story; friends join as players">Be the DM</Busy></div>}
               {!change && x.saves.length > 0 && <Saves list={x.saves} reload={list.reload} />}
             </div>
           </article>
@@ -230,11 +230,11 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
   const [tagline, setTagline] = useState("");
   const [tone, setTone] = useState("");
   const [art, setArt] = useState(""), { drafts, pictures } = useGear();
-  if (!campaigns.data || !rulesets.data) return <Modal title="A new world" onClose={onClose}><Loading what="your campaigns" /></Modal>;
+  if (!campaigns.data || !rulesets.data) return <Modal title="New world" onClose={onClose}><Loading what="your campaigns" /></Modal>;
   const from = campaigns.data.find((x) => x.key === (on ?? campaigns.data![0]?.key)), copy = !!from && whole === "all";
   const rules = rulesetId || (from ? "" : rulesets.data.find((r) => r.id === "srd5-lite")?.id ?? rulesets.data[0]?.id ?? "");
   return (
-    <Modal title="A new world" onClose={onClose} footer={<>
+    <Modal title="New world" onClose={onClose} footer={<>
       <button onClick={onClose}>Cancel</button>
       <Busy className="primary" disabled={!name.trim()} onClick={async () => {
         const w = await post<World>("/api/worlds", { name, tagline, tone, artDirection: art, ...(from ? { from: from.key } : {}), ...(copy ? { copy } : { rulesetId: rules }) });
@@ -257,10 +257,10 @@ function NewWorld({ of, onClose }: { of?: Campaign; onClose: () => void }) {
           </select>
         </Field>}
         <Field label="Tagline"><input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={copy ? from.tagline : "Fog, salt and old bells"} /></Field>
-        <Field label="Tone and setting" hint={`${drafts ? "Goes into every NPC and lore entry the storyteller writes." : "What it feels like to be there."}${from ? ` Left empty, it's the one of ${from.title}.` : ""}`}>
+        <Field label="Tone and setting" hint={`${drafts ? "Guides the storyteller's NPC and lore drafts." : "What it feels like to be there."}${from ? ` Leave blank to use the tone from ${from.title}.` : ""}`}>
           <textarea value={tone} onChange={(e) => setTone(e.target.value)} placeholder="Folk-horror coastal fantasy. Small towns, old superstitions, the sea takes what it is owed." />
         </Field>
-        {pictures && <Field label="Art direction" hint={`Goes into every texture and portrait the forge paints.${from ? " Left empty, new pictures match the ones it starts with." : ""}`}>
+        {pictures && <Field label="Art direction" hint={`Sets the style for textures and portraits.${from ? " Leave blank to keep the original style." : ""}`}>
           <input value={art} onChange={(e) => setArt(e.target.value)} placeholder="painterly, muted colours, overcast light" />
         </Field>}
       </div>
@@ -272,5 +272,5 @@ const count = (n: number, one: string, many = `${one}s`) => (n ? [`${n} ${n === 
 function brings(x: Campaign, copy: boolean): string {
   const h = x.has, art = [...count(h.ground, "kind of ground", "kinds of ground"), ...count(h.creatures, "painted creature")];
   const all = copy ? [...count(h.scenes, "scene"), ...count(h.maps, "map"), ...count(h.people, "person", "people"), ...art] : art;
-  return `${x.rules}${all.length ? `, with ${all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]}` : ""}. ${copy ? "It's a copy: the campaign itself stays as it is." : "You make the maps, people and story."}`;
+  return `${x.rules}${all.length ? `, with ${all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]}` : ""}. ${copy ? "The original campaign stays unchanged." : "You make the maps, people and story."}`;
 }

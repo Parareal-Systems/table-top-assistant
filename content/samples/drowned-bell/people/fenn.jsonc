@@ -12,7 +12,7 @@
   "motivation": "Wants Tobias back alive without anyone finding out he sent him.",
   "secrets": "He told Tobias about the bell's three rings. He has known the sexton's real name, Edric Marsh, for forty years, and that the temple lied about him.",
   "knows": ["three-rings", "edric", "undercroft"],
-  "greeting": "Oh. Visitors. Do come in, the Dawn's house is, ah, it's open to everybody. Was it a blessing you wanted, or was it, was it something else?",
+  "greeting": "Oh. Visitors. The Dawn’s house is open to everyone. Were you after a blessing, or… something else?",
   "topics": [
     {
       "key": "tobias",
@@ -27,7 +27,7 @@
     {
       "key": "boots",
       "ask": "He left without his boots.",
-      "reply": "Without his boots. Oh, that poor boy. There isn't any pilgrimage. He's gone below, and it's my doing. I told him an old story about the bell, three rings and a question, and he wanted to ask his sister if she was cold. I ought to have, I should have gone after him. Take the key, it's for the iron door. There are guards buried there, and I don't believe they, ah, I don't believe they rest. Please bring him home.",
+      "reply": "Without his boots? Oh, that poor boy. I lied. He went below. I told him the bell grants one question after three rings. He wanted to ask his sister if she was cold. Here’s the key to the iron door. Beware the guards buried there. Please bring him home.",
       "setFlags": ["has_key"],
       "when": "fenn_lying",
     },
