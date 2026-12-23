@@ -152,7 +152,7 @@
           "dc": 8,
           "hint": "Six months of entries in the same hand.",
           "success": {
-            "text": "\"WITHDRAW. IT IS FINISHED. Awaiting acknowledgement.\" Every eleven seconds, for a hundred and eighty-four days. The sender's mark is an enemy Marshal's. Yesterday's entry is in red: \"Mast mended. We are heard again.\"",
+            "text": "“WITHDRAW. IT IS FINISHED. Confirm receipt.” Every eleven seconds, for a hundred and eighty-four days. The sender's mark is an enemy Marshal's. Yesterday's entry is in red: “Mast repaired. Both sides are receiving us again.”",
             "setFlags": ["knows_sender", "knows_ack"],
             "xp": 1,
           },
@@ -164,7 +164,7 @@
           "skill": "medicine",
           "dc": 8,
           "success": {
-            "text": "He lets you. \"The Marshal was the last to do that,\" he says. \"His hands were cold also, and he begged my pardon for it.\" He gives you his spare stims.",
+            "text": "He lets you. “The Marshal held my hands like that,” he says. “He apologised for the cold. His hands were just as cold as yours.” He gives you his spare stims.",
             "items": [{ "item": "stim", "qty": 2 }],
             "setFlags": ["knows_sender"],
             "xp": 1,

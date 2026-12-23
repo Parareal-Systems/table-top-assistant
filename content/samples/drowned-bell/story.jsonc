@@ -60,11 +60,11 @@
           "skill": "persuasion",
           "dc": 12,
           "success": {
-            "text": "\"Oh, go on, then, one. But you come back and tell me how it worked, I like to know.\" She presses a red bottle into your hand.",
+            "text": "“One bottle, on me. Come back and tell me how fast it worked.” She presses a red bottle into your hand.",
             "items": [{ "item": "potion-healing" }],
           },
           "failure": {
-            "text": "\"Free? Oh, I can't, friend, not with no wagons coming in. It's twenty-five gold, and that's what I charge my own mother.\"",
+            "text": "“With the wagons overdue I can’t spare a free dose. Twenty-five gold, same as I’d ask of family.”",
           },
         },
       ],
@@ -104,7 +104,7 @@
             "setFlags": ["has_key"],
             "xp": 25,
           },
-          "failure": { "text": "\"That's, ah, that's mine,\" he says, quite politely, and holds it tighter." },
+          "failure": { "text": "“I think you’ll find that key belongs to me,” he says, quite politely, and holds it tighter." },
         },
         {
           "id": "force-door",
@@ -198,7 +198,7 @@
           "dc": 12,
           "hint": "There's a bronze plate on the wall.",
           "success": {
-            "text": "\"None to pass while the sexton rings.\" The date is the night of the storm. Nobody ever told them it was over.",
+            "text": "“Bar the way until the sexton falls silent.” The date is the night of the storm. Nobody ever told them it was over.",
             "xp": 25,
           },
           "failure": { "text": "Water's had the important words." },
@@ -273,7 +273,7 @@
           "skill": "insight",
           "dc": 11,
           "success": {
-            "text": "Every version of the question is crossed out until the last. \"Were you cold?\" He isn't after power. He's nineteen kinds of sorry. He could be talked to.",
+            "text": "Every version of the question is crossed out until the last. “Posy, were you cold?” He isn't after power. He's nineteen kinds of sorry. He could be talked to.",
             "setFlags": ["fenn_lying"],
             "xp": 25,
           },
@@ -299,11 +299,11 @@
           "hint": "He wants to be stopped. He doesn't know it.",
           "when": "!tobias_safe",
           "success": {
-            "text": "He looks at his hands as if they belong to somebody else, and lets the rope go. \"I think I'd like to go home now, please,\" he says. The bell begins to swing without him.",
+            "text": "He looks at his hands as if they belong to somebody else, and lets the rope go. “Can we go back to Marta’s now?” he says. The bell begins to swing without him.",
             "setFlags": ["tobias_safe"],
             "xp": 75,
           },
-          "failure": { "text": "\"I'm sorry,\" he says, and means it, and holds on." },
+          "failure": { "text": "“Please. Just one more pull,” he says, and means it, and holds on." },
         },
       ],
     },
@@ -343,7 +343,7 @@
       "title": "The dead answer",
       "map": "town",
       "arriveAt": "Gilded Tankard",
-      "text": "You ring it a third time. The water goes smooth as glass, and a small voice says, quite clearly, \"No. It was like falling asleep. Tell him he's got to wear his hat.\" Tobias laughs until he cries. Then all the other voices ask for something in return: that somebody come down, every new moon, and ring them the hour. You've said yes before you've thought about it.",
+      "text": "You ring it a third time. The water goes smooth as glass, and a small voice says, quite clearly, “No, I was sleepy. Tell him to tie his hat on next time.” Tobias laughs until he cries. Then all the other voices ask for something in return: that somebody come down, every new moon, and ring them the hour. You've said yes before you've thought about it.",
       "enter": {
         "xp": 300,
         "lootTable": "chest-rare",
@@ -357,7 +357,7 @@
       "title": "Edric Marsh goes home",
       "map": "town",
       "arriveAt": "Gilded Tankard",
-      "text": "You say it out loud: Edric Marsh, who rang until the boats were home. The hood comes up. There's an old man's face under it, astonished. \"Are they in?\" he asks. \"All of them?\" They're in, you tell him. He nods, and hangs up the clapper, and wipes his hands, and goes up the stairs like somebody finishing a shift. In the morning there's a new line in the Hall of Names.",
+      "text": "You say it out loud: Edric Marsh, who rang until the boats were home. The hood comes up. There's an old man's face under it, astonished. “Did the last boat make it?” he asks. “Even the little one?” They're in, you tell him. He nods, and hangs up the clapper, and wipes his hands, and goes up the stairs like somebody finishing a shift. In the morning there's a new line in the Hall of Names.",
       "enter": {
         "xp": 400,
         "lootTable": "chest-rare",

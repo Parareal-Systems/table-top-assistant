@@ -137,12 +137,12 @@
           "hint": "He's lost something too.",
           "when": "heron_softened & !has_verse",
           "success": {
-            "text": "It's only a guess at a river. He shuts his eyes. After a long time, without opening them, he holds out the music box. \"Take it,\" he says. \"Quickly, please. Before I am sensible.\"",
+            "text": "It's only a guess at a river. He shuts his eyes. After a long time, without opening them, he holds out the music box. “Here. Take the box,” he says. “Go on, while I can still hear the river.”",
             "items": [{ "item": "last-verse" }],
             "setFlags": ["has_verse", "heron_friend"],
             "xp": 2,
           },
-          "failure": { "text": "\"No,\" he says, very quietly. \"There were reeds.\"" },
+          "failure": { "text": "“Almost,” he says, very quietly. “I remember the reeds brushing together.”" },
         },
         {
           "id": "riddle",
@@ -152,12 +152,12 @@
           "hint": "He can't resist a fair contest.",
           "when": "!has_verse",
           "success": {
-            "text": "\"The space between two notes,\" you say. He goes quite still, then lifts a folded page out of the music box and puts it in your paw. \"Quite correct,\" says the Miller, \"and I do pay what I owe.\"",
+            "text": "“The silence between two notes,” you say. He goes quite still, then lifts a folded page out of the music box and puts it in your paw. “That’s the answer,” says the Miller, “and this belongs to you.”",
             "items": [{ "item": "last-verse" }],
             "setFlags": ["has_verse"],
             "xp": 1,
           },
-          "failure": { "text": "\"A cabbage,\" he says. \"The answer was a cabbage. Nobody ever gets that one.\"" },
+          "failure": { "text": "“It was a cabbage,” he says. “All those coats, one head. A cabbage.”" },
         },
         {
           "id": "lift",
@@ -166,12 +166,12 @@
           "dc": 8,
           "when": "!has_verse",
           "success": {
-            "text": "Two claws, one breath, and it's in your sleeve. He pours the tea, and says to the teapot, \"How very light my box feels.\" He doesn't turn round.",
+            "text": "Two claws, one breath, and it's in your sleeve. He pours the tea, and says to the teapot, “My music box seems to have lost a little weight.” He doesn't turn round.",
             "items": [{ "item": "last-verse" }],
             "setFlags": ["has_verse"],
             "xp": 1,
           },
-          "failure": { "text": "\"Sugar?\" he asks, and taps you on the knuckles with the tongs." },
+          "failure": { "text": "“One lump or two?” he asks, and taps you on the knuckles with the tongs." },
         },
       ],
     },
@@ -184,7 +184,7 @@
       "text": "The stairs go down between roots. The bottles down here are empty. All along the wall, the briars are breathing.",
       "encounter": {
         "title": "The Miller's watchdogs",
-        "intro": "\"I ought to have asked you not to go down there,\" sighs a voice from the top of the stairs, and the briars untangle themselves.",
+        "intro": "“I should have warned you about the briars,” sighs a voice from the top of the stairs, and the briars untangle themselves.",
         "monsters": [{ "key": "bramble-wolf", "count": 1, "perCompanion": 1 }],
         "at": "The Miller's music chest",
         "xp": 2,

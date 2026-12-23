@@ -36,9 +36,9 @@
     "when": [{ "k": "npc", "npc": "pell", "is": "discovered" }, { "k": "flag", "expr": "!has_log" }],
     // "say" is read out in that person's own voice, so what they do goes into a "narrate"
     "do": [
-      { "k": "say", "npc": "oda", "text": "The keeper's log? In the Oil Store, just off the landing. He wrote in it every night for forty years and never let anyone read a page." },
+      { "k": "say", "npc": "oda", "text": "Keep an eye out for the keeper’s log in the Oil Store by the landing. He’d sit there writing while I unloaded the boat." },
       { "k": "narrate", "text": "Oda pauses, watching the dark window." },
-      { "k": "say", "npc": "oda", "text": "I'll take you over. Some things ought not be left to the water." },
+      { "k": "say", "npc": "oda", "text": "Pass me that coil of rope, love. I’ll get you across." },
     ],
   },
   {

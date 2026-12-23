@@ -30,7 +30,7 @@
       "id": "landing", "type": "combat", "title": "The Landing", "map": "chapel", "arriveAt": "The Landing",
       "text": "Oda's ferry noses against the chapel landing. The stone steps descend into black water, then climb toward a doorway with no door. At the top, a lantern hangs in the air. Its handle swings gently, though there is no wind and no hand to hold it.",
       "encounter": {
-        "title": "A light in the wrong place", "intro": "The lantern turns toward you. Two hollow eyes open in its flame. A voice like a wick drowning in oil whispers, \"This way. The channel is safe.\" The water behind it is deep enough to swallow the steps.",
+        "title": "A light in the wrong place", "intro": "The lantern turns toward you. Two hollow eyes open in its flame. A voice like a wick drowning in oil whispers, “Over here, love. Follow my light and I’ll take you home.” The water behind it is deep enough to swallow the steps.",
         // "perCompanion" adds more of them for each extra friend along.
         "monsters": [{ "key": "bog-candle", "count": 1, "perCompanion": 1 }],
         "xp": 50, "victory": "The flame pinches out with a small, offended hiss. A little puddle of cold wax spatters the stones. For an instant, the marsh is utterly dark—and somewhere beyond the chapel, something answers with a distant, wavering glow.",
@@ -50,7 +50,7 @@
       "id": "lamp-room", "type": "combat", "title": "The Lamp Room", "map": "chapel", "arriveAt": "The Lamp Room",
       "text": "The Lamp Room is a round chamber above the tide line. A great iron lamp hangs from the ceiling, its glass dark and salt-streaked. Before it stands the keeper: coat buttoned, boots square on the stones, one hand resting on the empty oil can. His skin is grey as river clay. He has been dead for decades, but his posture is that of a man waiting for the next task.",
       "encounter": {
-        "title": "The keeper's last watch", "intro": "\"No lights but the lamp,\" the keeper says. His voice comes from a dry throat that has not breathed in years. \"The channel must be kept. The oil must be brought. No lights but the lamp.\" He raises his old weapon, not in anger, but because he no longer knows what else to do.",
+        "title": "The keeper's last watch", "intro": "“Who’s there? Have you brought the oil?” the keeper says. His voice comes from a dry throat that has not breathed in years. “Put out those other lights. They’ll run the boats aground. Please, I can’t leave my post.” He raises his old weapon, not in anger, but because he no longer knows what else to do.",
         "monsters": [{ "key": "chapel-warden", "count": 1 }], "at": "The Lamp Room", "xp": 75,
         "items": [{ "item": "wick-oil", "unless": "has_oil" }], "setFlags": ["has_oil"],
         "victory": "The keeper's weapon slips from his hand. He looks up at the dark lamp, then down at the empty oil can. Slowly, almost gratefully, he sits on the stone step as a tired man might at the end of a long shift. This time, he does not rise.",

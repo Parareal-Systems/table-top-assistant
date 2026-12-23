@@ -16,11 +16,11 @@
   "motivation": "She wants the chapel lamp burning again before one of the false lights leads a boat into deep water. She also wants to know that the keeper's long watch will finally be allowed to end.",
   "secrets": "Oda has known for years that the keeper is dead. When the others stopped going to the chapel, she continued taking him oil in secret. Nine nights ago her knees finally failed her. Pell offered to make the next crossing, and she has not told him that the keeper was never alive to begin with.",
   "knows": ["keeper"],
-  "greeting": "Come warm yourself. Eel stew’s on the stove, bread’s under the cloth. Ferry’s done for the night, but there’s room at my table.",
+  "greeting": "Shut the door quick, love. That draught’ll take the candle. Now, who’s hungry?",
   "topics": [
-    { "key": "lamp", "ask": "What happened to the lamp?", "reply": "Went out nine nights ago. For two hundred years it showed us the safe channel. Next night I saw three lights on the marsh. No houses there. No boats, neither. When I looked straight at one, it stopped. Like it was waiting for me.", "setFlags": ["asked.lamp"] },
-    { "key": "cross", "ask": "Will you take us to the chapel?", "reply": "Aye. Free passage to the landing, but the tide won’t let me wait. Set a candle on the chapel steps when you want me back. If a light drifts your way, don’t wave, don’t call, don’t follow." },
-    { "key": "pell", "ask": "Who's that by the stove?", "reply": "Pell Harrow. For ten years you could set your clock by his rounds. Since the chapel went dark he hasn’t lit a wick. Ask him about that pole. He loves explaining the pole." },
+    { "key": "lamp", "ask": "How long has the chapel been dark?", "reply": "Nine nights. See that gap between the willows? For two hundred years, if you kept the lamp in that gap you’d come home safe. Now there’s three lights out there and I wouldn’t steer a boat by any of them.", "setFlags": ["asked.lamp"] },
+    { "key": "cross", "ask": "Can you get us across safely?", "reply": "Aye, I know the channel by the feel of the oar. No charge. I’ll have to come straight back with the tide, so put a candle on the chapel steps when you’re ready. Anything out there beckons you, let it beckon." },
+    { "key": "pell", "ask": "Does the man by the stove work here?", "reply": "Pell? He lights the quay lamps. Used to come in every evening to thaw his fingers. These past nine nights he’s hardly left that chair. Ask him how his pole works. That’ll get him talking." },
   ],
   "shop": [
     { "item": "potion-healing", "price": 40, "currency": "gp" },

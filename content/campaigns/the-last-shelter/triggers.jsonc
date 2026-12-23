@@ -6,7 +6,7 @@
     "do": [
       {
         "k": "narrate",
-        "text": "The distress beacon cuts out. For a moment the only sound is the wind worrying at the old antenna. Then a voice comes through, thin and distorted: “Niko Vale. Access request pending.” Niko has gone pale.",
+        "text": "The distress beacon cuts out. For a moment the only sound is the wind worrying at the old antenna. Then a voice comes through, thin and distorted: “Niko Vale, your access request is still open. Please respond.” Niko has gone pale.",
       },
     ],
   },
@@ -65,7 +65,7 @@
       {
         "k": "fight",
         "title": "Maintenance responds",
-        "intro": "A hatch slides open in the dome wall. “Damage reported,” says something behind it, politely.",
+        "intro": "A hatch slides open in the dome wall. “I’ve registered the damage. Please step away from the hatch,” says something behind it, politely.",
         "monsters": [{ "key": "scrap-drone", "count": 1 }],
         "victory": "It folds up where it stands, and goes on apologising for a while.",
       },
@@ -79,7 +79,7 @@
       {
         "k": "say",
         "npc": "mara",
-        "text": "I have to cut the ration again. I would rather do it with you standing next to me than have them hear it through the wall.",
+        "text": "I have to cut the water ration again. Come stand beside me when I tell them. They deserve to hear it from us first.",
       },
     ],
   },

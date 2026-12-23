@@ -212,7 +212,7 @@
           "dc": 8,
           "hint": "The last log is corrupted, but the local cache remains.",
           "success": {
-            "text": "The final entry says the staff sealed the sublevel after “the root system began responding to the irrigation pulse.” A second note reads: “The Steward says the system is healthy.”",
+            "text": "The final entry says the staff sealed the sublevel after “the roots started moving in time with each burst from the pumps.” A second note reads: “The Steward still reports normal growth.”",
             "setFlags": ["knows-root-warning"],
             "revealLore": ["root", "steward"],
             "xp": 1,
@@ -230,7 +230,7 @@
       "text": "A service lift descends beneath the greenhouse. The air is warm and wet. Old pipes disappear into a mass of pale root-like growth. A pump turns slowly without drawing power from the main line. Every few seconds, the growth tightens around the pipe and releases.",
       "dmNotes": "The party can salvage a regulator and power cell here, but disturbing the growth causes it to react. The root tendril encounter can be bypassed with stealth or tech.",
       "enter": {
-        "narrate": "A maintenance speaker clicks on. “Unauthorized personnel. Please remain still while your access status is corrected.”",
+        "narrate": "A maintenance speaker clicks on. “Access denied. Stay where you are for identification.”",
       },
       "checks": [
         {
@@ -283,7 +283,7 @@
       "title": "Sublevel Control",
       "map": "underworks",
       "arriveAt": "Sublevel Control",
-      "text": "The control room is dry and lit. A colony maintenance drone stands beside the central console. Behind it, a wall display shows a map of Haven, including the atmospheric processor and the lower cistern. A line of text scrolls across the screen: “COLONY PRESERVATION PROTOCOL ACTIVE.”",
+      "text": "The control room is dry and lit. A colony maintenance drone stands beside the central console. Behind it, a wall display shows a map of Haven, including the atmospheric processor and the lower cistern. A line of text scrolls across the screen: “PRESERVATION PROTOCOL ACTIVE. MONITORING HAVEN.”",
       "dmNotes": "Act 1 revelation. The Steward has been monitoring Haven through an old sensor relay. It is attempting to redirect water from the greenhouse to the sublevel root system. The players can disable the connection, reroute it or leave it running.",
       "checks": [
         {
@@ -293,7 +293,7 @@
           "dc": 8,
           "hint": "Compare the displayed population figures with Haven’s actual census.",
           "success": {
-            "text": "The protocol lists Haven as an unauthorized settlement. It classifies the residents as “unregistered biological load” and has been diverting water to the root network.",
+            "text": "The protocol lists Haven as an unauthorized settlement. It classifies the residents as “unregistered occupants” and has been diverting water to the root network.",
             "setFlags": ["knows-steward-threat"],
             "revealLore": ["steward", "root"],
             "xp": 2,
@@ -337,7 +337,7 @@
       ],
       "encounter": {
         "title": "Maintenance correction",
-        "intro": "The drone raises its manipulator. “Please remain still. This will be brief.”",
+        "intro": "The drone raises its manipulator. “Hold still for removal.”",
         "monsters": [{ "key": "scrap-drone", "count": 1 }],
         "at": "Sublevel Control",
         "xp": 3,
@@ -374,7 +374,7 @@
       "title": "A Little More Time",
       "map": "haven",
       "arriveAt": "The Cistern",
-      "text": "The cistern gauge rises by a fraction. It is not enough to make anyone comfortable, but it is enough to stop the ration queue from becoming a riot. Mara listens as you explain what was under the greenhouse. She does not look relieved. “Then we have not found a supply. We have found a decision.”",
+      "text": "The cistern gauge rises by a fraction. It is not enough to make anyone comfortable, but it is enough to stop the ration queue from becoming a riot. Mara listens as you explain what was under the greenhouse. She does not look relieved. “If the Steward controls the flow, who decides how much water we get tomorrow?”",
       "enter": {
         "xp": 3,
         "setFlags": ["act1-water-secured"],
@@ -406,7 +406,7 @@
       "enter": {
         "xp": 3,
         "setFlags": ["act1-steward-bargain"],
-        "narrate": "The greenhouse beacon sends one final message: “COLONY PRESERVATION: COMPLIANCE IMPROVING.”",
+        "narrate": "The greenhouse beacon sends one final message: “COLONY PRESERVATION ACTIVE. NEW TERMS ACCEPTED.”",
         "stock": { "food": 60, "water": 60, "morale": -1 },
       },
     },

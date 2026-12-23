@@ -7,11 +7,11 @@
   "voiceStyle": "Fast, chatty, always half selling something. Drops his voice for bad news and speeds up when he's dodging a question. Uses a person's name too often, then winces.",
   "motivation": "He wants the road open and his conscience quiet, and he'd prefer it if that didn't cost him anything.",
   "secrets": "Corvin has crossed nine times since harvest and given a false name every time. He warned nobody. He has been selling things dropped on the far side by people who no longer knew the things were theirs, and he's kept a list, in case.",
-  "greeting": "Evening! Don't mind the socks. Corvin Tass, ribbons, ladles, sundries. You've the look of people about to walk up a mountain, and I've the very thing for it. I've several of the very thing.",
+  "greeting": "Corvin Tass, travelling merchant. Step round the socks, they’re drying. Going uphill? I can sell you something to make the trip a little easier.",
   "topics": [
-    { "key": "crossed", "ask": "You've crossed and kept your name. How?", "reply": "She writes down whatever you tell her. Never checks. First time I panicked and said Alfred. I’ve been Alfred nine times now. Every time she says, ‘What a nice name.’ I should’ve told people sooner.", "setFlags": ["false_names"] },
-    { "key": "under", "ask": "What does she do with the names?", "reply": "Ties them on a bit of red wool and hangs them under the bridge. There's a stair in the pier. I went down it once, four steps. It sounded like a pub, like a pub with the door shut. And then something said, 'Alfred?' So I came back up.", "setFlags": ["asked.under"] },
-    { "key": "goods", "ask": "Where do you get your stock?", "reply": "Here and there. All right, there. People put a thing down on the far side and don't remember it's theirs. I write down what it was and where. Look, there's the book. I'll give it all back once there's somebody to give it to. The ladles are mine. I'd like that noted." },
+    { "key": "crossed", "ask": "Why does everyone still remember you?", "reply": "Because up at the bridge I’m Alfred. First name that popped into my head. Nine crossings, nine Alfreds, and she’s never once checked. I should’ve passed that tip along sooner.", "setFlags": ["false_names"] },
+    { "key": "under", "ask": "Where does Grum put the tallies?", "reply": "On red wool under the bridge. There’s a stair inside the pier. Four steps down I heard a crowd murmuring through the stone. Then a voice quite close said “Alfred?” Made it back up in two.", "setFlags": ["asked.under"] },
+    { "key": "goods", "ask": "Who sold you all this?", "reply": "Ah. People leave things on the far bank. Once they’ve paid, they forget what’s theirs. I keep a ledger, see? Item and location, so I can return the lot when they remember. Except the ladles. I paid for those." },
   ],
   "shop": [
     { "item": "healer-kit", "price": 5, "currency": "gp" },

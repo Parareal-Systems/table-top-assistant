@@ -11,22 +11,22 @@
   "voiceStyle": "quick and bright, talks over herself, has every price by heart, laughs at her own jokes; calls customers 'friend'",
   "motivation": "Wants to know what's in the water, for science, and for profit.",
   "secrets": "The salt in her best healing potion comes from the Undercroft drain.",
-  "greeting": "Mind the leeches, friend! Where does it hurt? Don’t say nowhere. I’ve seen how you stand.",
+  "greeting": "Sit down a moment. You’re favouring one leg. Yours, I hope?",
   "topics": [
     {
       "key": "water",
-      "ask": "Anything strange in town lately?",
-      "reply": "The tide comes back in under the streets. And it hums! I put my ear to the drain, in my good coat, and it hummed back. I bottled some. Top shelf. Drink the red ones, mind.",
+      "ask": "Have you heard anything odd near the water?",
+      "reply": "Put your ear to a drain at high tide. Hear that hum? I took a sample and the bottle kept humming all the way home. It’s up there on the shelf. Mind you take the red ones if you’re buying medicine.",
     },
     {
       "key": "drowned",
-      "ask": "How do you fight something that's already dead?",
-      "reply": "Depends on the sort. If it's bones, take a mace or a hammer, that'll do twice the work of a blade, they go like crockery. If it's the drowned, they're slow, so keep moving and don't let one get its arms round you, and they will get up again when you think you've finished. Holy water's the thing for that, it hurts either kind. Twelve gold a flask. How many of you are going down?",
+      "ask": "What should we take into the crypt?",
+      "reply": "A hammer. Twice as good as a sword on walking bones. Keep clear of the drowned ones’ hands, even after they fall. They get back up. Holy water burns both kinds, and I’ve got it for twelve gold a flask.",
     },
     {
       "key": "tamsin",
-      "ask": "Do you know Tamsin Vale?",
-      "reply": "Know her? She nearly had me out of business! She'd mend a broken arm with a prayer, right there in the street, and not take a penny, and me stood here with a shop full of splints. I'd have her back at it tomorrow, though. A lad used to bring her flowers whenever his boat came in, and she still keeps the jug on her table, with nothing in it. Is she eating, do you know?",
+      "ask": "Has Tamsin been in lately?",
+      "reply": "No, and I miss her. Used to put me out of pocket healing folk for free. There was a boy who brought her flowers off his boat. Last time I saw her she was changing the water in an empty jug. Would you see if she’s had supper?",
     },
   ],
   "shop": [

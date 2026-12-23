@@ -9,7 +9,7 @@
       "enter": { "narrate": "There is one road open over the mountain, and one fire at the bottom of it. Everyone you can see is sitting closer to it than they need to." },
       "checks": [
         { "id": "wall", "label": "Read the names by the door", "skill": "investigation", "dc": 10, "hint": "Chalk names, with a tick for everyone who came home.",
-          "success": { "text": "Eleven names, ten ticks. The last one is Sunniva. It has no tick, and it's underlined twice, the way you'd do it for somebody you meant to wait up for. It's in Berrit's handwriting. Berrit looks at it for a while. \"No,\" she says. \"No idea, love.\"", "setFlags": ["saw_wall"], "xp": 25 },
+          "success": { "text": "Eleven names, ten ticks. The last one is Sunniva. It has no tick, and it's underlined twice, the way you'd do it for somebody you meant to wait up for. It's in Berrit's handwriting. Berrit looks at it for a while. “Sunniva?” she says. “Why would I underline a stranger’s name twice?”", "setFlags": ["saw_wall"], "xp": 25 },
           "failure": { "text": "Eleven names in chalk, and most of them have been leaned on. You can make out Corvin, who seems to have written his own, with a flourish." } },
         { "id": "coat", "label": "Look at the blue coat", "skill": "perception", "dc": 12, "hint": "It's a good coat to leave behind in this weather.",
           "success": { "text": "One pocket has half a bun in it, four days old. The other has a mitten. It's red, with a white star, and you have seen the other one tonight.", "setFlags": ["saw_coat"], "xp": 25 },
@@ -36,19 +36,19 @@
     },
     {
       "id": "bridge", "type": "social", "title": "The Toll Bridge", "map": "road", "arriveAt": "The toll bridge", "people": ["grum"],
-      "text": "The bridge is older than the road. At the far end of it, beside a lantern the size of a barrel, sits a giant. She has a shawl made of several blankets and a bundle of hazel sticks in her lap, and she's writing on one with great care. \"Toll,\" she says, without looking up. \"It's names this year. Just the one will do.\"",
+      "text": "The bridge is older than the road. At the far end of it, beside a lantern the size of a barrel, sits a giant. She has a shawl made of several blankets and a bundle of hazel sticks in her lap, and she's writing on one with great care. “Just a moment, little one,” she says, without looking up. “I need one name for the crossing. I’ll write it down.”",
       "dmNotes": "Grum means no harm. She is three hundred years old and has begun to forget things, and the Hoar told her that names hung under the bridge would keep her head clear. She doesn't know what happens to the people. If she's told, she is horrified, and then by morning she has forgotten it. Nobody can win a fight with her, and nobody should need to.",
       "enter": { "revealLore": ["grum"] },
       "checks": [
         { "id": "wrist", "label": "Watch her hands", "skill": "insight", "dc": 10, "hint": "She keeps turning her wrist to the lantern.",
           "success": { "text": "There are tallies tied round her wrist, and she reads them when she thinks you aren't looking. KETTLE IS ON. THE SMALL DOG DIED. And one worn almost smooth: YOU ARE GRUM.", "setFlags": ["grum_forgets"], "xp": 25 },
-          "failure": { "text": "She catches you looking, and tucks her hands into the shawl. \"It's cold,\" she says. You can't remember hearing that a giant ever minded the cold." } },
+          "failure": { "text": "She catches you looking, and tucks her hands into the shawl. “My fingers won’t warm up,” she says. You can't remember hearing that a giant ever minded the cold." } },
         { "id": "alfred", "label": "Give her a name that isn't yours", "skill": "deception", "dc": 8, "when": "false_names & !toll_paid", "hint": "Corvin has been doing it since harvest.",
-          "success": { "text": "She writes it down, with her tongue between her teeth. \"Alfred,\" she says. \"That's ten Alfreds. It must be a very nice name.\" She lifts her arm off the steps to the gorge to let you by.", "setFlags": ["toll_paid"], "xp": 25 },
-          "failure": { "text": "\"No,\" she says, kindly. \"You don't look like one.\" For a moment there's a gap where your own name was. Then it comes back, very cold.", "damage": "1d4[cold]" } },
+          "success": { "text": "She writes it down, with her tongue between her teeth. “Alfred again,” she says. “That makes ten. Your mothers do love that name.” She lifts her arm off the steps to the gorge to let you by.", "setFlags": ["toll_paid"], "xp": 25 },
+          "failure": { "text": "“Try again,” she says, kindly. “That one doesn’t seem to fit you.” For a moment there's a gap where your own name was. Then it comes back, very cold.", "damage": "1d4[cold]" } },
         { "id": "last-one", "label": "Ask about the last person who paid", "skill": "persuasion", "dc": 11, "when": "learned.mitten & !has_tally", "hint": "She might still have it to hand.",
-          "success": { "text": "\"Oh, she was lovely. She sat with me. She said it was a good bridge.\" Grum feels along the wool for a long time and unhooks a tally from the near end. \"I hadn't sent this one down yet. I liked having it by. Is she well?\"", "items": [{ "item": "hazel-tally" }], "setFlags": ["has_tally"], "xp": 50 },
-          "failure": { "text": "\"There was somebody,\" Grum says. She turns over stick after stick, and you watch her lose hold of the question. \"They all go down to the cold place. It keeps them fresh.\"" } },
+          "success": { "text": "“The one with the star? She stayed and talked to me about the bridge.” Grum feels along the wool for a long time and unhooks a tally from the near end. “I kept hers up here for company. Is she all right?”", "items": [{ "item": "hazel-tally" }], "setFlags": ["has_tally"], "xp": 50 },
+          "failure": { "text": "“I remember a girl,” Grum says. She turns over stick after stick, and you watch her lose hold of the question. “I send the sticks down where it’s cold. They keep better there.”" } },
       ],
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       "id": "hoar", "type": "combat", "title": "The Hoar", "map": "under", "arriveAt": "The cold place",
-      "text": "At the bottom the ice is perfectly clear, and something has made a nest in it out of buttons, spoons, wedding rings and names. It has a magpie's head and a tall man's way of standing. Its coat is sewn out of other people's scarves. \"Visitors,\" it says. \"And with the labels still on.\"",
+      "text": "At the bottom the ice is perfectly clear, and something has made a nest in it out of buttons, spoons, wedding rings and names. It has a magpie's head and a tall man's way of standing. Its coat is sewn out of other people's scarves. “How thoughtful,” it says. “You’ve each brought me a name.”",
       "encounter": {
         "title": "The Hoar", "intro": "It opens its coat. The cold comes out of it like a question you used to know the answer to.",
         "monsters": [{ "key": "hoar", "count": 1 }, { "key": "rimepie", "count": 0, "perCompanion": 1 }], "at": "The cold place", "xp": 250,
@@ -73,12 +73,12 @@
     },
     {
       "id": "names", "type": "choice", "title": "What the Hoar Kept", "map": "under", "arriveAt": "The cold place", "people": ["grum"],
-      "text": "The names are yours to let go. Break the ice, and every one of them goes home. But there's a tally here older than the rest, slate instead of hazel, hung in the middle where the cold is deepest. It says GRUM. She comes down the steps sideways, holding the lantern, and sees you looking at it. \"Ah,\" she says. \"That one keeps the others up, I think. Or they keep it.\"",
+      "text": "The names are yours to let go. Break the ice, and every one of them goes home. But there's a tally here older than the rest, slate instead of hazel, hung in the middle where the cold is deepest. It says GRUM. She comes down the steps sideways, holding the lantern, and sees you looking at it. “That’s mine,” she says. “If you lift it out, will the others fall? Or is it the other way round?”",
       "dmNotes": "Both ways out are kind and both cost something. If the ice breaks, everyone is remembered and Grum goes on forgetting, as she would have anyway, but with neighbours. If the old names stay, Grum keeps her mind, and somebody has to keep the cold place from now on. The people those names belonged to died long ago.",
       "checks": [
         { "id": "ask-grum", "label": "Ask Grum what she wants", "skill": "insight", "dc": 9, "hint": "Nobody has, so far.",
-          "success": { "text": "She thinks about it properly. \"I'd like to know my own bridge in the morning,\" she says. \"But I wouldn't like to know it by myself.\"", "setFlags": ["asked_grum"], "xp": 50 },
-          "failure": { "text": "\"You're the ones with the hammer,\" says Grum. She says it nicely. Then she asks whether you've paid." } },
+          "success": { "text": "She thinks about it properly. “I’d like to wake up and know this bridge is mine,” she says. “I’d like the people crossing it to know each other, too.”", "setFlags": ["asked_grum"], "xp": 50 },
+          "failure": { "text": "“I think you’ll have to choose. You’re holding the hammer,” says Grum. She says it nicely. Then she asks whether you've paid." } },
       ],
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "id": "end-kept", "type": "ending", "title": "The old names stay", "map": "village", "arriveAt": "The Last Kettle", "safe": true, "people": ["berrit", "mitten", "corvin"],
-      "text": "You cut down the names that somebody is still waiting for, and carry them up in your coats. The rest you leave on their wool: carters and drovers two hundred years dead, who paid their copper and won't be needing the stick. Grum sits among them with her lantern and reads them out, and doesn't stumble once. \"Alfred,\" she says. \"Now, he was an Alfred.\" She'll need somebody to mind the cold place, and to say when it has had enough. She looks at you when she says it.",
+      "text": "You cut down the names that somebody is still waiting for, and carry them up in your coats. The rest you leave on their wool: carters and drovers two hundred years dead, who paid their copper and won't be needing the stick. Grum sits among them with her lantern and reads them out, and doesn't stumble once. “Here’s Alfred,” she says. “I remember him. He came by quite often.” She'll need somebody to mind the cold place, and to say when it has had enough. She looks at you when she says it.",
       "enter": { "setFlags": ["names_kept"], "items": [{ "item": "grums-button" }], "xp": 150, "narrate": "It's a copper again, to cross the bridge. Or a song, if you're short." },
     },
   ],
