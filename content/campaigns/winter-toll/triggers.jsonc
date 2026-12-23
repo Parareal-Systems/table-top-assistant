@@ -4,7 +4,7 @@
     "when": [{ "k": "npc", "npc": "mitten", "is": "met" }],
     "do": [
       { "k": "narrate", "text": "Behind the bar a cup breaks. Berrit looks at the blue coat on its hook, and at the girl, and at the coat." },
-      { "k": "say", "npc": "berrit", "text": "Sunniva. You've sat there four days. I charged you for the soup. I charged you for the soup, love, and you paid me." },
+      { "k": "say", "npc": "berrit", "text": "Sunniva? Love, come here. Four days you’ve been sitting in my kitchen and I made you pay for your soup. Oh, let me look at you." },
       { "k": "flags", "set": ["berrit_knows"] },
     ],
   },

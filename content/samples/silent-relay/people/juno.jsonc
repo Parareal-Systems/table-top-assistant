@@ -14,22 +14,22 @@
   "motivation": "Wants a ledger that balances. It hasn't since the Ninth.",
   "secrets": "She knows Dresk draws nine rations. She signs for them herself.",
   "knows": ["roll"],
-  "greeting": "Stores! Quartermaster Pike. Everything's for sale except the sandbags, and you can make me an offer on the sandbags. What are you short of, treasure?",
+  "greeting": "Quartermaster Pike. Put a finger on what you want, treasure. Keep the other hand on your purse. These shelves have a way of emptying it.",
   "topics": [
     {
       "key": "dresk",
-      "ask": "What's the story with Dresk?",
-      "reply": "Our Dresk? Lovely man. Draws nine rations a day, has done for six months, and I've signed for every single one, so if anybody comes round from Audit it was rats, all right? You want a word with him, you start with the gun. They all go barging up asking about the squad, every one of them, and he shuts up shop for the day.",
+      "ask": "How do we get Morrow talking?",
+      "reply": "Ask about the gun. Give him a chance to like you before you ask about the Ninth. I’ve signed for nine meals a day for him these past six months. Should Audit ask, we’ve got exceptionally hungry rats.",
     },
     {
       "key": "hounds",
-      "ask": "What's out there, really?",
-      "reply": "Reavers, mainly, the ones in the masks. They were soldiers once, ours or theirs, and they'll have the boots off you either way. Then there's the rust hounds, and I don't like those. They come from the relay, they walk in step, and somebody's winding them up. So use cover, shoot what's closest, and if it ticks, get away from it. And buy grenades. They're two apiece, and that's not patter, I'd swear to it on the Roll.",
+      "ask": "What’s between us and the relay?",
+      "reply": "Masked reavers who’d sell your boots with your feet in them. Ex-army, either side. The rust hounds march out of Kappa in step. Hear ticking, move. Stay in cover and deal with the closest first. Grenades are two apiece.",
     },
     {
       "key": "odds",
-      "ask": "Got anything special?",
-      "reply": "Funny you should ask, treasure. One plasma caster, ten to you, goes through nearly anything. It says reliable on the form, so I'm saying reliable, but it's killed more of us than them, and the armourer says the words over it every night and still won't stand in front of it. Or I've a cloak at three that'll make you hard to spot. How much have you got on you, anyway?",
+      "ask": "What’s worth spending a little extra on?",
+      "reply": "Ten buys the plasma caster. It’ll punch through almost anything, including the occasional owner. The armourer blesses it nightly from a safe distance. Three buys a cloak that makes you hard to spot. I’d wear the cloak.",
     },
   ],
   "shop": [

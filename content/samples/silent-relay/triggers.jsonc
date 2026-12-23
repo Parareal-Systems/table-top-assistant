@@ -7,7 +7,7 @@
       {
         "k": "say",
         "npc": "holt",
-        "text": "I have Gunner Morrow down as going out with you. He hasn't put in for anything since we lost the Ninth. I should like him brought back, please. I should like all of you back, if it comes to that. Keep your tags on.",
+        "text": "Morrow volunteered. That’s the first request he’s put in since we lost the Ninth. Check each other’s tags before you leave. I expect you all back.",
       },
     ],
   },
@@ -31,7 +31,7 @@
       {
         "k": "say",
         "npc": "vail",
-        "text": "This is Keeper Vail, on the speakers. It is not angry with you. It is on watch, and in all this time no one has told it that it may stop.",
+        "text": "Keeper Vail on the loudspeaker. The armour is carrying out its last order. It’ll stand watch until someone formally relieves it.",
       },
     ],
   },

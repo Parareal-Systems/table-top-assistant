@@ -14,23 +14,23 @@
   "motivation": "Wants to light the last lantern before the moon's gone.",
   "secrets": "She's afraid of the dark. She took the job on purpose.",
   "knows": ["road"],
-  "greeting": "Oh! Hello! Do come in, sorry, only mind that one by your foot, her glue's still wet. Are you here about the dark?",
+  "greeting": "Careful where you step! She’s still drying. Oh, good, you missed her. Is it the road you’ve come about?",
   "topics": [
     {
       "key": "dark",
-      "ask": "What's happening on the road?",
-      "reply": "By the time I light one lantern, the last one’s gone out! And now there are wolves in the hedge. Made of brambles. I’m only telling you so you’ll wear gloves.",
+      "ask": "How far can we get before it’s dark?",
+      "reply": "About one lantern! I light the next and the one behind me goes black. And the hedge has started growing wolves. Bramble ones. Have you got gloves?",
     },
     {
       "key": "lantern",
-      "ask": "Could you lend us a lantern?",
-      "reply": "Yes! Have Gladys, she's my best one. If you hum to her she stays lit, and it doesn't matter what you hum, she isn't fussy, only please don't put her down anywhere wet. And will you bring her back? I mean, will you come back? All of you. And Gladys. Sorry.",
+      "ask": "Can we borrow one of yours?",
+      "reply": "Take Gladys. Hum anything at all and she’ll keep shining. Keep her bottom dry, please. You’ll bring her home, won’t you? I’d quite like to see you all come back through that door.",
       "setFlags": ["has_gladys"],
     },
     {
       "key": "miller",
-      "ask": "Have you sold the Miller anything?",
-      "reply": "No! He did ask. He had to fold himself nearly in half to get in at the door, and he said it was only a small song and I was only a small moth, and I said well then, it fits me, doesn't it, and I got under the counter until he'd gone. He said good night to the counter. Do you think I was rude?",
+      "ask": "Did the Miller offer to buy your song?",
+      "reply": "He bent double to get in here and told me a little moth could spare a little song. I said it was exactly my size, thank you, and hid under the counter. He bowed to the counter on his way out.",
     },
   ],
   "shop": [

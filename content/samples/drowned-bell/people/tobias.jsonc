@@ -13,17 +13,17 @@
   "motivation": "Wants to ask his drowned sister one question.",
   "secrets": "He has rung it twice. He's afraid of the third.",
   "knows": ["three-rings"],
-  "greeting": "Please don't come any closer. I've rung it twice, and it has to be three times. I only want to ask my sister if she was cold.",
+  "greeting": "Stay there, please. I’ve pulled twice. One more and I can ask her. I just need to know if she was cold.",
   "topics": [
     {
       "key": "sister",
-      "ask": "Will you tell us about your sister?",
-      "reply": "Her name is Posy. She's nine. She was nine, I should say, and she'd want you to know she was nearly ten. My hat blew off, out on the flats, and she went to fetch it for me. I'd told her it didn't matter about the hat. I did tell her that.",
+      "ask": "What was your sister like?",
+      "reply": "Posy could run faster than me on wet sand. She was nine, nearly ten. You had to say the nearly. My hat blew off on the flats and she ran after it. I shouted to leave it. I don’t know if she heard.",
     },
     {
       "key": "home",
-      "ask": "Marta's kept your boots by her door.",
-      "reply": "Has she? I only left them so that I wouldn't wake anybody. I didn't think anyone would have noticed yet. Is she very worried? All right. I'll let go of the rope. But it was ringing before I came here, and I don't think it will stop for me. I'm sorry. Please look behind you.",
+      "ask": "Marta still has your boots. Shall we go get them?",
+      "reply": "I took them off so the stairs wouldn’t creak. I didn’t mean to scare her. Look at the rope above my hands. See it moving? It was doing that when I got here. Behind you!",
       "setFlags": ["tobias_safe"],
     },
   ],
