@@ -10,11 +10,11 @@
       "arriveAt": "Gilded Tankard",
       "safe": true,
       "people": ["marta", "tamsin"],
-      "text": "Midnight. The last note fades beneath the floorboards. Everyone in the inn is wide awake. The innkeeper’s hand shakes as she pours tea. In the corner, a woman with a cracked shield hasn’t looked up from her bowl.",
+      "text": "Midnight. The last note of a bell fades beneath the floorboards, and everyone in the inn is wide awake. The innkeeper’s hand shakes as she pours tea. In the corner, a woman with a cracked shield hasn’t looked up from her bowl.",
       "dmNotes": "Marta wants rats cleared from the cellar and someone to talk to Tamsin. Tamsin is the recruit; don't reveal her brother until she trusts the party.",
       "enter": {
         "setFlags": ["heard_bell"],
-        "narrate": "Somewhere beneath the floorboards, a bell tolls. Then again. Then nothing, which is worse.",
+        "narrate": "Upstairs a door opens, and a child asks if that was the bell again. “Pipes, love,” calls the innkeeper. Nobody in the room looks at her.",
       },
       "checks": [
         {
@@ -60,7 +60,7 @@
           "skill": "persuasion",
           "dc": 12,
           "success": {
-            "text": "“One bottle, on me. Come back and tell me how fast it worked.” She presses a red bottle into your hand.",
+            "text": "“One bottle, friend, on me. Come back and tell me how fast it worked.” She presses a red bottle into your hand.",
             "items": [{ "item": "potion-healing" }],
           },
           "failure": {
@@ -129,7 +129,7 @@
       "map": "cellars",
       "arriveAt": "Foot of the cellar stairs",
       "text": "Past Marta's pickles, a trapdoor. Past the trapdoor, caves: white walls that glitter in the light, pools as still as glass, and a great many small wet footprints all going the same way. Away from something.",
-      "enter": { "narrate": "The stairs are wet. The walls glitter. Something down here is breathing very quickly." },
+      "enter": { "narrate": "Something down here is breathing very quickly. More than one something." },
       "encounter": {
         "title": "Rats in the salt",
         "intro": "A shape the size of a dog drops off a ledge, then another. They aren't hunting. They're running from something behind them, and you're in the way.",
@@ -177,9 +177,9 @@
       "title": "Into the Undercroft",
       "map": "undercroft",
       "arriveAt": "Antechamber",
-      "text": "Broad steps, going down into cold. The walls are carved with sunbursts whose faces have been worn smooth by water. Somebody with bare feet came this way, not long ago, carrying a candle.",
+      "text": "Broad steps, worn hollow in the middle, and very cold. The walls are carved with sunbursts whose faces have been worn smooth by water. Somebody with bare feet came this way, not long ago, carrying a candle.",
       "enter": {
-        "narrate": "The door shuts behind you by itself, gently, like somebody being polite.",
+        "narrate": "Somewhere above, a door shuts by itself, gently, like somebody being polite.",
         "revealLore": ["undercroft"],
       },
       "encounter": {
@@ -188,7 +188,7 @@
         "monsters": [{ "key": "skeleton", "count": 2, "perCompanion": 1 }],
         "at": "Antechamber",
         "xp": 200,
-        "victory": "Bones settle into the dust with a sound like a sigh. Off duty at last.",
+        "victory": "They put the swords down before they fall, side by side, points to the wall. It's a hundred years since anybody came to relieve them.",
       },
       "checks": [
         {
@@ -198,7 +198,7 @@
           "dc": 12,
           "hint": "There's a bronze plate on the wall.",
           "success": {
-            "text": "“Bar the way until the sexton falls silent.” The date is the night of the storm. Nobody ever told them it was over.",
+            "text": "“Bar the way until the sexton falls silent.” The date is the night of the storm. He never has fallen silent, and nobody came down to say what to do about that.",
             "xp": 25,
           },
           "failure": { "text": "Water's had the important words." },
@@ -211,7 +211,7 @@
       "title": "The Hall of Names",
       "map": "undercroft",
       "arriveAt": "The Hall of Names",
-      "text": "Every soul the temple ever buried is carved here, floor to ceiling. One line, low down, has been chiselled out. Somebody has been leaving candle stubs in front of it for forty years.",
+      "text": "Every soul the temple ever buried is carved here, floor to ceiling. One line, low down, has been chiselled out. The candle wax on the floor in front of it is a hand deep.",
       "checks": [
         {
           "id": "the-name",
@@ -265,7 +265,7 @@
       "map": "undercroft",
       "arriveAt": "The Candle Shrine",
       "safe": true,
-      "text": "A dry little room with a good door. Someone has slept here: a blanket, an apple core, a row of candles, and a page of careful handwriting that just says ONE QUESTION, over and over. You can rest here before the end.",
+      "text": "A dry little room with a good door. Someone has slept here: a blanket, an apple core, a row of candles, and a page of careful handwriting that just says ONE QUESTION, over and over. You can rest here.",
       "checks": [
         {
           "id": "tobias-note",
@@ -273,7 +273,7 @@
           "skill": "insight",
           "dc": 11,
           "success": {
-            "text": "Every version of the question is crossed out until the last. “Posy, were you cold?” He isn't after power. He's nineteen kinds of sorry. He could be talked to.",
+            "text": "In between, very small, he has been trying out what to ask and crossing it out. One is left. “Posy, were you cold?” He isn't after power. He's nineteen kinds of sorry. He could be talked to.",
             "setFlags": ["fenn_lying"],
             "xp": 25,
           },
@@ -296,14 +296,14 @@
           "label": "Talk Tobias off the edge",
           "skill": "persuasion",
           "dc": 13,
-          "hint": "He wants to be stopped. He doesn't know it.",
+          "hint": "He's pulled it twice. He has had plenty of time to pull it again.",
           "when": "!tobias_safe",
           "success": {
-            "text": "He looks at his hands as if they belong to somebody else, and lets the rope go. “Can we go back to Marta’s now?” he says. The bell begins to swing without him.",
+            "text": "He looks at his hands for a while. Then he opens them, one finger at a time, and lets the rope go. “Can we go back to Marta’s now?” he says. The bell begins to swing without him.",
             "setFlags": ["tobias_safe"],
             "xp": 75,
           },
-          "failure": { "text": "“Please. Just one more pull,” he says, and means it, and holds on." },
+          "failure": { "text": "“Please. Just one more pull,” he says, and holds on." },
         },
       ],
     },
@@ -334,7 +334,7 @@
       "enter": {
         "xp": 300,
         "lootTable": "chest-rare",
-        "narrate": "The last ripple touches the wall, and the Undercroft is only a cellar again.",
+        "narrate": "It's very quiet. In Orr's Remedies, all the bottles have stopped humming.",
       },
     },
     {
@@ -343,12 +343,12 @@
       "title": "The dead answer",
       "map": "town",
       "arriveAt": "Gilded Tankard",
-      "text": "You ring it a third time. The water goes smooth as glass, and a small voice says, quite clearly, “No, I was sleepy. Tell him to tie his hat on next time.” Tobias laughs until he cries. Then all the other voices ask for something in return: that somebody come down, every new moon, and ring them the hour. You've said yes before you've thought about it.",
+      "text": "You ring it a third time, and Tobias asks. The water goes smooth as glass. “No, I was sleepy,” says a small voice, quite clearly. “Tell him to tie his hat on next time.” Tobias starts to laugh, and can't stop. Then all the other voices ask for something in return: that somebody come down, every new moon, and ring them the hour. Somebody says yes. Afterwards none of you can agree on who.",
       "enter": {
         "xp": 300,
         "lootTable": "chest-rare",
         "setFlags": ["bargain_with_dead"],
-        "narrate": "The black water goes still, and a hundred voices draw a breath.",
+        "narrate": "At the next new moon there's a lantern waiting by the cellar hatch, already lit. Marta says she knows nothing about it.",
       },
     },
     {
@@ -362,7 +362,7 @@
         "xp": 400,
         "lootTable": "chest-rare",
         "setFlags": ["edric_rests"],
-        "narrate": "The bell rings once more, very softly, and it sounds like thank you.",
+        "narrate": "Brother Fenn reads it out at the morning prayer, the name and all of it. It takes him two tries.",
       },
     },
     {
@@ -371,12 +371,12 @@
       "title": "A whistle in the fog",
       "map": "town",
       "arriveAt": "Gilded Tankard",
-      "text": "Tamsin takes out the whistle. Her hands are steady. She blows one note, the one that means this way, I'm here. For a while there's only water. Then, from a long way down, somebody whistles back, and then somebody else, and the whole drowned congregation turns towards the sound and starts, at last, to go home. She's smiling when she puts her shield back on her arm. There's a sunburst on it, scratched in with a nail.",
+      "text": "Tamsin takes out the whistle. Her hands are steady. She blows one note, the one that means this way, I'm here. For a while there's only water. Then, from a long way down, somebody whistles back, and then somebody else, and the whole drowned congregation turns towards the sound and starts, at last, to go home. She holds out her arm for the shield. There's a sunburst on it again, scratched in with a nail.",
       "enter": {
         "xp": 400,
         "lootTable": "chest-rare",
         "setFlags": ["corin_home"],
-        "narrate": "One silver note goes out over the black water, and waits.",
+        "narrate": "In the morning the corner table is free. Marta dusts the whole of it, and puts the jug away.",
       },
     },
   ],

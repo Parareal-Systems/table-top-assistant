@@ -12,6 +12,6 @@
   {
     // "secret" entries are for the DM and the people in "knownBy", until a scene reveals them.
     "key": "keeper", "title": "Who kept the lamp", "category": "person", "keys": ["keeper", "warden"], "secret": true, "knownBy": ["oda"],
-    "body": "The chapel always had a keeper. The last one died at his post decades ago, but death did not end his watch. Oda knew what he had become and carried him fresh oil all the same. The lamp kept burning, and the boats kept coming home. It went dark only when the oil ran out.",
+    "body": "The chapel always had a keeper. The last one died at his post decades ago and went on trimming the wick. Oda knew, and went on bringing him oil. The lamp burned and the boats came home. Nine nights ago the oil ran out.",
   },
 ]

@@ -30,7 +30,7 @@
     {
       "key": "dresk",
       "ask": "Can we take the gunner by the stores?",
-      "reply": "Morrow’s the last of the Ninth. He hasn’t fired since he lost the other eight out there six months ago. He’d go on my orders, so I’m leaving it to him. Ask him yourself and give him time to answer.",
+      "reply": "Gunner Morrow is the last of the Ninth. He hasn’t fired since he lost the other eight out there six months ago. He’d go on my orders, so I’m leaving it to him. Ask him yourself and give him time to answer.",
       "setFlags": ["asked.dresk"],
     },
   ],

@@ -8,7 +8,7 @@
   "voiceStyle": "Light, quick and a little too casual. Makes small jokes and then checks whether they landed. Says 'apparently' about facts concerning herself. Slows right down when she's telling the truth.",
   "motivation": "She wants to find out who she is, and she's afraid the answer is nobody in particular. Most of all she wants to know why this place feels like hers.",
   "secrets": "Four days ago she crossed the bridge and paid the toll with the only thing the keeper asked for. She can find anything in this inn in the dark, and has told no one, because she thinks it would sound like casing the place.",
-  "greeting": "Here, have my stool. They call me Mitten. Three mittens in my pockets and somehow I’m still short a left.",
+  "greeting": "Here, have my stool. I’m Mitten, apparently. Three mittens in my pockets and somehow I’m still short a left.",
   "topics": [
     { "key": "mittens", "ask": "Who stitched that star?", "reply": "Wish I knew. See where they picked out the stitches and did one point over? Someone went to a lot of trouble to get it right for me. Unless I stole it. That’d be awkward.", "trust": 1 },
     { "key": "soup", "ask": "Would you recommend the soup?", "reply": "With salt. She always salts it too early and forgets to taste it again. Listen to me saying “always.” I’ve been here four days.", "trust": 1 },

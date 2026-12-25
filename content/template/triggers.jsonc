@@ -27,7 +27,7 @@
     "key": "old-well", "name": "Somebody's wish",
     "when": [{ "k": "area", "map": "village", "area": "The well", "who": "any" }],
     "do": [
-      { "k": "narrate", "text": "Candle stubs ring the well, each one melted down to a little pool of wax. Coins lie between them, offerings no one has thought to collect. One coin is warm, though the night air is cold. For a moment, you hear a small boat knocking gently against a pier that isn't there." },
+      { "k": "narrate", "text": "Candle stubs ring the well, each with a coin pressed into the wax. Chalked along the rim, in a child's letters: FOR ANYBODY CROSSING. One of the stubs is still soft." },
       { "k": "give", "coins": { "sp": 5 }, "xp": 10 },
     ],
   },
@@ -49,7 +49,7 @@
   {
     "key": "tide-in", "name": "Water on the steps",
     "when": [{ "k": "timer", "timer": "tide" }, { "k": "flag", "expr": "!lamp_lit" }],
-    "do": [{ "k": "narrate", "text": "The tide begins to climb the chapel steps. One step, then another. The water makes no splash. It rises with the patient certainty of someone who knows you have nowhere else to go." }],
+    "do": [{ "k": "narrate", "text": "The tide is coming up the chapel steps. Four of them are gone already, and you never heard a splash." }],
   },
   {
     // 0 seconds stops a countdown
@@ -60,6 +60,6 @@
   {
     "key": "stray", "name": "The stray light goes out",
     "when": [{ "k": "beaten", "what": "stray light" }],
-    "do": [{ "k": "narrate", "text": "The false light gutters out. In the place where it hovered rests a child's shoe, old-fashioned and perfectly dry. It has been set neatly against the wall, toe pointing toward the chapel. No footprints lead to it." }, { "k": "flags", "set": ["found_shoe"] }],
+    "do": [{ "k": "narrate", "text": "The false light gutters out. Under the place where it hung, a child's shoe has been set neatly against the wall. It fastens with a button, the way nobody has made them for sixty years, and it's quite dry." }, { "k": "flags", "set": ["found_shoe"] }],
   },
 ]

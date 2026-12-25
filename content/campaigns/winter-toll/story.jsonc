@@ -36,7 +36,7 @@
     },
     {
       "id": "bridge", "type": "social", "title": "The Toll Bridge", "map": "road", "arriveAt": "The toll bridge", "people": ["grum"],
-      "text": "The bridge is older than the road. At the far end of it, beside a lantern the size of a barrel, sits a giant. She has a shawl made of several blankets and a bundle of hazel sticks in her lap, and she's writing on one with great care. “Just a moment, little one,” she says, without looking up. “I need one name for the crossing. I’ll write it down.”",
+      "text": "The bridge is older than the road. At the far end of it, beside a lantern the size of a barrel, sits a giant. She has a shawl made of several blankets and a bundle of hazel sticks in her lap, and she's writing on one with great care. “Just a moment, small one,” she says, without looking up. “I need one name for the crossing. I’ll write it down.”",
       "dmNotes": "Grum means no harm. She is three hundred years old and has begun to forget things, and the Hoar told her that names hung under the bridge would keep her head clear. She doesn't know what happens to the people. If she's told, she is horrified, and then by morning she has forgotten it. Nobody can win a fight with her, and nobody should need to.",
       "enter": { "revealLore": ["grum"] },
       "checks": [
@@ -73,22 +73,22 @@
     },
     {
       "id": "names", "type": "choice", "title": "What the Hoar Kept", "map": "under", "arriveAt": "The cold place", "people": ["grum"],
-      "text": "The names are yours to let go. Break the ice, and every one of them goes home. But there's a tally here older than the rest, slate instead of hazel, hung in the middle where the cold is deepest. It says GRUM. She comes down the steps sideways, holding the lantern, and sees you looking at it. “That’s mine,” she says. “If you lift it out, will the others fall? Or is it the other way round?”",
+      "text": "Break the ice, and every name down here goes home. But in the middle, where the cold is deepest, there's a tally older than the rest, slate instead of hazel. It says GRUM. She comes down the steps sideways with the lantern, and sees you looking at it. “That’s mine,” she says. “With the old carters hung round it, I know my own bridge in the morning. They’ve been dead two hundred years. Do you think they mind?”",
       "dmNotes": "Both ways out are kind and both cost something. If the ice breaks, everyone is remembered and Grum goes on forgetting, as she would have anyway, but with neighbours. If the old names stay, Grum keeps her mind, and somebody has to keep the cold place from now on. The people those names belonged to died long ago.",
       "checks": [
         { "id": "ask-grum", "label": "Ask Grum what she wants", "skill": "insight", "dc": 9, "hint": "Nobody has, so far.",
-          "success": { "text": "She thinks about it properly. “I’d like to wake up and know this bridge is mine,” she says. “I’d like the people crossing it to know each other, too.”", "setFlags": ["asked_grum"], "xp": 50 },
-          "failure": { "text": "“I think you’ll have to choose. You’re holding the hammer,” says Grum. She says it nicely. Then she asks whether you've paid." } },
+          "success": { "text": "She thinks about it properly. “I’d like to wake up and know this bridge is mine,” she says. “I’d like the people crossing it to know each other, too. And if the cold stays, somebody has to mind it. I’d forget to.”", "setFlags": ["asked_grum"], "xp": 50 },
+          "failure": { "text": "“I think you’ll have to choose,” says Grum. “I’d only have to choose again tomorrow.” She says it nicely. Then she asks whether you've paid." } },
       ],
     },
     {
       "id": "end-home", "type": "ending", "title": "Every name goes home", "map": "village", "arriveAt": "The Last Kettle", "safe": true, "people": ["berrit", "mitten", "corvin"],
-      "text": "The ice goes all at once. The wool runs up past you through the arch like a flock of something red, and down in the valley people stop with a spoon halfway, and say a name out loud. Grum asks you who you are. Then she asks you who she is, and you tell her. By the time you reach the Last Kettle there's a new list by the door, with the days of the week on it. It's for who goes up with the soup, and who stays to say: you're Grum, this is your bridge, it's a good one.",
-      "enter": { "setFlags": ["names_home"], "items": [{ "item": "grums-button" }], "xp": 150, "narrate": "She forgets them every night. Every morning, somebody is there." },
+      "text": "The ice goes all at once. The wool runs up through the arch like a flock of something red, and down in the valley people stop with a spoon halfway, and say a name out loud. Grum asks you who you are. Then she asks who she is. Soon there's a new list by the door of the Last Kettle: who takes the soup up on which day, and stays to say, you're Grum, this is your bridge, it's a good one.",
+      "enter": { "setFlags": ["names_home"], "items": [{ "item": "grums-button" }], "xp": 150, "narrate": "At the Last Kettle, Berrit lays the table for two, the way she has every night. Tonight there's somebody in the other chair." },
     },
     {
       "id": "end-kept", "type": "ending", "title": "The old names stay", "map": "village", "arriveAt": "The Last Kettle", "safe": true, "people": ["berrit", "mitten", "corvin"],
-      "text": "You cut down the names that somebody is still waiting for, and carry them up in your coats. The rest you leave on their wool: carters and drovers two hundred years dead, who paid their copper and won't be needing the stick. Grum sits among them with her lantern and reads them out, and doesn't stumble once. “Here’s Alfred,” she says. “I remember him. He came by quite often.” She'll need somebody to mind the cold place, and to say when it has had enough. She looks at you when she says it.",
+      "text": "You cut down the names that somebody is still waiting for, and leave the old carters on their wool. Grum sits among them with her lantern and reads them out, and doesn't stumble once. “Here’s Alfred,” she says. “I remember him. He came by quite often.” Somebody will have to mind the cold place, and say when it has had enough. She's looking at you.",
       "enter": { "setFlags": ["names_kept"], "items": [{ "item": "grums-button" }], "xp": 150, "narrate": "It's a copper again, to cross the bridge. Or a song, if you're short." },
     },
   ],

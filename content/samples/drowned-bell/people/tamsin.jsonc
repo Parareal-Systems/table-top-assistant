@@ -61,7 +61,7 @@
     "task": "Find Corin's silver whistle. The sea caves connect to the Salt Cellars, under the Gilded Tankard.",
     "hints": [
       "I still wake up for first watch. Takes a minute to remember I’ve nowhere to go.",
-      "Could you stop whistling a moment? Sorry. I thought it was coming from down below.",
+      "Could you stop whistling a moment? I thought it was coming from down below.",
       "The sea runs right under this floor. Sometimes you can hear the shingle turn.",
     ],
     "trust": 3,
@@ -69,7 +69,7 @@
     "met": "",
     "item": "corins-whistle",
     "give": "Give her Corin's whistle",
-    "thanks": "There’s the extra V. He got the first one backwards and started over. It’s his. Thank you. Can we sit here a minute before we go?",
+    "thanks": "See the C? He did it backwards, and he wouldn’t let me fix it. It’s his. Thank you. Can we sit here a minute before we go?",
     "joinLine": "You went down there for a boy you’d never met. I’d like to come with you. I can still mend a wound and hold a door. Help me fasten this strap?",
   },
   "prompt": "Tamsin Vale, a weathered warrior-priestess in her thirties with cropped dark hair and a scar through one eyebrow, in a chain shirt under a plain faded sea-blue tabard with a ragged patch of torn loose threads on the chest where an emblem was ripped off, a cracked round shield on her arm, a guarded tired look",

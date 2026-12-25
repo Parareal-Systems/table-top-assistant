@@ -30,7 +30,7 @@
     {
       "key": "hush",
       "ask": "What should we expect at the mill?",
-      "reply": "The heron upstairs will be very civil. I fear he’s promised more than he can pay to the creature below. If it comes at you, stand your ground. Once it settles, try singing a single note. I wonder if anyone’s ever sung to it before.",
+      "reply": "The heron will be very civil and offer you a chair, and I fear he’s promised the creature downstairs more than he can pay. If it comes at you, my dears, stand your ground. Once it’s settled, sing it one note. My grandmother always said it only wanted asking in.",
       "setFlags": ["knows_hush"],
     },
   ],

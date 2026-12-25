@@ -10,10 +10,10 @@
       "arriveAt": "Council Room",
       "safe": true,
       "people": ["mara", "ivo", "sera", "niko"],
-      "text": "The lights dim over the ration queue. In the council room, Mara Venn unrolls a map of Greenhouse 06. The old complex may still hold seeds, food and a water recycler. For eleven years its beacon sent the same distress call. Last night it called someone by name.",
+      "text": "The lights dim over the ration queue, and nobody in it looks up. In the council room, Mara Venn holds down a map of Greenhouse 06 with four empty ration tins. There may still be seed in there, and food, and a water recycler. For eleven years its beacon sent the same distress call. Now it calls someone by name.",
       "dmNotes": "Introduce the settlement ledger and daily upkeep. Let players speak with Mara, Ivo, Sera and Niko. The first expedition should be possible without combat; the threat is time, weather and limited carrying capacity.",
       "enter": {
-        "narrate": "The processor cycles down. For four seconds the whole settlement is quiet enough to hear the wind pushing grit against the windows.",
+        "narrate": "The processor cycles down. For four seconds you can hear the wind pushing grit against the windows. Then it starts again, and people go on with their sentences.",
       },
       "checks": [
         {
@@ -23,11 +23,11 @@
           "dc": 6,
           "hint": "The totals do not match the number of residents.",
           "success": {
-            "text": "Someone has been receiving extra water. The names are hidden under Mara’s handwriting. It looks deliberate, not careless.",
+            "text": "More water is drawn every day than Haven has people to drink it. The extra goes down as “pipe loss”, each evening, in Mara’s handwriting. It's the neatest line on the board.",
             "setFlags": ["noticed-water-diversion"],
             "xp": 1,
           },
-          "failure": { "text": "The figures blur together. Whatever the shortage is, it is worse than people are being told." },
+          "failure": { "text": "Small figures, rubbed out and written over until the whole board has gone grey. Somebody behind you asks if you're in the queue." },
         },
         {
           "id": "inspect-filter",
@@ -36,13 +36,13 @@
           "dc": 8,
           "hint": "Listen for the uneven pressure cycle.",
           "success": {
-            "text": "The filter membrane is splitting. You can patch it for a few days, but a replacement cartridge is needed soon.",
+            "text": "The membrane is splitting along one edge. A patch will hold for a few days. Taped up behind the housing, where everybody has forgotten it, is one sealed spare cartridge.",
             "setFlags": ["filter-diagnosed"],
             "items": [{ "item": "filter-cartridge", "qty": 1 }],
             "xp": 1,
           },
           "failure": {
-            "text": "The housing is too hot to open safely. Ivo tells you to leave it alone until he can drain the line.",
+            "text": "The housing is too hot to open. “Leave her be,” says Ivo. “I’ll have to drain the line first, and she won’t thank me for that either.”",
           },
         },
       ],
@@ -55,7 +55,7 @@
       "arriveAt": "The Stores",
       "safe": true,
       "people": ["mara", "ivo", "sera", "niko"],
-      "text": "Ivo spreads a hand-drawn map across a crate. Niko has marked the signal source. Sera insists on medical supplies and sealed sample tubes. Mara asks one question: how much can you bring back if you have to carry someone?",
+      "text": "Ivo is taking things out of the packs. Sera is putting things back in: a med kit, sample tubes, another med kit. Niko has marked the signal on a hand-drawn map and keeps going over the mark. Mara has one question. How much can you bring back if you have to carry someone?",
       "dmNotes": "Players choose expedition loadout. Make tradeoffs explicit: water, food, med kit, tools, ammunition, rebreather cartridges. Niko can join if recruited or persuaded.",
       "checks": [
         {
@@ -70,7 +70,7 @@
             "xp": 1,
           },
           "failure": {
-            "text": "Something important is left behind, and you only notice once the gate has closed. People saw you argue about it.",
+            "text": "You go through the packs out loud, beside the queue, and it turns into an argument. By the time the straps are done up, everyone in Haven knows what you haven't got.",
             "stock": { "morale": -1 },
           },
         },
@@ -85,7 +85,7 @@
       "text": "The old causeway runs between low mineral ridges. Glassy dust skates across the surface. The greenhouse dome is visible in the distance, its panels dark except for one green strip pulsing beneath the central tower. The wind is picking up.",
       "dmNotes": "Travel and exposure tutorial. A group can take the exposed causeway quickly or detour through the drainage cut. The detour costs time but offers salvage and cover.",
       "enter": {
-        "narrate": "Your comms crackle. Beneath the beacon pulse, a second rhythm answers: three short bursts, one long. Niko says it is not part of the distress code.",
+        "narrate": "Your comms crackle. Under the beacon there's a second rhythm: three short bursts, one long. “That’s not the distress code,” says Niko. And then, after a while, “That’s what I sent it.”",
         "journey": 1,
       },
       "checks": [
@@ -125,7 +125,7 @@
           "dc": 8,
           "hint": "Its beacon still blinks beside the collapsed road.",
           "success": {
-            "text": "The drone’s memory core is intact. It contains a partial map of Greenhouse 06 and a route to a service entrance.",
+            "text": "There's a survey slate clipped inside the drone’s casing, cracked and still lit. It has part of Greenhouse 06 on it, and a service entrance that isn't on your map.",
             "items": [{ "item": "survey-slate", "qty": 1 }],
             "setFlags": ["has-survey-map"],
             "xp": 1,
@@ -143,7 +143,7 @@
       "title": "Greenhouse 06",
       "map": "greenhouse",
       "arriveAt": "Airlock",
-      "text": "The greenhouse dome is intact, but its outer skin has bowed inward. Plants press against the inside of the glass in thick, pale layers. The airlock has power. Its display shows a human access request, accepted eleven years ago and never closed.",
+      "text": "The greenhouse dome is whole, but its panels have bowed outward. Something pale has grown flat against the inside of the glass, layer on layer. The airlock has power. Its display shows a human access request, accepted eleven years ago and never closed.",
       "dmNotes": "The greenhouse should feel abandoned but maintained by something. Players can enter through the airlock or force a service hatch. Forcing it raises threat and may damage the seal.",
       "checks": [
         {
@@ -189,8 +189,8 @@
       "map": "greenhouse",
       "arriveAt": "Grower Quarters",
       "safe": false,
-      "text": "The quarters are dry, almost clean. A meal tray sits on a table beside a personal terminal. The food has turned to dust, but the terminal is still warm. Someone has written a message on the wall: DO NOT GO BELOW THE ROOTS.",
-      "dmNotes": "Offer clues and a chance to recover the survey slate, seed vault and human history. A frightened maintenance drone may be avoided, disabled or fought.",
+      "text": "Dry, and almost clean. The food on a meal tray has gone to dust with the fork still in it. The terminal beside it is warm. Across the wall somebody has painted DO NOT GO BELOW THE ROOTS, and the floor underneath has been swept.",
+      "dmNotes": "Offer clues, the seed vault and some human history. The survey slate Niko wants is in the drone on the Glassway, not here. A frightened maintenance drone may be avoided, disabled or fought.",
       "checks": [
         {
           "id": "search-lockers",
@@ -203,7 +203,7 @@
             "items": [{ "item": "seed-vault", "qty": 1 }, { "item": "nutrient-paste", "qty": 2 }],
             "xp": 1,
           },
-          "failure": { "text": "Most lockers are empty. One contains a child’s drawing of the greenhouse dome." },
+          "failure": { "text": "Most lockers are empty. One has a child’s drawing of the dome taped inside the door. All the green has been used up on the part below the ground." },
         },
         {
           "id": "read-terminal",
@@ -217,7 +217,7 @@
             "revealLore": ["root", "steward"],
             "xp": 1,
           },
-          "failure": { "text": "The terminal boots to a maintenance prompt and refuses further access." },
+          "failure": { "text": "The terminal asks for your staff number, politely. Then it asks again." },
         },
       ],
     },
@@ -227,7 +227,7 @@
       "title": "The Pump Gallery",
       "map": "underworks",
       "arriveAt": "Pump Gallery",
-      "text": "A service lift descends beneath the greenhouse. The air is warm and wet. Old pipes disappear into a mass of pale root-like growth. A pump turns slowly without drawing power from the main line. Every few seconds, the growth tightens around the pipe and releases.",
+      "text": "The service lift lets you out into warm, wet air. Old pipes run into a mass of pale, root-like growth and don't come out again. A pump is turning slowly, with its power line hanging cut beside it. Every few seconds the growth tightens around the pipe, and lets go.",
       "dmNotes": "The party can salvage a regulator and power cell here, but disturbing the growth causes it to react. The root tendril encounter can be bypassed with stealth or tech.",
       "enter": {
         "narrate": "A maintenance speaker clicks on. “Access denied. Stay where you are for identification.”",
@@ -270,11 +270,11 @@
       ],
       "encounter": {
         "title": "The gallery stirs",
-        "intro": "The growth releases from the pipe and drops across the walkway. It is not a plant. It is using the pump as a muscle.",
+        "intro": "The growth lets go of the pipe and drops across the walkway. Behind it the pump speeds up, the way a pulse would.",
         "monsters": [{ "key": "root-tendril", "count": 1 }],
         "at": "Pump Gallery",
         "xp": 3,
-        "victory": "The tendril slackens. The pump keeps turning, though nothing is feeding it power.",
+        "victory": "The tendril goes slack. Behind it the pump slows down again, to exactly where it was before you came.",
       },
     },
     {
@@ -283,7 +283,7 @@
       "title": "Sublevel Control",
       "map": "underworks",
       "arriveAt": "Sublevel Control",
-      "text": "The control room is dry and lit. A colony maintenance drone stands beside the central console. Behind it, a wall display shows a map of Haven, including the atmospheric processor and the lower cistern. A line of text scrolls across the screen: “PRESERVATION PROTOCOL ACTIVE. MONITORING HAVEN.”",
+      "text": "Dry, and lit, and all the chairs have been pushed in. A maintenance drone stands beside the central console. The map on the wall behind it is Haven: the atmospheric processor, the lower cistern, and a small amber light for every bunk. One line of text runs underneath: “PRESERVATION PROTOCOL ACTIVE. MONITORING HAVEN.”",
       "dmNotes": "Act 1 revelation. The Steward has been monitoring Haven through an old sensor relay. It is attempting to redirect water from the greenhouse to the sublevel root system. The players can disable the connection, reroute it or leave it running.",
       "checks": [
         {
@@ -293,7 +293,7 @@
           "dc": 8,
           "hint": "Compare the displayed population figures with Haven’s actual census.",
           "success": {
-            "text": "The protocol lists Haven as an unauthorized settlement. It classifies the residents as “unregistered occupants” and has been diverting water to the root network.",
+            "text": "Haven is down as an unauthorized settlement, and everyone in it as an “unregistered occupant”. Its share of the water has been going to the root network. That column is headed “colony assets, living”.",
             "setFlags": ["knows-steward-threat"],
             "revealLore": ["steward", "root"],
             "xp": 2,
@@ -341,7 +341,7 @@
         "monsters": [{ "key": "scrap-drone", "count": 1 }],
         "at": "Sublevel Control",
         "xp": 3,
-        "victory": "The drone collapses against the console. Its amber sensor remains lit for a few seconds, still trying to complete the instruction.",
+        "victory": "The drone sags against the console. “Thank you for holding still,” it says, and its amber sensor goes out.",
       },
     },
     {
@@ -350,7 +350,7 @@
       "title": "The Long Walk Home",
       "map": "glassway",
       "arriveAt": "Collapsed Causeway",
-      "text": "The greenhouse beacon falls silent behind you. The wind has shifted. Your packs are heavier, your water is lower and the route back is no longer empty. The lights on the ridge are Haven’s lights. There are fewer of them than when you left.",
+      "text": "The dome drops out of sight behind you. The wind has shifted, your packs are heavier and your water is lower, and there are tracks on the route that aren't yours. The lights on the ridge are Haven’s lights. There are fewer of them than when you left.",
       "dmNotes": "Resolve remaining threats, exposure and carried resources. On return, update settlement ledger and trigger NPC reactions. If players rerouted water, Haven’s cistern begins recovering. If relay disabled, greenhouse output may be lost but the colony link is severed.",
       "checks": [
         {
@@ -374,11 +374,12 @@
       "title": "A Little More Time",
       "map": "haven",
       "arriveAt": "The Cistern",
-      "text": "The cistern gauge rises by a fraction. It is not enough to make anyone comfortable, but it is enough to stop the ration queue from becoming a riot. Mara listens as you explain what was under the greenhouse. She does not look relieved. “If the Steward controls the flow, who decides how much water we get tomorrow?”",
+      "people": ["mara", "ivo", "sera", "niko"],
+      "text": "The cistern gauge comes up past yesterday's chalk mark, and then past last week's. Mara rubs them both out with her sleeve. “If the Steward controls the flow,” she says, “who decides how much water we get tomorrow?”",
       "enter": {
         "xp": 3,
         "setFlags": ["act1-water-secured"],
-        "narrate": "For the first time in weeks, the pump runs without coughing. People bring their empty containers forward. Nobody cheers. They simply fill them.",
+        "narrate": "The pump runs without coughing. People come up with buckets, and pans, and one good vase. Nobody tells them how much to take, and nobody takes more than usual.",
         "stock": { "water": 60, "morale": 2 },
       },
     },
@@ -388,11 +389,12 @@
       "title": "Cut the Line",
       "map": "haven",
       "arriveAt": "Workshop",
-      "text": "The greenhouse is dark now. The signal has stopped, and the water diversion is over. Haven will have to survive on what it can repair and grow itself. Ivo says the processor can be kept alive if you find another regulator. Sera asks whether the root network was alive. Niko asks who taught it to say their name. Nobody has an answer.",
+      "people": ["mara", "ivo", "sera", "niko"],
+      "text": "There's no green strip on the horizon tonight. From here on, Haven has what it can mend and what it can grow, and Ivo is already writing the list for both. Sera asks whether the roots were alive. Niko asks who taught that thing to say their name. The receiver is still switched on, and there's nothing on it.",
       "enter": {
         "xp": 3,
         "setFlags": ["act1-relay-severed"],
-        "narrate": "The beacon goes silent. Somewhere beneath the greenhouse, something knocks three times against a sealed door.",
+        "narrate": "Toward midnight, the pipe under the workshop floor begins to knock. Three short, one long.",
         "stock": { "materials": 2, "morale": -1 },
       },
     },
@@ -402,11 +404,12 @@
       "title": "The Greenhouse Keeps Breathing",
       "map": "haven",
       "arriveAt": "Council Room",
-      "text": "You leave the relay connected. The greenhouse continues producing food and clean water, and Haven receives enough to last another month. Mara accepts the arrangement because people need to eat. Ivo refuses to call it a repair. Sera watches the sample tube pulse faintly in its case. The Steward has not threatened Haven. It has simply begun counting everyone.",
+      "people": ["mara", "ivo", "sera", "niko"],
+      "text": "You leave the relay connected. The water comes, and then a hauler with nobody driving it, with food for a month. Mara accepts it because people need to eat. Ivo refuses to call it a repair. Sera tests the first cup three times before she lets anyone drink. There's a delivery note, with the number of people in Haven on it. It's the right number.",
       "enter": {
         "xp": 3,
         "setFlags": ["act1-steward-bargain"],
-        "narrate": "The greenhouse beacon sends one final message: “COLONY PRESERVATION ACTIVE. NEW TERMS ACCEPTED.”",
+        "narrate": "That night the beacon starts up again, with a new message: “COLONY PRESERVATION ACTIVE. NEW TERMS ACCEPTED.” Nobody in Haven remembers offering any.",
         "stock": { "food": 60, "water": 60, "morale": -1 },
       },
     },

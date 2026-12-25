@@ -7,7 +7,7 @@
       {
         "k": "say",
         "npc": "holt",
-        "text": "Morrow volunteered. That’s the first request he’s put in since we lost the Ninth. Check each other’s tags before you leave. I expect you all back.",
+        "text": "Gunner Morrow volunteered. That’s the first request he’s put in since we lost the Ninth. Check each other’s tags before you leave. I expect you all back.",
       },
     ],
   },
@@ -31,7 +31,7 @@
       {
         "k": "say",
         "npc": "vail",
-        "text": "Keeper Vail on the loudspeaker. The armour is carrying out its last order. It’ll stand watch until someone formally relieves it.",
+        "text": "This is Keeper Vail, on the loudspeaker. The armour is carrying out its last order. It will stand watch until someone formally relieves it.",
       },
     ],
   },

@@ -17,12 +17,12 @@
     {
       "key": "tobias",
       "ask": "When did you last see Tobias?",
-      "reply": "Before he set out for the northern shrines. A short pilgrimage, with my blessing. He’s had such a hard spring since his sister died. Why, has there been word of him?",
+      "reply": "Ah, Tobias. He was up before the lamps, the morning he left for the northern shrines. A short pilgrimage, with my blessing. He’s had such a hard spring, since his sister. Why, has there been word of him?",
     },
     {
       "key": "undercroft",
       "ask": "Could you open the Undercroft for us?",
-      "reply": "I keep that key on me for a reason. The storm flooded the graves down there. I couldn’t in good conscience let anyone through that iron door.",
+      "reply": "Ah, well, it was the storm, you see. The graves flooded, and the steps are, that is, I keep the key on me for a reason. I couldn’t in good conscience let anyone through that door. Have you had a chance to see our east window?",
     },
     {
       "key": "boots",

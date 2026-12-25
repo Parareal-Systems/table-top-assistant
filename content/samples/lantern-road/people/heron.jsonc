@@ -23,14 +23,14 @@
     {
       "key": "yours",
       "ask": "What would you sing for it?",
-      "reply": "There was a river in mine. I remember that much from when I was small. I’ve listened to four hundred purchases hoping to hear where that river went. Would you excuse me a moment? The kettle needs filling.",
+      "reply": "There was a river in mine. I remember that much from when I was small. I have listened to four hundred purchases, hoping to hear where that river went. Would you excuse me a moment? The kettle needs filling.",
       "setFlags": ["heron_softened"],
     },
     {
       "key": "verse",
       "when": "learned.fennick",
       "ask": "Can we buy back Fennick’s verse?",
-      "reply": "Number two hundred and twelve. Due on the July menu. I kept it for that little lift at the end. You may try to win it at riddles, or offer me something I’d find harder to part with.",
+      "reply": "That is number two hundred and twelve. It was due on the July menu. I kept it back for the little lift at the end. You may try to win it at riddles, or offer me something I would find harder to part with.",
       "setFlags": ["asked.verse"],
     },
   ],
