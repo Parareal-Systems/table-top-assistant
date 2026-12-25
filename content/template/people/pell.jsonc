@@ -20,7 +20,7 @@
   ],
   "recruit": {
     "classKey": "rogue",
-    "character": { "story": "Reedmouth's lamplighter for ten years. He knew every wick, every window and every safe step along the quay—until the night he saw a false light and turned back.", "color": "#d9a441" },
+    "character": { "story": "Reedmouth's lamplighter for ten years. He can tell whose window is whose by how they trim the wick. Until you came, he hadn't been past the door in nine nights.", "color": "#d9a441" },
     "need": "Pell turned back when he saw a false light on the marsh. He believes that choice abandoned the keeper and caused the chapel lamp to fail. He needs to read the keeper's final entry before he can forgive himself.",
     "task": "Find the keeper's log in the Drowned Chapel and bring Pell the last page. He wants the truth, even if it hurts.",
     "hints": ["Nine nights. I keep thinking how much oil I’d have gone through by now.", "Oda says I did right coming back. She wasn’t the one waiting on the far bank."],

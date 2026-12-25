@@ -111,7 +111,7 @@
           "skill": "heart",
           "dc": 6,
           "success": {
-            "text": "You tuck a bit of your own supper under the blanket. When you shut the little door, you feel oddly warm.",
+            "text": "You tuck a bit of your own supper under the blanket and shut the little door. When you look again, somebody has left you a honey cake.",
             "items": [{ "item": "honey-cake" }],
             "xp": 1,
           },
@@ -152,7 +152,7 @@
           "hint": "He can't resist a fair contest.",
           "when": "!has_verse",
           "success": {
-            "text": "“The silence between two notes,” you say. He goes quite still, then lifts a folded page out of the music box and puts it in your paw. “That’s the answer,” says the Miller, “and this belongs to you.”",
+            "text": "“The silence between two notes,” you say. He goes quite still, then lifts a folded page out of the music box and puts it in your paw. “That is the answer,” says the Miller, “and this belongs to you.”",
             "items": [{ "item": "last-verse" }],
             "setFlags": ["has_verse"],
             "xp": 1,
@@ -199,7 +199,7 @@
       "title": "The Quiet Room",
       "map": "mill",
       "arriveAt": "The Quiet Room",
-      "text": "You can't hear your own feet. In the middle of the room sits something like an owl the size of a haystack, blue as dusk and coming apart into fog at the edges, with every lantern from the road tied into its feathers. Inside its chest a few swallowed notes are still glowing. It turns round. It's been waiting for such a long time.",
+      "text": "You can't hear your own feet. In the middle of the room sits something like an owl the size of a haystack, blue as dusk and coming apart into fog at the edges, with every lantern from the road tied into its feathers. Inside its chest a few swallowed notes are still glowing. It turns round. Then it shuffles over a bit, as if you might like to sit down.",
       "enter": { "narrate": "And then there is no sound at all." },
       "encounter": {
         "title": "The Hush",
@@ -222,7 +222,7 @@
             "setFlags": ["hush_sings"],
             "xp": 2,
           },
-          "failure": { "text": "It leans closer. It's trying so hard to understand." },
+          "failure": { "text": "It leans closer. It copies the shape of your mouth, as well as anyone could without one." },
         },
       ],
     },
@@ -237,7 +237,7 @@
         "xp": 3,
         "lootTable": "chest-rare",
         "setFlags": ["songs_home"],
-        "narrate": "Pop, goes the first cork. Then all the rest.",
+        "narrate": "Down at the ford the stream babbles all night. It has a great deal to catch up on.",
       },
     },
     {
@@ -246,7 +246,7 @@
       "title": "The Hush learns a tune",
       "map": "village",
       "arriveAt": "Copper Kettle",
-      "text": "It comes home with you, holding on to somebody's sleeve. Mother Bracken looks at it over her glasses, and puts out another cup. It only knows one note. But that winter, when Candlewick sings, there's a place in the middle of every song where everybody stops, together, just for a breath, and it's the best part.",
+      "text": "It comes home with you, holding on to somebody's sleeve. Mother Bracken looks at it over her glasses, and puts out another cup. It only knows one note. But that winter, when Candlewick sings, there's a place in the middle of every song where everybody stops, together, just for a breath, and lets it have its turn.",
       "enter": { "xp": 4, "lootTable": "chest-rare", "setFlags": ["hush_friend"], "narrate": "One note. Then, shyly, another." },
     },
     {
@@ -260,7 +260,7 @@
         "xp": 4,
         "lootTable": "chest-rare",
         "setFlags": ["fennick_home"],
-        "narrate": "It goes up at the end. Like a question.",
+        "narrate": "“Is that the end?” says Wren. “No,” says Fennick, and feels in his pocket for the other three strings.",
       },
     },
   ],

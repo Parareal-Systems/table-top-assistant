@@ -29,7 +29,7 @@
   {
     "key": "flock", "name": "The flock goes quiet",
     "when": [{ "k": "beaten", "what": "the flock" }, { "k": "flag", "expr": "has_tally" }, { "k": "fired", "trigger": "thief", "not": true }],
-    "do": [{ "k": "narrate", "text": "The magpie bursts into powder, and a tally drops out of the middle of it. It's been pecked blank. You hang it back on its wool, because it seems worse not to." }],
+    "do": [{ "k": "narrate", "text": "The magpie bursts into powder, and a tally drops out of the middle of it. It's been pecked blank. There's an empty loop of wool hanging just by your ear." }],
   },
   {
     "key": "crowd", "name": "The names hear you coming",

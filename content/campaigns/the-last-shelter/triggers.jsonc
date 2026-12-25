@@ -6,7 +6,7 @@
     "do": [
       {
         "k": "narrate",
-        "text": "The distress beacon cuts out. For a moment the only sound is the wind worrying at the old antenna. Then a voice comes through, thin and distorted: “Niko Vale, your access request is still open. Please respond.” Niko has gone pale.",
+        "text": "The distress beacon cuts out, and there's only the wind in the old antenna. Then a voice, thin and very polite: “Niko Vale, your access request is still open. Please respond.” On the comms, Niko starts to say something, and doesn't.",
       },
     ],
   },
@@ -17,7 +17,7 @@
     "do": [
       {
         "k": "narrate",
-        "text": "The cable bundle twitches. Not from vibration. The pale growth threaded through it tightens, and somewhere behind the wall a pump starts turning.",
+        "text": "The cable bundle twitches. The pale growth threaded through it pulls tight, and somewhere behind the wall a second pump starts turning.",
       },
     ],
   },
@@ -32,7 +32,7 @@
     "do": [
       {
         "k": "narrate",
-        "text": "The gate closes behind you. Nobody cheers until they see what you brought back. Then the settlement begins counting: water, food, medicine, batteries, people.",
+        "text": "In the morning the ration board has been wiped clean and started again: water, food, medicine, cells. Above all of it, in Mara’s handwriting, are the names of everyone who came home.",
       },
     ],
     "any": true,
@@ -79,7 +79,7 @@
       {
         "k": "say",
         "npc": "mara",
-        "text": "I have to cut the water ration again. Come stand beside me when I tell them. They deserve to hear it from us first.",
+        "text": "I have to cut the portions again. Come and stand beside me when I tell them. They should hear it from us before they see the ladle.",
       },
     ],
   },

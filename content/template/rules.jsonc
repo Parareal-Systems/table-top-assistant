@@ -17,7 +17,7 @@
     },
     {
       "key": "keepers-log", "name": "The Keeper's Log", "icon": "📖", "tags": ["quest"],
-      "description": "Forty years of weather, tides and passing boats, written in the keeper's small, careful hand. The final entry concerns Pell—and the false light that drew him from the channel.",
+      "description": "Forty years of weather, tides and passing boats, in the keeper's small, careful hand. The last page is nine nights old. It's about somebody in a boat, and the light that came up beside him.",
     },
   ],
 
@@ -39,7 +39,7 @@
     {
       // A copy with changes. It has no "looks", so it borrows the skeleton's picture.
       "key": "chapel-warden", "like": "skeleton", "name": "Chapel Warden",
-      "summary": "The chapel's last keeper, dead for decades and still bound to his duty. He does not hate the living; he simply cannot remember that his watch has ended.",
+      "summary": "The chapel's last keeper, dead for decades and still on duty. Nobody has ever come to tell him he can go.",
       "maxHp": 16, "xp": 75,
     },
   ],
@@ -61,6 +61,6 @@
   },
 
   "rules": [
-    { "title": "Mind your light", "category": "House rules", "body": "No one in Reedmouth blows out another person's candle. Not for a joke, not to save a wick, and not even when the flame looks wrong. Anyone who does will be met with a silence colder than the marsh." },
+    { "title": "Mind your light", "category": "House rules", "body": "No one in Reedmouth blows out another person's candle. Not for a joke, not to save a wick, and not even when the flame looks wrong. Do it once, and people stop saving you a seat." },
   ],
 }

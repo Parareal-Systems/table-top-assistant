@@ -14,7 +14,7 @@
   "motivation": "Wants the last message delivered before he dies.",
   "secrets": "He sent the Quiet Order for Marshal Corvane, and believed in it.",
   "knows": ["sender", "order"],
-  "greeting": "Please keep your voice down. There’s a gap coming up and I have to listen. Are you here to answer?",
+  "greeting": "Please keep your voice down. There is a gap coming and I have to listen. Are you here to answer?",
   "topics": [
     {
       "key": "who",
@@ -25,13 +25,13 @@
     {
       "key": "message",
       "ask": "How do we answer the signal?",
-      "reply": "It sends “Withdraw. It is finished.” Then you have eleven seconds. An officer must say “Received, understood” aloud on the open channel. Both armies will hear it. I’ve listened through a hundred and eighty-four days of those eleven seconds.",
+      "reply": "It sends “Withdraw. It is finished.” Then you have eleven seconds. An officer must say “Received, understood” aloud on the open channel. Both armies will hear it. I have listened through a hundred and eighty-four days of those eleven seconds.",
       "setFlags": ["knows_ack"],
     },
     {
       "key": "help",
       "ask": "Will you show us the way out?",
-      "reply": "I must stay with the log. Take the side passage. Third door leads to the hall. Keep your hands down. The armour returns a salute with a drawn sword. Would you sign here first? I’d like another hand on the page.",
+      "reply": "I must stay with the log. Take the side passage. The third door leads to the hall. Keep your hands down. The armour returns a salute with a drawn sword. Would you sign here first? I would like to see another hand on the page.",
     },
   ],
   "prompt": "Relay-Keeper Oren Vail, a gaunt half-augmented signal technician with one glowing amber lens for an eye and cables running from his temple into a brass backpack radio, in a hooded oil-stained robe",

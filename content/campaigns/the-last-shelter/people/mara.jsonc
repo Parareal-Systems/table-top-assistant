@@ -19,7 +19,7 @@
     {
       "key": "supplies",
       "ask": "How long can Haven hold out?",
-      "reply": "Three weeks on these portions, assuming the grow beds hold. Water will run short first. I’ve already had to turn people away with half a bucket.",
+      "reply": "Three weeks on these portions, if the grow beds hold. Water goes first. I have one tap open, and people going home with half a bucket. Get me a working filter and I can open the second.",
       "reveals": true,
     },
     {
@@ -30,7 +30,7 @@
     {
       "key": "signal",
       "ask": "Is anyone at the other end of the beacon?",
-      "reply": "The techs thought it was automatic. Yesterday it sent a maintenance request signed with a personal access code. That code’s been idle for eleven years. I want to know who used it.",
+      "reply": "The techs thought it was automatic. This week it sent a maintenance request signed with a personal access code. That code’s been idle for eleven years. I want to know who used it.",
     },
   ],
   "recruit": {
@@ -38,21 +38,22 @@
     "level": 1,
     "character": {
       "color": "#b58a58",
-      "story": "Mara will not leave Haven, but if the settlement is threatened she can organize its residents into a disciplined defense.",
+      "story": "Mara has counted every expedition out through the gate, and stood there until she could count it back in. This is the first one she has gone with.",
       "skills": ["command", "awareness"],
     },
-    "need": "Haven needs a functioning supply route and someone willing to take responsibility for hard decisions.",
-    "task": "Complete the first expedition and bring back enough supplies to stabilize the settlement.",
+    "need": "Haven's second tap has been shut since its filter failed. She needs a working water filter to open it again, and there's no bench in Haven to build one on.",
+    "task": "Bring Mara a working water filter. One can be made at Haven, once there's a workshop bench and the materials for it.",
     "hints": [
       "Weigh the cans before you promise me a number. You’ve got to carry them back.",
       "Count the people on the night shift too. They’re always asleep when we do the rounds.",
+      "There are two taps in that wall. People have stopped asking me about the other one.",
     ],
     "trust": 2,
-    "revealWords": ["ration", "water", "greenhouse"],
+    "revealWords": ["filter", "second tap", "bench"],
     "item": "water-filter",
-    "give": "Show Mara a working filter component",
+    "give": "Give Mara the water filter",
     "thanks": "A working filter. I can put the second tap back in service. That’ll shorten the queue tomorrow.",
-    "joinLine": "Count me in. I’ll coordinate from Haven and have a crew waiting to unload when you get back.",
+    "joinLine": "With two taps running, they can spare me for a few days. I’ve sent people out through that gate for years, and stood there till dark. This time I’ll carry something.",
   },
   "prompt": "Mara Venn, weathered woman in her early fifties with close-cropped grey hair, patched pressure jacket and a slate full of ration figures.",
 }

@@ -10,7 +10,7 @@
       "arriveAt": "Command Dugout",
       "safe": true,
       "people": ["holt", "dresk", "juno"],
-      "text": "Shells fall beyond the trench. In the dugout, an officer with a brass arm studies a blank map. By the stores, a gunner keeps cleaning his weapon. He doesn’t even blink.",
+      "text": "Shells fall beyond the trench. In the dugout, an officer with a brass arm studies a blank map. By the stores, a huge gunner is cleaning a gun that’s already clean. There are nine mess tins lined up beside him, and nobody else.",
       "dmNotes": "Holt briefs. Dresk is the recruit: gun first, squad later. Juno trades.",
       "enter": {
         "narrate": "Ash drifts across the lenses of a hundred rifles. Somewhere out in the dark, a dead radio clears its throat.",
@@ -180,7 +180,7 @@
       "map": "bunker",
       "arriveAt": "The Transmitter Hall",
       "text": "Pipes like an organ, going up into the dark. At the key sits a suit of blackened parade armour, tapping out the same four words. It stops. It stands up. There's nobody in it.",
-      "enter": { "narrate": "The clicking stops. In ten years, it's the first real silence this front has heard." },
+      "enter": { "narrate": "Eleven seconds go by. Then twelve." },
       "encounter": {
         "title": "The Hollow Marshal",
         "intro": "Amber light leaks from every joint. It draws a crackling sabre, brings the hilt to where its face should be, and salutes you.",
@@ -201,7 +201,7 @@
         "xp": 4,
         "lootTable": "chest-rare",
         "setFlags": ["front_stands_down"],
-        "narrate": "Received. Understood. It's the quietest sound the war ever made.",
+        "narrate": "Standing order nine is still pinned up in the dugout. Somebody has hung a coat over it.",
       },
     },
     {
@@ -215,7 +215,7 @@
         "xp": 3,
         "lootTable": "chest-rare",
         "setFlags": ["relay_dark"],
-        "narrate": "One by one, along the whole front, the little amber lamps go out.",
+        "narrate": "In the command dugout, Holt unpacks a bag that has stood ready by the door for six months.",
       },
     },
     {
@@ -229,7 +229,7 @@
         "xp": 4,
         "lootTable": "chest-rare",
         "setFlags": ["roll_read"],
-        "narrate": "Oakes. Pell. Marrin. Dost. Dost. Hale. Ivarsen. Tull. And after each name, a breath.",
+        "narrate": "Oakes. Pell. Marrin. Dost. Dost. Hale. Ivarsen. Tull.",
       },
     },
   ],

@@ -19,7 +19,7 @@
     {
       "key": "processor",
       "ask": "How much longer can you keep the processor running?",
-      "reply": "Hear that knock? Yesterday I could make it stop with a shim. Today it takes two. I can buy us a little time, but I need parts for a real repair.",
+      "reply": "Hear that knock? Yesterday I could make it stop with a shim. Today it takes two. I can buy us a little time. For a real repair I need a pressure regulator, and the last one I know of is down in the pump gallery, under Greenhouse 06.",
       "reveals": true,
     },
     {
@@ -41,18 +41,18 @@
       "story": "Ivo can turn scrap into tools, open sealed doors and coax power from dead systems.",
       "skills": ["tech", "athletics"],
     },
-    "need": "Recover a compatible regulator and battery cells from Greenhouse 06.",
-    "task": "Bring Ivo a greenhouse regulator or intact power cell.",
+    "need": "He can't make a real repair to Haven's processor without a compatible pressure regulator, and the only one he knows of is in the pump gallery under Greenhouse 06.",
+    "task": "Bring Ivo the pressure regulator from the pump gallery, under Greenhouse 06.",
     "hints": [
-      "Blue cabinets are sealed against floods. Try those first if you’re hunting for a regulator.",
+      "Hear her? Third night she’s done that. I’m out of clever ideas and down to swearing.",
       "A steady hum means power. If it starts sounding like speech, back away and come get me.",
     ],
     "trust": 2,
-    "revealWords": ["steward", "relay", "control"],
+    "revealWords": ["regulator", "pump gallery", "real repair"],
     "item": "regulator",
     "give": "Give Ivo the regulator",
     "thanks": "Look at those contacts. Barely a scorch mark. This regulator’ll do nicely.",
-    "joinLine": "Pack the tools on top. I’ll come along and show you where this fits.",
+    "joinLine": "Pack the tools on top, I’m coming with you. If that place is still running, I want to know what it thinks it’s running for.",
   },
   "prompt": "Ivo Renn, a lean mechanic in his early forties with oil-dark hair, a cracked visor pushed up on his forehead, a stained canvas work jacket with one sleeve cut away and a mechanical forearm made from mismatched parts",
 }
